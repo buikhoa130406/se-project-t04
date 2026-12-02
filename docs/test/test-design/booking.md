@@ -1,361 +1,381 @@
-# Thiết kế kiểm thử — Booking & Hold (PA4 · 4.1.2 · UC-05–UC-08)
+# Test Design — Booking & Hold (PA4 · 4.1.2 · UC-05–UC-08)
 
-| Mục | Nội dung |
-|---|---|
-| Phạm vi | Mục 3 và 4 của template PA4: UC-05 (chọn sân và giữ chỗ), UC-06 (xác nhận), UC-07 (xem booking, thông báo), UC-08 (hủy booking); NFR-02, NFR-03 và các FR/BR liên quan |
-| Người phụ trách | Nguyễn Minh Trí (@nmt1206) — Reviewer: @Lysivi2005 (đối chiếu UI/API, trạng thái, tính khả thi) |
-| Phiên bản / ngày | v1.0 (bản đầy đủ, chờ review) — 28/11/2026 |
-| Mã TC | TC-101–TC-169 (danh sách và ca chi tiết ở `docs/test/test-cases/booking.md`) |
-| Nguồn | PA2 (SRS): UC-05–08, FR, BR, NFR, AC. PA3: ASR-G1–G3, ADR-002, API-01, API-HOLD, API-BOOK, DB-ATOM-02–06, DB-REL, DB-BV, DB-HIS, STM-01–03, UI-06/07/08/09/10 |
-| Quy ước chung | `docs/test/test-plan.md` mục 2.5 (mã TC, dữ liệu mẫu, múi giờ, cách đo) |
-| Lưu ý | Chỉ **thiết kế** kiểm thử. NFR-02 và NFR-03 là mục tiêu kiểm thử chưa thực thi; kết quả thực tế ở PA5 |
-
----
-
-## 1. Phạm vi và yêu cầu liên quan
-
-| Use case | Mục đích | FR | BR | NFR | AC |
-|---|---|---|---|---|---|
-| UC-05 Chọn sân và giữ chỗ | Chọn slot, bấm "Tiến hành đặt sân", giữ toàn bộ lựa chọn tối đa 5 phút | FR-01, FR-09, FR-10, FR-13, FR-23, FR-27, FR-32 | BR-02–BR-05, BR-08, BR-14 | NFR-02 | AC-02, 03, 12–18, 24, 37 |
-| UC-06 Xác nhận booking | Xác nhận trước khi hết hạn; hết hạn, F5, đóng tab, hủy, đổi lựa chọn | FR-11, FR-12, FR-14, FR-15, FR-25, FR-26, FR-31 | BR-01, BR-06, BR-07, BR-15 | NFR-02, NFR-03 | AC-19–23, 35, 36, 38, 39 |
-| UC-07 Xem booking và thông báo | Danh sách, chi tiết, trạng thái, thông báo hủy trong ứng dụng | FR-02, FR-15, FR-16, FR-30 | BR-16 | NFR-04, NFR-09 | AC-05, 32 |
-| UC-08 Hủy booking | Hủy toàn bộ booking ≥ 3 giờ trước giờ bắt đầu sớm nhất | FR-02, FR-16, FR-28 | BR-09 | NFR-04 | AC-26, 27 |
-
-**Phối hợp ngoài phạm vi issue này (chỉ kiểm điểm giao nhau):**
-
-| Điểm giao | Nhóm TC sở hữu | TC của Booking |
-|---|---|---|
-| Đặt trực tiếp (IN_PERSON) và lịch chung | Owner TC-201–299 (Vĩ) | TC-123 (tranh chấp hold APP và direct hold) |
-| Guest bấm "Tiến hành đặt sân" phải đăng nhập | Account/Discovery TC-001–099 (Khôi) | TC-114 |
-| Thông báo chủ hủy booking | Owner TC-201–299 (Vĩ) | TC-156, TC-167 |
+| Item | Content |
+| --- | --- |
+| Scope | PA4 template sections 3 and 4: UC-05 (select courts and hold), UC-06 (confirm), UC-07 (view bookings), UC-08 (cancel); NFR-02, NFR-03 and the related FR/BR |
+| Assignee / reviewer | Nguyễn Minh Trí (@nmt1206) / @Lysivi2005 (UI/API, states, feasibility) and @buikhoa130406 (PR review) |
+| Version | v1.1 — revised after the review of PR #55 (v1.0) |
+| TC IDs | TC-101–TC-172 (list and detailed cases in `docs/test/test-cases/booking.md`) |
+| Sources | PA2 SRS: UC-05–08, FR, BR, NFR, AC. PA3: ASR-G1–G3, ADR-002, API-01, API-HOLD, API-BOOK, DB-ATOM-02–06, DB-REL, DB-BV, DB-HIS, NE-4, STM-01–03, UI-06/07/08/09/10 |
+| Conventions | `docs/test/test-plan.md` section 2.5 (IDs, sample data, time zone, measurement) |
+| Note | Test **design** only. NFR-02 and NFR-03 are test targets that have not been executed; actual results belong to PA5 |
 
 ---
 
-## 2. Dữ liệu, thời gian và quy ước dùng chung
+## 1. Scope and related requirements
 
-### 2.1 Dữ liệu mẫu (theo Test Plan 2.5.2)
+| Use case | Purpose | FR | BR | NFR | AC |
+| --- | --- | --- | --- | --- | --- |
+| UC-05 Select courts and hold | Select slots, press "Proceed to booking", hold the complete selection for up to 5 minutes | FR-01, FR-09, FR-10, FR-13, FR-23, FR-27, FR-32 | BR-02–BR-05, BR-08, BR-14 | NFR-02 | AC-02, 12–18, 24, 37 (AC-03: group #46) |
+| UC-06 Confirm booking | Confirm before expiry; expiry, reload, closed tab, cancel, selection change | FR-11, FR-12, FR-14, FR-15, FR-25, FR-26, FR-31 | BR-01, BR-06, BR-07, BR-15 | NFR-02, NFR-03 | AC-13, 19–23, 35, 36, 38, 39 |
+| UC-07 View bookings | List, detail, status and historical price of a booking; status and reason after an owner cancellation (the notification box belongs to Owner) | FR-02, FR-15, FR-16, FR-30 (history part) | BR-16 (Owner TC-275, 276) | NFR-04, NFR-09 (Owner TC-275, 276) | AC-05, AC-32 (partly) |
+| UC-08 Cancel booking | Cancel a whole booking at least 3 hours before the earliest start | FR-02, FR-16, FR-28 | BR-09 | NFR-04 | AC-26, 27 |
 
-| Ký hiệu | Giá trị |
-|---|---|
-| F1 | Cơ sở #1 "CourtConnect Center" (Cầu lông, Thủ Đức, mở 06:00–22:00 `Asia/Ho_Chi_Minh`) của `owner1@test.courtconnect.local` |
-| C1 | Court 1 của F1: 100.000đ/30 phút trước 18:30, 120.000đ/30 phút từ 18:30 |
-| C2 | Court 2 của F1: 100.000đ/30 phút |
-| F2 | Cơ sở #2 "Eastside Arena" của `owner2@test.courtconnect.local` (dùng khi cần cơ sở thứ hai) |
-| P1, P2 | `player1@test.courtconnect.local`, `player2@test.courtconnect.local` (vai trò PLAYER) |
-| G | Phiên Guest (chưa đăng nhập) |
-| D | Ngày kiểm thử giả lập (ngày chơi). Ví dụ "D 18:00" là 18:00 ngày D, giờ địa phương (UTC+7) = `D 11:00Z` |
-| K1, K2… | `Idempotency-Key` (UUID v4) sinh mới trong fixture |
+**Intersections with other groups (checked only at the boundary):**
 
-### 2.2 Cách tạo mốc thời gian chính xác
-
-| Nhu cầu | Cách thực hiện | Lý do |
-|---|---|---|
-| Biên 60 phút, 3 giờ (tính theo `serverNow`) | Đồng hồ tiêm được (`now`) ở tầng Service (unit) và đồng hồ giả lập ở API (integration) | Không phụ thuộc giờ thật; chính xác đến mili giây |
-| Biên 5 phút của hold | Unit: tiêm `now = createdAt + 5:00.000`. Integration: tạo hold có `created_at` lùi (`expires_at = created_at + 5 phút`, DB-CON-04) để `expires_at` nằm cách `clock_timestamp()` một lượng biết trước (±1 s) | PA3 DB-ATOM-04 yêu cầu so với `clock_timestamp()` thật của DB, không dùng `now()` |
-| Đo giải phóng ≤ 5,0 s | Dùng `expires_at` và `released_at` trong DB; lặp 10 lần, báo max và P95 | NFR-03 đo từ lúc hết hạn tới lúc DB nhả xong |
-| Mất heartbeat | Dừng gọi `POST /holds/:holdId/heartbeat`; kiểm hold ở các mốc 29 s và 31 s | Thông số thiết kế PA3: 10 s / 30 s (xem 3.5) |
-| Tạo booking sát giờ chơi | Chèn trực tiếp booking `CONFIRMED` bằng fixture (bỏ qua quy tắc 60 phút) | Quy tắc 60 phút chỉ áp dụng khi tạo hold |
-
-### 2.3 Quy ước kết quả mong đợi
-
-| Hạng mục | Quy ước |
-|---|---|
-| Mã lỗi | Theo PA3 API-01: 422 `SELECTION_INVALID`, 409 `SLOT_CONFLICT` (kèm `conflictedSlots`), 409 `HOLD_EXPIRED`, 404 `HOLD_NOT_FOUND`, 403 `NOT_OWNER`, 503 `RELEASE_FAILED`, 404 `BOOKING_NOT_FOUND`, 422 `CANCEL_DEADLINE_PASSED`, 409 `BOOKING_INVALID_STATE`, 422 `IDEMPOTENCY_KEY_REUSED`, 409 `IDEMPOTENCY_IN_FLIGHT` |
-| Kiểm tra CSDL | Mọi TC ghi trạng thái bảng `hold`, `booking`, `schedule_entry` (cột `is_active`, `entry_type`) sau thao tác; "không đổi" nghĩa là không có dòng nghiệp vụ mới và không thay đổi trạng thái |
-| Bản ghi idempotency | `api_request_result` có thể ghi từ chối nghiệp vụ mà không đổi dữ liệu nghiệp vụ (PA3 API-01); không tính vào "dòng nghiệp vụ" |
-| Kết quả thực tế | Chỉ điền ở PA5 |
+| Intersection | Owning group | Booking TC |
+| --- | --- | --- |
+| In-person (IN_PERSON) booking and the shared schedule | Owner TC-201–299 (#47) | TC-123 (contention between an APP hold and a direct hold) |
+| Guest pressing "Proceed to booking" must log in, then return to Home and re-select (AC-02, AC-03) | Account/Discovery TC-001–099 (#46) | TC-114 checks login is required and no hold is created (AC-02). AC-03 (return to Home and re-select) is verified in #46 |
+| Owner-cancellation notification box (content, in-app only) | Owner TC-275, TC-276 (#47) | Not repeated. TC-156 checks only status and reason in the booking history; TC-167 checks the cancel race |
+| Owner price update, totals of existing holds/bookings unchanged | Owner TC-215 (#47) | Not repeated. TC-152 checks only the price snapshot displayed in the player's booking detail |
 
 ---
 
-## 3. Thiết kế kiểm thử
+## 2. Data, time and shared conventions
 
-### 3.1 Phân vùng tương đương (EP) và giá trị biên (BVA)
+### 2.1 Sample data (Test Plan 2.5.2)
 
-#### 3.1.1 Phân vùng tương đương
+| Symbol | Value |
+| --- | --- |
+| F1 | Facility #1 "CourtConnect Center" (badminton, Thủ Đức, open 06:00–22:00 `Asia/Ho_Chi_Minh`) of `owner1@test.courtconnect.local` |
+| C1 | Court 1 of F1: VND 100,000/30 min before 18:30, VND 120,000/30 min from 18:30 |
+| C2 | Court 2 of F1: VND 100,000/30 min |
+| F2 | Facility #2 "Eastside Arena" of `owner2@test.courtconnect.local` |
+| P1, P2 | `player1@test.courtconnect.local`, `player2@test.courtconnect.local` (role PLAYER) |
+| G | Guest session |
+| D | Simulated play date. "D 18:00" is 18:00 local time (UTC+7) = `D 11:00Z` |
+| K1, K2… | `Idempotency-Key` values (UUID v4) generated in the fixture |
 
-| # | Đầu vào / điều kiện | Phân vùng hợp lệ | Phân vùng không hợp lệ | Lý do áp dụng EP | TC |
-|---|---|---|---|---|---|
-| EP-01 | Số cơ sở trong một lựa chọn | 1 cơ sở | 2 cơ sở trở lên | Miền nhỏ nhưng nghiệp vụ cấm (BR-03, AC-14) | 102, 106 |
-| EP-02 | Số sân trong một lựa chọn | 1 sân; nhiều sân với giờ bắt đầu và số slot khác nhau | Sân không ACTIVE (đã xóa mềm) | Nhiều sân là điểm khác biệt chính của PA2 (AC-13) | 101, 102, 109 |
-| EP-03 | Tính liên tiếp trên mỗi sân | Các slot 30 phút liên tiếp | Có khoảng trống (18:00 và 19:00, bỏ 18:30) | Kiểm trước khi tách giá (DB-ATOM-02) | 102, 105 |
-| EP-04 | Giờ bắt đầu slot | Đúng :00 hoặc :30, trong giờ mở cửa | Phút lẻ; ngoài giờ mở cửa; quá khứ | DB-CON-05, DB-BV-09 | 107, 109, 112 |
-| EP-05 | Trạng thái slot được chọn | AVAILABLE | HELD, BOOKED, BLOCKED (UNAVAILABLE) | Quy tắc BR-02, UC-05 E3 | 103, 104, 115 |
-| EP-06 | Vai trò và đăng nhập khi giữ chỗ | PLAYER đã đăng nhập | Guest | BR-14, FR-23 | 114 |
-| EP-07 | Hold hiện có của người gọi khi tạo hold mới | Không có hold ACTIVE | Đã có 1 hold ACTIVE | DB-CON-02 (một hold ACTIVE mỗi người dùng) | 120 |
-| EP-08 | `Idempotency-Key` | Khóa mới; cùng khóa + cùng payload (replay) | Cùng khóa + payload khác; đang xử lý | PA3 API-01 | 121, 122, 131 |
-| EP-09 | Chủ sở hữu hold khi xác nhận | Người tạo hold | Người dùng khác; hold không tồn tại | FR-11, NFR-04 | 128, 129 |
-| EP-10 | Trạng thái hold khi xác nhận | ACTIVE | EXPIRED, RELEASED, CONFIRMED | STM-01 | 125, 127, 130, 131 |
-| EP-11 | Chủ sở hữu booking khi xem/hủy | Người đặt | Người chơi khác; Guest; booking không tồn tại | FR-02, NFR-04 | 149, 153, 154, 162, 169 |
-| EP-12 | Trạng thái booking khi hủy | CONFIRMED (chưa bắt đầu) | CANCELLED_BY_PLAYER, CANCELLED_BY_OWNER, đã dùng/Completed | STM-03, 409 `BOOKING_INVALID_STATE` | 157, 163, 164 |
-| EP-13 | Phạm vi hủy | Toàn bộ booking | Hủy riêng một sân | FR-28, AC-27 | 160, 161 |
-| EP-14 | Số sân trong booking khi tính hạn hủy | Các sân cùng giờ bắt đầu | Các sân có giờ bắt đầu khác nhau (lấy giờ sớm nhất) | FR-28, DB-ATOM-05 | 157, 159 |
-| EP-15 | Hình thái thay đổi giá sau khi đặt | Giá hiệu lực khi xác nhận | Giá hiện hành sau khi chủ đổi | DB-HIS (lưu `unit_price` lịch sử) | 151, 152 |
-| EP-16 | Đồng hồ phía client khi tính thời gian hold | Đồng hồ client đúng | Đồng hồ client lệch (nhanh/chậm vài phút) | Hạn hold chỉ tính theo `serverNow`/`expiresAt` của máy chủ (UI-07) | 124 |
+### 2.2 Creating exact time points
 
-#### 3.1.2 Giá trị biên (BVA)
+Clock resolution: PostgreSQL `timestamptz` has microsecond resolution, API timestamps are ISO-8601 with milliseconds, and unit tests use an injected clock in milliseconds. Boundaries are therefore stated to the millisecond; integration tests use a margin of ±1 s because the API call takes time.
 
-Chọn bước biên theo baseline: PA2/PA3 nêu mốc chính xác ("đúng 3 giờ được phép", "đúng 60 phút", "hold hợp lệ chỉ khi nhỏ hơn `expiresAt`").
+| Need | Method | Reason |
+| --- | --- | --- |
+| 60-minute and 3-hour boundaries (from `serverNow`) | Injected clock (`now`) in the Service (unit) and a controllable clock at the API (integration) | Independent of wall-clock time; exact to the millisecond |
+| Five-minute hold boundary | Unit: inject `now = createdAt + 5:00.000`. Integration: create a hold with a back-dated `created_at` (`expires_at = created_at + 5 min`, DB-CON-04) so that `expires_at` lies a known amount (±1 s) from `clock_timestamp()` | PA3 DB-ATOM-04 compares with the real database clock `clock_timestamp()`, not `now()` |
+| Release ≤ 5.0 s (NFR-03) | **Real** measurement on the demo environment: 10 independent samples, each waiting for a real expiry, using `released_at − expires_at` from the database. `DB-CON-02` allows one ACTIVE hold per user: run the samples in parallel with 10 accounts or sequentially (about 50 minutes plus release time) | The measurement must reflect the real ReleaseJob; a fake clock cannot prove it |
+| Missing heartbeat | Stop sending `POST /holds/:holdId/heartbeat`; check the hold at about 29 s and 31 s | PA3 design parameters: 10 s / 30 s (see 3.5) |
+| Booking close to play time | Insert a `CONFIRMED` booking through the fixture (bypassing the 60-minute rule) | The 60-minute rule applies only when a hold is created |
 
-| # | Đại lượng | Biên | Giá trị kiểm | Kết quả mong đợi | Lý do chọn biên | TC |
-|---|---|---|---|---|---|---|
-| BVA-01 | Số slot mỗi sân | 0 / 1 | 0 slot; 1 slot; 2 slot | 0: 422; 1, 2: 201 | Giới hạn dưới hợp lệ của một lựa chọn | 101, 102, 108 |
-| BVA-02 | Khoảng cách giữa hai slot | liên tiếp / cách 30 phút | 18:00+18:30 (liên tiếp); 18:00+19:00 | liên tiếp: hợp lệ; cách quãng: 422 | Khoảng trống nhỏ nhất | 102, 105 |
-| BVA-03 | Căn chỉnh :00/:30 | đúng mốc / lệch | 18:00, 18:30 hợp lệ; 18:15; 18:30:00.001 | lệch: 422 | DB-CON-05 kiểm cả giây và phần thập phân | 107 |
-| BVA-04 | Hạn đặt trước của player (tính từ `serverNow`) | 60 phút | Đúng 60:00.000; 59:59.999; (AC-24: 17:00 và 17:01 cho slot 18:00) | 60:00 chấp nhận (201); dưới 60:00 từ chối (422) | AC-24, DB-BV-04: "≥ 60 phút" | 110, 111 |
-| BVA-05 | Thời điểm so với quá khứ | `now` | Slot bắt đầu trước `now` | 422 | Điều kiện biên của FR-27 | 112 |
-| BVA-06 | Hạn hold 5 phút | `expiresAt` | `createdAt` + 4:59.999; + 5:00.000; + 5:00.001 | 4:59.999: 201 CONFIRMED; từ 5:00.000: 409 `HOLD_EXPIRED` | DB-BV-02: hợp lệ chỉ khi nhỏ hơn `expiresAt` | 126, 127 |
-| BVA-07 | Độ trễ giải phóng | 5,0 giây | 4,9 s; 5,0 s; 5,1 s | ≤ 5,0 s: đạt; 5,1 s: không đạt (ReleaseFailed) | NFR-03, DB-BV-03 | 137, 138 |
-| BVA-08 | Hạn hủy 3 giờ | 3 giờ | Đúng 3:00:00.000; 2:59:59.999 (AC-26: 15:00 và 15:01 cho 18:00) | 3:00:00: 200; dưới: 422 `CANCEL_DEADLINE_PASSED` | AC-26, DB-BV-05 | 157, 158 |
-| BVA-09 | Giờ bắt đầu sớm nhất khi nhiều sân | sân sớm hơn | C1 từ 18:00, C2 từ 19:00; hủy lúc 15:00:01 | Từ chối (lấy 18:00) | FR-28 "earliest start" | 159 |
-| BVA-10 | Ngưỡng mất heartbeat (thông số thiết kế) | 30 giây | 29 s; 31 s | 29 s: giữ hold; 31 s: có thể nhả sớm | PA3 API-HOLD (xem 3.5); FR-26 không đảm bảo tức thì | 144, 145 |
-| BVA-11 | Dung sai đếm ngược sau F5 | ≤ 2 giây | Còn 2:00 trước reload | Sau reload còn 2:00 ± 2 s, không về 5:00 | AC-22 "khoảng"; dung sai đề xuất (Test Plan 2.5.3) | 140 |
-| BVA-12 | Mốc đổi giá 18:30 của C1 | 18:30 | Hai slot 18:00 và 18:30 | Tổng 220.000đ, tách thành hai khoảng giá | DB-ATOM-06 (ví dụ giá PA3) | 102 |
+### 2.3 Expected-result conventions
 
-### 3.2 Bảng quyết định (Decision Tables)
+| Item | Convention |
+| --- | --- |
+| Error codes | PA3 API-01: 422 `SELECTION_INVALID` (with `details.reason`: facility, sequence, hours, cutoff, inactive court), 409 `SLOT_CONFLICT` (with `conflictedSlots`), 409 `HOLD_EXPIRED`, 404 `HOLD_NOT_FOUND`, 403 `NOT_OWNER`, 503 `RELEASE_FAILED`, 404 `BOOKING_NOT_FOUND`, 422 `CANCEL_DEADLINE_PASSED`, 409 `BOOKING_INVALID_STATE`, 422 `IDEMPOTENCY_KEY_REUSED`, 409 `IDEMPOTENCY_IN_FLIGHT`. No code is invented: where PA3 gives none, the expected result is "rejected, no data change" and the point is listed in 5.1 |
+| Database checks | Every TC states the `hold`, `booking` and `schedule_entry` state (`is_active`, `entry_type`) after the action; "unchanged" means no new business row and no status change |
+| Idempotency record | `api_request_result` may record a business rejection without changing business data (PA3 API-01); it does not count as a business row |
+| Actual result | Filled in PA5 only |
 
-Quy ước: Y = đúng, N = sai, "—" = không áp dụng. Mỗi rule khả thi có ít nhất một TC. Cột "Kết quả" dùng mã lỗi PA3.
+---
 
-#### DT-01 Tiến hành đặt sân / tạo hold (`POST /holds`, APP)
+## 3. Test design
 
-| Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| C1 Đã đăng nhập | N | Y | Y | Y | Y | Y | Y | Y | Y | Y |
-| C2 Lựa chọn hợp lệ (1 cơ sở, ≥ 1 slot, :00/:30, liên tiếp, sân ACTIVE, trong giờ mở) | — | N | Y | Y | Y | Y | Y | Y | Y | Y |
-| C3 Đặt trước ≥ 60 phút | — | — | N | Y | Y | Y | Y | Y | Y | Y |
-| C4 Chưa có hold ACTIVE khác của người gọi | — | — | — | N | Y | Y | Y | Y | Y | Y |
-| C5 Mọi slot còn trống | — | — | — | — | N | N | Y | Y | Y | Y |
-| C6 Nguyên nhân slot không trống: người khác (O) / chủ đổi lịch (S) | — | — | — | — | O | S | — | — | — | — |
-| C7 Tranh chấp đồng thời cùng slot (với hold APP khác hoặc direct hold của chủ) | — | — | — | — | — | — | Không | Thắng | Thua | — |
-| C8 Gửi lại cùng `Idempotency-Key` | — | — | — | — | — | — | — | — | — | Y |
-| **Kết quả HTTP** | 401 → chuyển UI-03 | 422 `SELECTION_INVALID` | 422 `SELECTION_INVALID` | Từ chối (mã chưa nêu ở PA3) | 409 `SLOT_CONFLICT` | 409 `SLOT_CONFLICT` hoặc 422 | 201 | 201 | 409 `SLOT_CONFLICT` | Trả lại phản hồi cũ |
-| **Dữ liệu** | Không tạo hold | Không đổi | Không đổi | Không hold thứ hai | Rollback toàn bộ | Rollback toàn bộ | Tạo hold + `schedule_entry` HOLD | Chỉ người thắng ghi | Không ghi | Không thực hiện lại |
-| **TC** | 114 | 105, 106, 107, 108, 109 | 111, 112, 113 | 120 | 115, 116 | 117 | 101, 102, 110, 124 | 118, 119, 123 | 118, 119, 123 | 121 (và 122 khi payload khác) |
+### 3.1 Equivalence partitioning (EP) and boundary value analysis (BVA)
 
-Ghi chú: R7 gồm cả biên "đúng 60 phút" (TC-110) và kiểm `expiresAt` tính theo giờ máy chủ (TC-124). R8–R9: TC-118, 119 là hai người chơi tranh chấp; TC-123 là tranh chấp với direct hold của chủ. TC-103 (chỉ chọn slot, chưa bấm giữ chỗ) không phải một rule của DT-01 mà được kiểm ở STM-02 (X7). R10 với payload khác trả 422 `IDEMPOTENCY_KEY_REUSED` (TC-122).
+#### 3.1.1 Equivalence partitions
 
-#### DT-02 Xác nhận hold (`POST /holds/:holdId/confirm`)
+| # | Input / condition | Valid partitions | Invalid partitions | Why EP is used | TC |
+| --- | --- | --- | --- | --- | --- |
+| EP-01 | Facilities in one selection | 1 facility | 2 or more facilities | Small domain but forbidden by BR-03 (AC-14) | 102, 106 |
+| EP-02 | Courts in one selection | 1 court; several courts, each with its own start time and number of slots (BR-03, FR-09 allow this) | Inactive (soft-deleted) court | Multi-court selection is the main PA2 feature (AC-13) | 101, 102, 109, 170 |
+| EP-03 | Consecutiveness per court | Consecutive 30-minute slots | A gap (18:00 and 19:00, 18:30 omitted) | Checked before price splitting (DB-ATOM-02) | 102, 105 |
+| EP-04 | Slot start time | Exactly :00 or :30, inside opening hours | Odd minutes; outside opening hours; in the past | DB-CON-05, DB-BV-09 | 107, 109, 112, 171 |
+| EP-05 | Slot state at selection | AVAILABLE | HELD, BOOKED, BLOCKED (unavailable) | BR-02, UC-05 E3 | 103, 104, 115 |
+| EP-06 | Login when holding | Logged-in PLAYER | Guest | BR-14, FR-23 | 114 |
+| EP-07 | Caller's current ACTIVE hold | No ACTIVE hold | One ACTIVE hold exists | DB-CON-02 (one ACTIVE hold per user) | 120 |
+| EP-08 | `Idempotency-Key` | New key; same key + same payload (replay) | Same key + different payload; same key while in progress | PA3 API-01 | 121, 122, 131, 172 |
+| EP-09 | Hold owner at confirmation | The user who created the hold | Another user; unknown hold | FR-11, NFR-04 | 128, 129 |
+| EP-10 | Hold state at confirmation | ACTIVE before expiry | At/after expiry; released; already confirmed | STM-01 | 125, 127, 130 |
+| EP-11 | Booking owner when viewing/cancelling | The booking's player | Another player; guest; unknown booking | FR-02, NFR-04 | 149, 153, 154, 162, 169 |
+| EP-12 | Booking state at cancellation | CONFIRMED, not yet started | CANCELLED_BY_PLAYER, CANCELLED_BY_OWNER, already used/Completed | STM-03, 409 `BOOKING_INVALID_STATE` | 157, 163, 164 |
+| EP-13 | Cancellation scope | Whole booking | A single court of a booking | FR-28, AC-27 | 160, 161 |
+| EP-14 | Courts of one booking when computing the 3-hour limit | **All valid:** courts with the same start time; courts with different start times and slot counts. The limit is always computed from the earliest start across all courts (`earliestStartTime`) | A cancellation request made when that earliest start is less than 3 hours away | BR-03/FR-09 allow different start times and slot counts; different start times are therefore not an invalid partition | 157, 159, 160 |
+| EP-15 | Price shown for a hold or booking after an owner price update | The `unit_price` snapshot copied to each `schedule_entry` at hold creation, using the price whose `effective_from ≤ slot start time`; hold and booking totals stay unchanged (PA3 API-FAC, DB-HIS, NE-4) | A price recalculated from the current `court_price` | Price history must not be rewritten | 151, 152 |
+| EP-16 | Client clock when showing the countdown | Client clock correct | Client clock several minutes off | Expiry is defined by server `serverNow`/`expiresAt` (UI-07) | 124 |
 
-| Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 |
-|---|---|---|---|---|---|---|---|---|---|
-| C1 Hold tồn tại | N | Y | Y | Y | Y | Y | Y | Y | Y |
-| C2 Hold thuộc người gọi | — | N | Y | Y | Y | Y | Y | Y | Y |
-| C3 Trạng thái hold là ACTIVE | — | — | N | Y | Y | Y | Y | Y | Y |
-| C4 `clock_timestamp()` < `expires_at` | — | — | — | N | Y | Y | Y | Y | Y |
-| C5 Các khoảng giữ còn hợp lệ (kiểm lại) | — | — | — | — | N | Y | Y | Y | Y |
-| C6 Gửi lại cùng khóa | — | — | — | — | — | N | Y | N | N |
-| C7 Hai yêu cầu đồng thời / trùng lúc ReleaseJob | — | — | — | — | — | Không | Không | Hai confirm | Confirm + ReleaseJob |
-| **Kết quả HTTP** | 404 `HOLD_NOT_FOUND` | 403 `NOT_OWNER` | 409 (đã nhả/hết hạn; `HOLD_EXPIRED`) | 409 `HOLD_EXPIRED` | 409 `SLOT_CONFLICT` | 201 CONFIRMED | 201 (phản hồi cũ) | 1 yêu cầu 201, còn lại bị từ chối | Đúng 1 kết quả nhất quán |
-| **Dữ liệu** | Không đổi | Không đổi | Không booking | Không booking | Rollback | Hold→CONFIRMED, tạo booking, HOLD→BOOKING cùng giao dịch | Không tạo booking thứ hai | 1 booking | Hoặc booking, hoặc nhả; không cả hai |
-| **TC** | 129 | 128 | 130 | 127, 137 | 134 | 125, 126 | 131 | 132 | 133 |
+#### 3.1.2 Boundary values
 
-#### DT-03 Hủy booking (`POST /bookings/:bookingId/cancel`)
+Boundary steps follow the baseline: PA2/PA3 give exact limits ("exactly 3 hours is allowed", "exactly 60 minutes", "confirmation valid only strictly before `expiresAt`").
 
-| Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 | R6 | R7 |
-|---|---|---|---|---|---|---|---|
-| C1 Booking tồn tại | N | Y | Y | Y | Y | Y | Y |
-| C2 Booking thuộc người gọi | — | N | Y | Y | Y | Y | Y |
-| C3 Trạng thái CONFIRMED và chưa dùng | — | — | N | Y | Y | Y | Y |
-| C4 Giờ bắt đầu sớm nhất − `serverNow` ≥ 3 giờ | — | — | — | N | Y | Y | Y |
-| C5 Yêu cầu hủy toàn bộ | — | — | — | — | N | Y | Y |
-| C6 Hai yêu cầu hủy đồng thời | — | — | — | — | — | Không | Có |
-| **Kết quả HTTP** | 404 `BOOKING_NOT_FOUND` | 403 `NOT_OWNER` | 409 `BOOKING_INVALID_STATE` | 422 `CANCEL_DEADLINE_PASSED` | Không hỗ trợ hủy riêng từng sân | 200, CANCELLED_BY_PLAYER | 1 yêu cầu 200, còn lại 409 |
-| **Dữ liệu** | Không đổi | Không đổi | Không đổi | Không đổi | Không đổi | Mọi `schedule_entry` của booking `is_active = false` cùng giao dịch | Một lần hủy |
+| # | Quantity | Boundary | Values checked | Expected result | Reason | TC |
+| --- | --- | --- | --- | --- | --- | --- |
+| BVA-01 | Slots per court | 0 / 1 | 0 slots; 1 slot; 2 slots | 0: 422; 1, 2: 201 | Lower limit of a valid selection | 101, 102, 108 |
+| BVA-02 | Gap between two slots | consecutive / 30 minutes apart | 18:00+18:30 (consecutive); 18:00+19:00 | Consecutive: valid; gap: 422 | Smallest gap | 102, 105 |
+| BVA-03 | :00/:30 alignment | on the mark / off | 18:00, 18:30 valid; 18:15; 18:30:00.001 | Off the mark: 422 | DB-CON-05 checks seconds and fractions | 107 |
+| BVA-04 | Player lead time (from `serverNow`) | 60 minutes | Exactly 60:00.000; 59:59.999; (AC-24: 17:00 and 17:01 for an 18:00 slot) | 60:00 accepted (201); below 60:00 rejected (422 reason cutoff) | AC-24, DB-BV-04: "≥ 60 minutes" | 110, 111 |
+| BVA-05 | Past times | `now` | Slot starting before `now` | 422 | FR-27 | 112 |
+| BVA-06 | Five-minute hold | `expiresAt` | `createdAt` + 4:59.999; + 5:00.000; + 5:00.001 | 4:59.999: 201 CONFIRMED; from 5:00.000: 409 `HOLD_EXPIRED` | DB-BV-02: valid only strictly before `expiresAt` | 126, 127 |
+| BVA-07 | Release latency | 5.0 seconds | 4.9 s; 5.0 s; 5.1 s | ≤ 5.0 s: pass; 5.1 s: not pass (EXPIRED/ReleaseFailed) | NFR-03, DB-BV-03 | 137, 138 |
+| BVA-08 | 3-hour cancellation | 3 hours | Exactly 3:00:00.000; 2:59:59.999 (AC-26: 15:00 and 15:01 for 18:00) | 3:00:00: 200; below: 422 `CANCEL_DEADLINE_PASSED` | AC-26, DB-BV-05 | 157, 158 |
+| BVA-09 | Earliest start across courts | the earlier court | C1 from 18:00, C2 from 19:00; cancel at 15:00:01 | Rejected (limit uses 18:00) | FR-28 "earliest start" | 159 |
+| BVA-10 | Missing-heartbeat threshold (design parameter) | 30 seconds | 29 s; 31 s | 29 s: hold kept; 31 s: early release may be attempted | PA3 API-HOLD (see 3.5); FR-26 is best effort | 144, 145 |
+| BVA-11 | Remaining time after reload | server expiry | Hold with a fixed `expiresAt`; reload | Same hold, same `expiresAt`. Displayed remaining time equals `expiresAt − serverNow` obtained at recovery (so the reload duration is already included). The 2-second tolerance is pending team confirmation (5.1) | AC-22, FR-25; never compare with the number shown before the reload | 140 |
+| BVA-12 | Price change at 18:30 on C1 | 18:30 | Slots 18:00 and 18:30 | Total VND 220,000 in two equal-price ranges | PA3 §5 "Price example" (price splitting of DB-ATOM-02; snapshot NE-4) | 102 |
+
+### 3.2 Decision tables
+
+Y = true, N = false, "—" = not applicable. Every feasible rule has at least one TC. Replay, key-mismatch and in-progress branches are handled in a separate gate (DT-06) and are **not** mixed into the business tables.
+
+#### DT-06 Idempotency gate (hold creation and confirmation; cancel is outside the API-01 scope)
+
+PA3 API-01: the key applies to hold creation, hold confirmation, both direct-hold steps and schedule-change apply. Replaying a completed request with the same hash returns the original status and body without repeating the transaction, even if the hold or booking has changed since. For a cached hold response, the client fetches the owned hold again and uses the fresh `serverNow` and current status while preserving the original `expiresAt`.
+
+| Condition / action | R1 | R2 | R3 | R4 |
+| --- | --- | --- | --- | --- |
+| K1 Key already seen for (user, method, path) | N | Y | Y | Y (first request still running) |
+| K2 Stored request hash equals the new one | — | Y | N | — |
+| K3 First request completed | — | Y | — | N |
+| **Result** | Continue to the business table (DT-01 or DT-02) and record the result | Return the original status/body; no second effect | 422 `IDEMPOTENCY_KEY_REUSED` | 409 `IDEMPOTENCY_IN_FLIGHT` |
+| **Data** | Normal effect | No new hold/booking; original `expiresAt` preserved | Unchanged | Unchanged; only one execution |
+| **TC** | 101, 125 | 121 (hold), 131 (confirm) | 122 | 172 |
+
+#### DT-01 Proceed to booking / create hold (`POST /holds`, APP) — new key only
+
+| Condition / action | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C1 Logged in | N | Y | Y | Y | Y | Y | Y | Y |
+| C2 Selection valid (1 facility, ≥ 1 slot, :00/:30, consecutive per court, active courts, inside opening hours re-read after the lock) | — | N | Y | Y | Y | Y | Y | Y |
+| C3 Lead time ≥ 60 minutes | — | — | N | Y | Y | Y | Y | Y |
+| C4 Caller has no other ACTIVE hold | — | — | — | N | Y | Y | Y | Y |
+| C5 Every slot free (no other hold, booking or block) | — | — | — | — | N | Y | Y | Y |
+| C6 Competing request on the same slot (another APP hold or a direct hold) | — | — | — | — | — | None | Wins | Loses |
+| **Result** | 401, go to login | 422 `SELECTION_INVALID` (`details.reason`) | 422 `SELECTION_INVALID` (reason cutoff) | Rejected; error code not given by PA3 (5.1) | 409 `SLOT_CONFLICT` with `conflictedSlots` | 201 | 201 | 409 `SLOT_CONFLICT` |
+| **Data** | No hold | Unchanged | Unchanged | No second hold | Full rollback, no partial hold | Hold + `schedule_entry` HOLD rows with `unit_price` snapshot | Only the winner writes | Nothing written |
+| **TC** | 114 | 105, 106, 107, 108, 109, 171 | 111, 112, 113 | 120 | 115, 116, 117 | 101, 102, 110, 124 | 118, 119, 123 | 118, 119, 123 |
+
+Notes: R2 includes the case where the owner changes opening hours or deactivates the court after the player selected (TC-171, reason hours/inactive court). R5 includes the case where the owner blocks a selected slot after selection (TC-117; BLOCK rows are covered by the exclusion constraint, DB-CON-01). R7/R8: TC-118 and TC-119 are two players competing; TC-123 is a player competing with a direct hold. TC-103 (selecting only, no "Proceed to booking") is not a rule of DT-01; it is checked in STM-02 (X7).
+
+#### DT-02 Confirm hold (`POST /holds/:holdId/confirm`) — new key only
+
+| Condition / action | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C1 Hold exists | N | Y | Y | Y | Y | Y | Y | Y |
+| C2 Hold belongs to the caller | — | N | Y | Y | Y | Y | Y | Y |
+| C3 Hold state is ACTIVE | — | — | N | Y | Y | Y | Y | Y |
+| C4 `clock_timestamp() < expires_at` | — | — | — | N | Y | Y | Y | Y |
+| C5 Held ranges still valid (revalidated) | — | — | — | — | N | Y | Y | Y |
+| C6 Concurrency | — | — | — | — | — | None | Two confirms | Confirm vs ReleaseJob |
+| **Result** | 404 `HOLD_NOT_FOUND` | 403 `NOT_OWNER` | Rejected (released or already confirmed hold); code not given by PA3 (5.1) | 409 `HOLD_EXPIRED` | 409 `SLOT_CONFLICT` | 201 CONFIRMED | One 201, the other rejected | Exactly one consistent outcome |
+| **Data** | Unchanged | Unchanged | No booking | No booking | Rollback | Hold→CONFIRMED, one booking, HOLD→BOOKING in one transaction | One booking | Either a booking or a release, never both |
+| **TC** | 129 | 128 | 130 | 127, 137 | 134 | 125, 126, 170 | 132 | 133 |
+
+#### DT-03 Cancel booking (`POST /bookings/:bookingId/cancel`; no idempotency key in PA3)
+
+| Condition / action | R1 | R2 | R3 | R4 | R5 | R6 | R7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C1 Booking exists | N | Y | Y | Y | Y | Y | Y |
+| C2 Booking belongs to the caller | — | N | Y | Y | Y | Y | Y |
+| C3 State CONFIRMED and not used/completed | — | — | N | Y | Y | Y | Y |
+| C4 Earliest start − `serverNow` ≥ 3 hours | — | — | — | N | Y | Y | Y |
+| C5 Whole-booking cancellation requested | — | — | — | — | N | Y | Y |
+| C6 Two simultaneous cancellations | — | — | — | — | — | No | Yes |
+| **Result** | 404 `BOOKING_NOT_FOUND` | 403 `NOT_OWNER` | 409 `BOOKING_INVALID_STATE` | 422 `CANCEL_DEADLINE_PASSED` | Single-court cancellation not supported | 200, CANCELLED_BY_PLAYER | One 200, the other 409 |
+| **Data** | Unchanged | Unchanged | Unchanged | Unchanged | Unchanged | Every `schedule_entry` of the booking `is_active = false` in one transaction | One cancellation |
 | **TC** | 169 | 162 | 163, 164 | 158, 159 | 161 | 157, 160, 165, 168 | 166, 167 |
 
-#### DT-04 Giải phóng hold (hết hạn, hủy, mất hiện diện, F5, khởi động lại)
+#### DT-04 Hold release (expiry, cancel, presence, reload, restart)
 
-| Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| C1 Hold đang ACTIVE, chưa xác nhận | Y | Y | Y | Y | Y | Y | Y | Y | Y | N (đã CONFIRMED) |
-| C2 Sự kiện | Hết 5 phút | Hết 5 phút | Cancel/Back | Đổi lựa chọn | Mất heartbeat > 30 s (máy chủ phát hiện) | Mất heartbeat < 30 s | Mất kết nối nhưng không được phát hiện sớm | F5 | Khởi động lại tiến trình | Tới mốc hết hạn |
-| C3 Giải phóng thành công | Y (≤ 5 s) | N | Y | Y | Y | — | Y (khi hết hạn) | — | Y (khi hết hạn) | — |
-| **Kết quả** | EXPIRED/Releasing → RELEASED/Released; Confirm bị vô hiệu ngay; cho chọn lại sau khi nhả | EXPIRED/ReleaseFailed; 503 `RELEASE_FAILED`; ở lại UI-07; worker thử lại | 200 RELEASED hoặc 202; về UI-06 | Nhả hold cũ trước khi chọn mới | Nhả sớm (best effort) | Giữ hold | Nhả theo hạn 5 phút | Khôi phục hold, giữ thời gian còn lại | Dùng hạn 5 phút ban đầu | Không nhả; booking giữ BOOKED |
-| **TC** | 137, 138 | 139 | 142 | 143 | 144 | 145 | 146 | 140, 141 | 147 | 133, 148 |
+PA3 distinguishes RELEASED/Released (200), EXPIRED/Releasing (202, pending) and EXPIRED/ReleaseFailed (503). A pending or failed release must not let the UI behave as if the slots were free.
 
-Phân biệt R5, R7 và R9: R5 (TC-144) kiểm máy chủ thấy ngừng heartbeat quá 30 giây và nhả sớm (thông số thiết kế, FR-26 không đảm bảo). R7 (TC-146) kiểm trường hợp không phát hiện sớm: hold vẫn phải được nhả muộn nhất lúc hết 5 phút. R9 (TC-147) kiểm khởi động lại tiến trình làm mất bản đồ hiện diện, nên dùng hạn 5 phút ban đầu.
+| Condition / action | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C1 Hold ACTIVE and not confirmed | Y | Y | Y | Y | Y | Y | Y | N (CONFIRMED) |
+| C2 Event | Fixed expiry (5 min) | Fixed expiry | Explicit release (Cancel/Back/change selection) | Heartbeat missing > 30 s (server detects) | Heartbeat gap < 30 s, or reload inside the grace period | Presence unknown or not detected early (closed tab, lost connection, process restart) | Reload after expiry | Expiry time reached |
+| C3 Release succeeds | Yes, ≤ 5 s after expiry | No, or > 5 s after expiry | Yes / pending / failed | Yes | — | Yes, ≤ 5 s after expiry | — | — |
+| **Result** | Confirm rejected from expiry; EXPIRED/Releasing while pending, then RELEASED/Released; UI-07 returns to UI-06 only after Released | EXPIRED/ReleaseFailed; 503 `RELEASE_FAILED` on an explicit release; UI-07 stays, worker retries | 200 RELEASED then UI-06 reload; or 202 EXPIRED/Releasing, UI-07 polls the same hold, slots not treated as free; or 503 and UI-07 stays | ReleaseJob attempts an early release (best effort, FR-26) after rechecking presence and ACTIVE status | Same hold kept, fixed `expiresAt`, heartbeat resumes | Fallback (FR-14, NFR-03): fixed expiry applies; Confirm rejected from `expiresAt`; release completes ≤ 5 s after expiry (not required exactly at minute 5) | Shows expiry; no new 5-minute timer | Not released; slots stay BOOKED |
+| **TC** | 137, 138 | 139 | 142, 143 | 144 | 140, 145 | 146, 147 | 141 | 133, 148 |
 
-#### DT-05 Xem booking và thông báo (UC-07)
+#### DT-05 View bookings and owner-cancellation status (UC-07)
 
-| Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 | R6 |
-|---|---|---|---|---|---|---|
-| C1 Đã đăng nhập | N | Y | Y | Y | Y | Y |
-| C2 Booking thuộc người gọi | — | Y | N | Y | Y | Y |
-| C3 Có booking / thông báo | — | Có | Có | Không | Có | Có (chủ hủy) |
-| **Kết quả** | 401, không xem được | Chỉ thấy booking của mình, đúng trạng thái và giá lịch sử | 403 `NOT_OWNER` | Danh sách rỗng | Chi tiết: cơ sở, sân, giờ, giá khi xác nhận | Thông báo trong app: lý do, booking, sân/giờ; không email/SMS |
+| Condition / action | R1 | R2 | R3 | R4 | R5 | R6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 Logged in | N | Y | Y | Y | Y | Y |
+| C2 Booking belongs to the caller | — | Y | N | Y | Y | Y |
+| C3 Bookings exist | — | Yes | Yes | No | Yes | Yes (cancelled by the owner) |
+| **Result** | 401, no access | Only own bookings, correct status | 403 `NOT_OWNER` | Empty list | Detail: facility, courts, times, `unit_price` snapshot taken at hold creation | The booking history shows the owner-cancelled status and reason (notification box: Owner TC-275) |
 | **TC** | 154 | 149, 150 | 153 | 155 | 151, 152 | 156 |
 
-### 3.3 Chuyển đổi trạng thái (State Transition)
+### 3.3 State transitions
 
-#### STM-01 Vòng đời hold
+#### STM-01 Hold life cycle
 
-| # | Từ | Sự kiện | Đến | Hợp lệ? | TC |
-|---|---|---|---|---|---|
-| T1 | ACTIVE | Confirm trước hạn | CONFIRMED | Có | 125, 126 |
-| T2 | ACTIVE | Hết 5 phút / yêu cầu nhả đã được chấp nhận / mất hiện diện | EXPIRED (Releasing) | Có | 137, 144 |
-| T3 | EXPIRED | Nhả thành công | RELEASED (Released) | Có | 137, 138 |
-| T4 | EXPIRED | Nhả thất bại | EXPIRED (ReleaseFailed), worker thử lại | Có | 139 |
-| T5 | ACTIVE | Cancel/Back/đổi lựa chọn (`POST /release`) | RELEASED (200) hoặc EXPIRED/Releasing (202) | Có | 142, 143 |
-| X1 | EXPIRED hoặc RELEASED | Confirm | CONFIRMED | **Không** (409) | 127, 130 |
-| X2 | CONFIRMED | ReleaseJob/yêu cầu nhả | EXPIRED hoặc RELEASED | **Không** | 133, 148 |
-| X3 | ACTIVE | Gia hạn tự động / reload | ACTIVE với `expiresAt` mới | **Không** (hạn cố định) | 136, 140, 141 |
-| X4 | RELEASED | Tái kích hoạt | ACTIVE | **Không** (chọn lại tạo hold mới) | 137 |
+| # | From | Event | To | Valid? | TC |
+| --- | --- | --- | --- | --- | --- |
+| T1 | ACTIVE | Confirm before expiry | CONFIRMED | Yes | 125, 126 |
+| T2 | ACTIVE | Fixed expiry, accepted explicit release request, or detected abandonment | EXPIRED (Releasing) | Yes | 137, 144 |
+| T3 | EXPIRED | Release completes | RELEASED (Released) | Yes | 137, 138 |
+| T4 | EXPIRED | Release fails or exceeds 5 s | EXPIRED (ReleaseFailed), worker retries | Yes | 139 |
+| T5 | ACTIVE | Cancel/Back/change selection (`POST /release`) | RELEASED (200) or EXPIRED/Releasing (202) | Yes | 142, 143 |
+| X1 | EXPIRED or RELEASED | Confirm | CONFIRMED | **No** | 127, 130 |
+| X2 | CONFIRMED | ReleaseJob or release request | EXPIRED or RELEASED | **No** | 133, 148 |
+| X3 | ACTIVE | Automatic extension or reload | ACTIVE with a new `expiresAt` | **No** (fixed expiry) | 136, 140, 141 |
+| X4 | RELEASED | Reactivation | ACTIVE | **No** (re-selection creates a new hold) | 137 |
 
-#### STM-02 Vòng đời slot (trong phạm vi Booking)
+#### STM-02 Slot life cycle (Booking scope)
 
-| # | Từ | Sự kiện | Đến | Hợp lệ? | TC |
-|---|---|---|---|---|---|
-| S1 | AVAILABLE | Hold tạo thành công | HELD | Có | 101, 102 |
-| S2 | HELD | Nhả (hết hạn/hủy/mất hiện diện) | AVAILABLE | Có | 137, 142, 144 |
-| S3 | HELD | Confirm | BOOKED | Có | 125 |
-| S4 | BOOKED | Player hủy | AVAILABLE | Có | 157, 160, 165 |
-| X5 | HELD | Người khác chọn/giữ | HELD (cho người khác) | **Không** | 104, 115 |
-| X6 | BOOKED | Người khác chọn/giữ | HELD | **Không** | 104 |
-| X7 | HELD hoặc BOOKED | Chọn không qua "Tiến hành đặt sân" | Thay đổi trạng thái | **Không** (BR-04) | 103 |
+| # | From | Event | To | Valid? | TC |
+| --- | --- | --- | --- | --- | --- |
+| S1 | AVAILABLE | Hold created | HELD | Yes | 101, 102 |
+| S2 | HELD | Release completes (expiry, cancel, abandonment) | AVAILABLE | Yes | 137, 142, 144 |
+| S3 | HELD | Confirm | BOOKED | Yes | 125, 170 |
+| S4 | BOOKED | Player cancels | AVAILABLE | Yes | 157, 160, 165 |
+| X5 | HELD | Another user selects/holds | HELD (for the other user) | **No** | 104, 115 |
+| X6 | BOOKED | Another user selects/holds | HELD | **No** | 104 |
+| X7 | HELD or BOOKED | Selection without "Proceed to booking" | State change | **No** (BR-04) | 103 |
 
-Ghi chú: UNAVAILABLE (chặn, hết giờ mở) thuộc nhóm Owner; Booking chỉ kiểm slot bị chặn không chọn được (TC-104).
+BLOCKED/unavailable slots belong to Owner; Booking only checks that a blocked slot cannot be selected (TC-104).
 
-#### STM-03 Vòng đời booking
+#### STM-03 Booking life cycle
 
-| # | Từ | Sự kiện | Đến | Hợp lệ? | TC |
-|---|---|---|---|---|---|
-| B1 | (hold ACTIVE) | Confirm | CONFIRMED | Có | 125 |
-| B2 | CONFIRMED | Player hủy ≥ 3 giờ | CANCELLED_BY_PLAYER | Có | 157 |
-| B3 | CONFIRMED | Chủ hủy do chặn/đổi giờ/xóa sân | CANCELLED_BY_OWNER | Có (phối hợp Owner) | 156, 167 |
-| B4 | CONFIRMED | Qua giờ kết thúc slot cuối | Nhãn Completed (suy diễn, không lưu) | Có | 150 |
-| X8 | CANCELLED_BY_PLAYER / OWNER | Hủy lần nữa | — | **Không** (409) | 163 |
-| X9 | CANCELLED_* | Khôi phục | CONFIRMED | **Không** | 163 |
-| X10 | CONFIRMED đã bắt đầu/Completed | Player hủy | — | **Không** | 164 |
-| X11 | CONFIRMED | Hủy dưới 3 giờ | — | **Không** (422) | 158 |
+Completed is a **derived label** (PA3 STM-03, API-BOOK): the UI derives it when a CONFIRMED booking reaches `latestEndTime`; no COMPLETED status is stored. It is tested as the PA3 design proposal, not as a PA2 state.
 
-### 3.4 Tính nguyên tử, đồng thời và đo thời gian
+| # | From | Event | To | Valid? | TC |
+| --- | --- | --- | --- | --- | --- |
+| B1 | (ACTIVE hold) | Confirm | CONFIRMED | Yes | 125, 170 |
+| B2 | CONFIRMED | Player cancels ≥ 3 hours ahead | CANCELLED_BY_PLAYER | Yes | 157 |
+| B3 | CONFIRMED | Owner cancels (block, hours change, court deletion) | CANCELLED_BY_OWNER | Yes (with Owner) | 156, 167 |
+| B4 | CONFIRMED | Reaches `latestEndTime` | Completed label (derived, not stored) | Yes | 150 |
+| X8 | CANCELLED_* | Cancel again | — | **No** (409) | 163 |
+| X9 | CANCELLED_* | Restore | CONFIRMED | **No** | 163 |
+| X10 | CONFIRMED already used/Completed | Player cancels | — | **No** (409 per API-01) | 164 |
+| X11 | CONFIRMED | Cancel less than 3 hours ahead | — | **No** (422) | 158 |
 
-#### 3.4.1 Tính nguyên tử
+### 3.4 Atomicity, concurrency and measurement
 
-| # | Tình huống | Điều phải đúng | Căn cứ | TC |
-|---|---|---|---|---|
-| AT-01 | Một slot trong lựa chọn bị người khác giữ | 0 slot bị giữ; không dòng `hold`/`schedule_entry` của người gọi | BR-05, FR-13, DB-ATOM-02 | 115 |
-| AT-02 | Xung đột ở sân thứ hai trong lựa chọn nhiều sân | Sân thứ nhất cũng không bị giữ | ADR-002 | 116 |
-| AT-03 | Lựa chọn bị chủ đổi lịch vô hiệu | Không giữ slot nào, báo slot sai | FR-32 | 117 |
-| AT-04 | Xác nhận | Hold→CONFIRMED, tạo booking, HOLD→BOOKING cùng một giao dịch; lỗi giữa chừng thì rollback hết | DB-ATOM-04 | 125, 134 |
-| AT-05 | Hủy booking nhiều sân | Tất cả `schedule_entry` của booking `is_active = false` cùng lúc | DB-ATOM-05 | 160 |
-| AT-06 | Giải phóng hold | Mọi dòng HOLD bị vô hiệu và hold RELEASED trong cùng giao dịch | DB-REL | 137 |
-| AT-07 | Replay | Booking và bản ghi idempotency cùng giao dịch; không có booking mà thiếu kết quả replay | API-01 | 131 |
-| AT-08 | Deadlock (40P01) | Rollback toàn bộ và báo xung đột slot, không giữ một phần | DB-ATOM-03 | 119 |
+#### 3.4.1 Atomicity
 
-#### 3.4.2 Kịch bản đồng thời
+| # | Situation | What must hold | Basis | TC |
+| --- | --- | --- | --- | --- |
+| AT-01 | One slot of the selection is held by another user | 0 slots held; no `hold`/`schedule_entry` row for the caller | BR-05, FR-13, DB-ATOM-02 | 115 |
+| AT-02 | Conflict on the second court of a multi-court selection | The first court is not held either | ADR-002 | 116 |
+| AT-03 | Selection invalidated by an owner change | No slot held, the offending slots are reported | FR-32 | 117, 171 |
+| AT-04 | Confirm | Hold→CONFIRMED, one booking, HOLD→BOOKING in one transaction; a failure rolls everything back | DB-ATOM-04 | 125, 134, 170 |
+| AT-05 | Cancel a multi-court booking | All `schedule_entry` rows of the booking become inactive together | DB-ATOM-05 | 160 |
+| AT-06 | Hold release | All HOLD rows deactivated and the hold RELEASED in one transaction | DB-REL | 137 |
+| AT-07 | Replay | Booking and idempotency record in one transaction; no booking without its replay result | API-01 | 131 |
+| AT-08 | Deadlock (40P01) | Whole transaction rolled back and reported as a slot conflict; no partial hold | DB-ATOM-03 | 119 |
 
-| # | Kịch bản | Cách thực hiện | Điều phải đúng | TC |
-|---|---|---|---|---|
-| CC-01 | Hai người cùng giữ một slot | `Promise.all` hai `POST /holds` cùng C1 19:00; lặp 10 lượt độc lập (reset giữa các lượt) | Mỗi lượt đúng 1 phản hồi 201 và 1 phản hồi 409; 0 booking trùng; không có lỗi 5xx | 118 |
-| CC-02 | Hai lựa chọn nhiều sân chồng lấn thứ tự ngược nhau | A: C1 18:00 + C2 18:00; B: C2 18:00 + C1 18:00, gửi cùng lúc, lặp 10 lượt | Tối đa 1 hold thành công; không treo; không hold một phần (40P01 được xử lý) | 119 |
-| CC-03 | Hold APP và direct hold cùng slot | Player và chủ đồng thời giữ C1 19:00 | Đúng 1 hold; bên còn lại 409 | 123 |
-| CC-04 | Hai confirm của cùng hold | Hai phiên cùng `POST /confirm`, khóa khác nhau | Đúng 1 booking; không tạo booking thứ hai | 132 |
-| CC-05 | Confirm so với ReleaseJob tại biên hết hạn | Gửi confirm sát `expiresAt` khi ReleaseJob chạy | Đúng một kết quả: booking, hoặc hold nhả; không cả hai | 133 |
-| CC-06 | Hủy đồng thời | Hai yêu cầu hủy cùng booking; hoặc player hủy cùng lúc chủ hủy | Một lần hủy duy nhất; yêu cầu còn lại 409 `BOOKING_INVALID_STATE` | 166, 167 |
+#### 3.4.2 Concurrency scenarios
 
-#### 3.4.3 Phương án đo NFR-02 và NFR-03 (mục tiêu kiểm thử, chưa thực thi)
+| # | Scenario | How | What must hold | TC |
+| --- | --- | --- | --- | --- |
+| CC-01 | Two players hold one slot, then the winner confirms | `Promise.all` of two `POST /holds` on C1 19:00; the winner then confirms; 10 independent runs (reset between runs) | Each run: exactly one 201 and one 409; the winner's confirmation creates exactly one booking; the loser cannot create one; at most one active `schedule_entry` and at most one CONFIRMED booking per slot; no 5xx | 118 |
+| CC-02 | Overlapping multi-court selections in opposite order | A: C1 18:00 + C2 18:00; B: C2 18:00 + C1 18:00, sent together, 10 runs | At most one hold succeeds; no hang; no partial hold (40P01 handled) | 119 |
+| CC-03 | APP hold and direct hold on one slot | Player and owner hold C1 19:00 at the same time | Exactly one hold; the other side gets 409 | 123 |
+| CC-04 | Two confirmations of one hold | Two sessions call `POST /confirm` with different keys | Exactly one booking | 132 |
+| CC-05 | Confirm against ReleaseJob at the expiry boundary | Confirm just before `expiresAt` while ReleaseJob runs | Exactly one outcome: a booking, or a release; never both | 133 |
+| CC-06 | Simultaneous cancellations | Two cancel requests for one booking; or player cancel together with an owner cancel | One cancellation only; the other gets 409 `BOOKING_INVALID_STATE` | 166, 167 |
 
-| Hạng mục | NFR-02 | NFR-03 |
-|---|---|---|
-| Phép đo | Số hold ACTIVE và số booking trên cùng (court, slot) sau mỗi lượt | `released_at − expires_at` của hold hết hạn; thời điểm Confirm bị từ chối so với `expiresAt` |
-| Số lượt | 10 lượt độc lập (theo NFR-02) | 10 mẫu (đề xuất) |
-| Tiêu chí đạt | Mỗi lượt: đúng 1 hold thành công, 0 booking trùng | Mỗi mẫu ≤ 5,0 s; Confirm bị từ chối ngay từ `expiresAt`; có thông báo hết hạn; chọn lại ngay sau khi nhả |
-| Truy vấn kiểm | Đếm `schedule_entry` active theo (court, khoảng) bằng 1; đếm `booking` theo hold | `SELECT released_at − expires_at FROM hold WHERE id = …` |
-| Báo cáo | Số lượt đạt/10, mọi lượt thất bại kèm log | Max, P95, danh sách mẫu vượt ngưỡng |
+#### 3.4.3 Measurement design for NFR-02 and NFR-03 (test targets, not executed)
 
-### 3.5 Tiêu chí nghiệp vụ và thông số thiết kế
+NFR-02 states that no slot may have more than one confirmed booking **and** that only one request may acquire a hold. A hold-only test proves the second half only, so the verdict combines several cases.
 
-| Nội dung | Tiêu chí nghiệp vụ / NFR (đạt hay không) | Thông số thiết kế PA3 (giá trị cần đo) | TC |
-|---|---|---|---|
-| Thời hạn hold | Tối đa 5 phút, không gia hạn (BR-01, FR-31) | `expiresAt = createdAt + 5 phút`; confirm hợp lệ khi `clock_timestamp() < expires_at` | 126, 127, 136 |
-| Giải phóng sau hết hạn | ≤ 5 giây (NFR-03) | `ReleaseJob` quét ≤ 1 giây | 137, 138 |
-| Phát hiện bỏ tab/mất kết nối | Cố gắng phát hiện sớm, không đảm bảo tức thì (FR-26, AC-23) | Heartbeat mỗi 10 giây; nhả sớm sau 30 giây không có heartbeat | 144, 145, 146 |
-| Khởi động lại tiến trình | Không có yêu cầu riêng | Bản đồ hiện diện nằm trong bộ nhớ; mất thì dùng hạn 5 phút | 147 |
-| Reload | Giữ thời gian còn lại (FR-25) | `GET /holds/active`; heartbeat ngay sau khi khôi phục | 140, 141 |
+| Item | NFR-02 | NFR-03 |
+| --- | --- | --- |
+| Measurement | Per run: active holds, active `schedule_entry` rows and CONFIRMED bookings for the same (court, range) | `released_at − expires_at`; time at which Confirm is rejected relative to `expiresAt` |
+| Cases that together give the verdict | TC-118 (contention then confirmation, 10 runs), TC-119, TC-123 (contention), TC-125/TC-170 (confirmation), TC-132 (double confirm), TC-133 (confirm against release) and the SQL invariant check below | TC-126, TC-127, TC-137, TC-138, TC-139, TC-140, TC-148 |
+| Runs | 10 independent runs for TC-118 and TC-119 (as NFR-02) | 10 samples (proposal) |
+| Pass rule | Every run: exactly one hold acquired and at most one CONFIRMED booking per slot; the SQL invariant holds after TC-125/132/133 | Every sample ≤ 5.0 s; Confirm rejected from `expiresAt`; slots reselectable after release |
+| SQL invariant | Count of active `schedule_entry` rows per (court, range) is ≤ 1; count of CONFIRMED bookings per slot is ≤ 1 | `SELECT released_at − expires_at FROM hold WHERE id = …` |
+| Reporting | Runs passed out of 10, with the log of every failed run | Max, P95 and the samples above the limit. A pass is recorded only after PA5 execution |
 
-TC cho FR-26 chỉ coi "đạt" khi hold được nhả muộn nhất lúc hết hạn; việc nhả sớm sau 30 giây là kỳ vọng thiết kế, ghi nhận riêng khi đo.
+### 3.5 Business criteria versus design parameters
+
+| Topic | Business criterion / NFR (pass or fail) | PA3 design parameter (value to be measured) | TC |
+| --- | --- | --- | --- |
+| Hold duration | At most 5 minutes, no extension (BR-01, FR-31) | `expiresAt = createdAt + 5 min`; confirm valid only if `clock_timestamp() < expires_at` | 126, 127, 136 |
+| Release after expiry | ≤ 5 seconds (NFR-03) | ReleaseJob interval ≤ 1 s | 137, 138 |
+| Closed tab / lost connection | Best-effort early detection, not guaranteed (FR-26, AC-23). **Fallback:** reject Confirm at expiry and finish the release ≤ 5 s after expiry (FR-14, NFR-03); release is not required exactly at minute 5 | Heartbeat every 10 s; an early release is attempted after 30 s without a heartbeat; a restart or unknown presence keeps the original fixed expiry | 144, 145, 146, 147 |
+| Reload | Keep the remaining time (FR-25) | `GET /holds/active`; heartbeat right after recovery; `beforeunload/pagehide` do not release | 140, 141 |
+
+A fallback TC (146, 147) is "pass" when Confirm is rejected at expiry and the release completes within the NFR-03 limit. The 30-second early release is recorded separately as a design expectation.
 
 ---
 
-## 4. Truy vết yêu cầu → test case
+## 4. Traceability: requirement → test cases
 
-| Yêu cầu | TC |
-|---|---|
+| Requirement | TC |
+| --- | --- |
 | FR-01 | 114, 154 |
 | FR-02 | 149, 153, 162 |
 | FR-08 | 104 |
 | FR-09 | 101, 102, 103, 105, 106, 107, 108 |
 | FR-10 | 101, 102, 118 |
-| FR-11 | 125, 126, 128, 129, 130, 134 |
-| FR-12 | 125, 131, 148 |
+| FR-11 | 125, 126, 128, 129, 130, 134, 170 |
+| FR-12 | 125, 131, 148, 170 |
 | FR-13 | 105, 115, 116, 118, 119 |
 | FR-14 | 124, 127, 137, 139, 142, 143 |
-| FR-15 | 125, 150, 151 |
-| FR-16 | 149, 150, 151 |
-| FR-19 | 152 (chỉ phần giá lịch sử của booking không đổi, DB-HIS; chức năng cập nhật giá thuộc Owner UC-10) |
+| FR-15 | 125, 150, 151, 170 |
+| FR-16 | 149, 150, 151, 156 |
+| FR-19 | 152 (only the historical price shown in a booking, DB-HIS/NE-4; the update function belongs to Owner UC-10) |
 | FR-21, FR-22 | 123, 165 |
 | FR-23 | 114 |
 | FR-25 | 140, 141 |
 | FR-26 | 144, 145, 146, 147 |
 | FR-27 | 110, 111, 112, 113 |
 | FR-28 | 157, 158, 159, 160, 161, 163, 164, 165, 168, 169 |
-| FR-30 | 156 |
+| FR-30 | 156 (history part only; notification: Owner TC-275) |
 | FR-31 | 135, 136 |
-| FR-32 | 109, 115, 117 |
+| FR-32 | 109, 115, 117, 171 |
 | BR-01 | 126, 127, 136 |
 | BR-02 | 103, 104 |
-| BR-03 | 102, 105, 106 |
+| BR-03 | 102, 105, 106, 170 |
 | BR-04 | 101, 103 |
 | BR-05 | 115, 116, 117 |
-| BR-06 | 125 |
+| BR-06 | 125, 170 |
 | BR-07 | 127, 137, 142, 144 |
 | BR-08 | 110, 111 |
 | BR-09 | 157, 158, 161 |
 | BR-14 | 114 |
 | BR-15 | 125 |
-| BR-16 | 156 |
-| NFR-02 | 118, 119, 123, 132, 133 |
+| BR-16 | — (Owner TC-275, TC-276) |
+| NFR-02 | 118, 119, 123, 125, 132, 133, 170 (verdict rule in 3.4.3) |
 | NFR-03 | 126, 127, 137, 138, 139, 140, 148 |
 | NFR-04 | 128, 153, 162 |
-| NFR-09 | 156 |
+| NFR-09 | — (Owner TC-275, TC-276) |
 
 | AC | TC | AC | TC |
-|---|---|---|---|
-| AC-02, AC-03 | 114 | AC-21 | 142, 143 |
-| AC-05 | 149 | AC-22 | 140 |
-| AC-12 | 103 | AC-23 | 144 |
-| AC-13 | 102 | AC-24 | 110, 111 |
-| AC-14 | 106 | AC-26 | 157, 158 |
-| AC-15 | 101, 102 | AC-27 | 161 |
-| AC-16 | 104 | AC-32 | 156 |
-| AC-17 | 115 | AC-33 | 123 |
-| AC-18 | 118 | AC-35 | 127, 130 |
-| AC-19 | 125 | AC-36 | 128 |
-| AC-20 | 137 | AC-37 | 115, 117 |
-| AC-38 | 135 | AC-39 | 136 |
+| --- | --- | --- | --- |
+| AC-02 | 114 | AC-21 | 142, 143 |
+| AC-03 | Account group #46 (return to Home, re-select) | AC-22 | 140 |
+| AC-05 | 149 | AC-23 | 144, 146, 147 (fallback) |
+| AC-12 | 103 | AC-24 | 110, 111 |
+| AC-13 | 102 (hold), 170 (confirmation into one booking) | AC-26 | 157, 158 |
+| AC-14 | 106 | AC-27 | 161 |
+| AC-15 | 101, 102 | AC-32 | 156 (partly; main: Owner TC-275) |
+| AC-16 | 104 | AC-33 | 123 |
+| AC-17 | 115 | AC-35 | 127, 130 |
+| AC-18 | 118 | AC-36 | 128 |
+| AC-19 | 125 | AC-37 | 115, 117, 171 |
+| AC-20 | 137, 139 (including release-error handling) | AC-38 | 135 |
+| | | AC-39 | 136 |
 
 ---
 
-## 5. Điểm mở và tự kiểm tra
+## 5. Open points and self-check
 
-### 5.1 Điểm mở (ghi trong Issue #44)
+### 5.1 Open points (to be recorded on Issue #44)
 
-| # | Điểm mở | Ảnh hưởng | Cần xác nhận với |
-|---|---|---|---|
-| 1 | PA3 chưa nêu mã lỗi khi người dùng tạo hold thứ hai trong lúc đã có hold ACTIVE (`DB-CON-02`); PA2 không có quy tắc này | TC-120 ghi kỳ vọng "bị từ chối, không có hold thứ hai", chưa ghi mã | Reviewer, Khoa |
-| 2 | Confirm một hold đã RELEASED (do Cancel/Back) hoặc đã CONFIRMED trả mã nào (PA3 chỉ nêu `HOLD_EXPIRED`) | TC-130, TC-131 | Reviewer |
-| 3 | Khi owner đổi lịch làm slot trong lựa chọn không hợp lệ: 409 `SLOT_CONFLICT` hay 422 `SELECTION_INVALID` | TC-117 chấp nhận một trong hai, ghi nhận mã thực tế | Reviewer |
-| 4 | Thời điểm Completed: PA3 suy diễn khi đến giờ kết thúc slot cuối; PA2 để mở tập trạng thái booking | TC-150, TC-164 | Reviewer, Khoa |
-| 5 | Dung sai F5 ≤ 2 giây là đề xuất (Test Plan) | TC-140 | Khoa |
-| 6 | Cách mô phỏng lỗi giải phóng (fault injection ở repository) cần xác nhận khả thi trong PA5 | TC-139 | Reviewer |
+| # | Open point | Effect | Confirm with |
+| --- | --- | --- | --- |
+| 1 | `DB-CON-02` (one ACTIVE hold per user) exists in PA3 but PA2 has no such rule, and PA3 gives no error code for a second hold. The constraint is tested as a design rule and no code is invented | TC-120 | Reviewer, Khoa |
+| 2 | PA3 gives no error code for confirming a hold that is not ACTIVE (released or already confirmed); only `HOLD_EXPIRED` is defined for expiry | TC-130 | Reviewer |
+| 3 | How to simulate a release failure (fault injection at the repository layer) in PA5 | TC-139 | Reviewer |
+| 4 | The 2-second reload tolerance is a proposal that the team has not confirmed | TC-140 | Khoa |
+| 5 | Completed is tested as the PA3 derived label (at `latestEndTime`), a design proposal and not a PA2 state | TC-150, TC-164 | Reviewer, Khoa |
+| 6 | For a booking already past its end, API-01 returns 409 `BOOKING_INVALID_STATE`, while DB-ATOM-05 checks only CONFIRMED status and the 3-hour rule. TC-164 follows API-01 | TC-164 | Reviewer |
 
-### 5.2 Tự kiểm tra
+Expected codes after owner changes are taken from the reasons listed in API-01: a block on a selected slot ⇒ 409 `SLOT_CONFLICT` (BLOCK rows are part of DB-CON-01), changed opening hours or an inactive court ⇒ 422 `SELECTION_INVALID`. If PA3 intends otherwise, TC-117 and TC-171 are updated.
 
-| Tiêu chí hoàn thành | Trạng thái |
-|---|---|
-| Đủ UC-05–08 và yêu cầu liên quan | Đạt (bảng 1, mục 4) |
-| Phủ luồng thành công, ngoại lệ, biên, nguyên tử và hold | Đạt (3.1–3.4) |
-| Mỗi rule khả thi trong bảng quyết định có ≥ 1 TC | Đạt (DT-01–DT-05) |
-| Expected result kiểm tra được, có mã lỗi PA3 | Đạt |
-| NFR-02, NFR-03 ghi là mục tiêu kiểm thử chưa thực thi | Đạt (3.4.3) |
-| Không có kết quả giả định, không có file thừa | Đạt |
+### 5.2 Self-check
+
+| Completion criterion | Status |
+| --- | --- |
+| UC-05–08 and related requirements covered | Done (table 1, section 4) |
+| Success, exception, boundary, atomicity and hold flows covered | Done (3.1–3.4) |
+| Every feasible rule of DT-01–DT-06 has at least one TC | Done |
+| Expected results are checkable and use PA3 codes only | Done |
+| NFR-02 and NFR-03 stated as test targets, not executed | Done (3.4.3) |
+| No assumed results, no extra files | Done |
