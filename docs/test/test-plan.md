@@ -1,262 +1,306 @@
-# Kế hoạch kiểm thử (Test Plan) — CourtConnect · PA4 mục 2
+# Test Plan — CourtConnect · PA4 Section 2
 
-| Mục | Nội dung |
-|---|---|
-| Dự án / Nhóm | CourtConnect — hệ thống tìm kiếm, đặt và quản lý sân thể thao · Nhóm T04 |
-| Người phụ trách | Nguyễn Minh Trí (@nmt1206) — Reviewer: Bùi Nguyễn Đăng Khoa (@buikhoa130406) |
-| Phiên bản / ngày | v1.0 (bản đầy đủ, chờ review) — 28/11/2026. Hạn nội bộ 23:00 02/12/2026 (giờ Việt Nam); hạn Moodle 08/12/2026 |
-| Đầu vào | PA2 (SRS đã nộp), PA3 (thiết kế đã nộp 22/11/2026), truy vết PA3, hướng dẫn thiết kế PA3, template PA4, Working Agreement |
-| Phạm vi tài liệu | Chiến lược và quy ước kiểm thử chung. Chỉ **thiết kế** kiểm thử (PA4); chưa có kết quả thực thi (PA5) |
-| Quy ước mã TC | Account/Discovery TC-001–099 · Booking TC-101–199 · Owner TC-201–299 · System/Acceptance TC-301–399 |
-
----
-
-## 2.1. Mục tiêu và phạm vi kiểm thử
-
-### 2.1.1 Mục tiêu kiểm thử
-
-| # | Mục tiêu | Tiêu chí đo được | Nguồn |
-|---|---|---|---|
-| M1 | Xác minh toàn bộ yêu cầu Must của PA2 | 32 FR, 9 NFR, 16 BR, 13 UC, 39 AC đều có ≥ 1 TC trong ma trận truy vết | PA2 §5–§7, §9 |
-| M2 | Chống đặt trùng khi tranh chấp | 10 lượt đồng thời độc lập: mỗi lượt đúng 1 hold thành công, 0 booking trùng | NFR-02, AC-18, ADR-002, DB-CON-01 |
-| M3 | Hold 5 phút và giải phóng đúng hạn | Confirm chỉ hợp lệ khi `serverNow < expiresAt` (`createdAt + 5 phút`); từ chối tại/sau mốc đó; giải phóng ≤ 5,0 giây sau hết hạn | NFR-03, BR-01, BR-07, DB-BV-02/03 |
-| M4 | Tính nguyên tử "tất cả hoặc không gì" | Một slot lỗi hoặc xung đột ⇒ 0 slot bị giữ, rollback toàn bộ, không để lại dòng rác | BR-05, FR-13, FR-32, DB-ATOM-02 |
-| M5 | Phân quyền phía máy chủ | Guest/player/chủ cơ sở khác bị từ chối 100% thao tác ngoài phạm vi | NFR-04, AC-06, AC-07, ADR-003 |
-| M6 | Mật khẩu chỉ lưu dạng băm | Kiểm tra CSDL: `app_user.password_hash` chỉ lưu chuỗi băm | NFR-05, DB-TBL-01 |
-| M7 | Hiệu năng, tương thích, dễ dùng | P95 ≤ 2,0 s (50 user, 100 request); Chrome + Safari, desktop + mobile; ≥ 3 người mới hoàn thành ≤ 3 phút | NFR-06, NFR-01, NFR-07 |
-| M8 | Kiểm chứng ràng buộc thiết kế PA3 | `DB-CON-01..09`, `DB-ATOM-02..06`, `DB-BV-01..10`, `API-01/HOLD/BOOK/OWN/NTF` được kiểm bằng integration test | PA3 §3.7, §4, §5 |
-| M9 | Lặp yêu cầu (idempotency) an toàn | Cùng khóa + cùng payload ⇒ trả lại kết quả cũ, không thực hiện lại; cùng khóa + payload khác ⇒ 422 `IDEMPOTENCY_KEY_REUSED`; đang xử lý ⇒ 409 `IDEMPOTENCY_IN_FLIGHT` | PA3 API-01 |
-
-### 2.1.2 Trong phạm vi (In-scope)
-
-| Tính năng | Use case | Yêu cầu chính (theo PA2) | Ghi chú kiểm thử |
-|---|---|---|---|
-| F01 Tài khoản & phân quyền | UC-01, UC-02 | FR-01, FR-03, FR-23, FR-24; NFR-04, NFR-05; BR-10, BR-14 | Đăng ký/đăng nhập, guest chọn slot rồi phải đăng nhập và chọn lại từ đầu, RBAC, kiểm tra băm mật khẩu |
-| F02 Tìm kiếm & lọc | UC-03 | FR-04, FR-05; NFR-06, NFR-07; BR-14 | Tìm kiếm/lọc theo môn, khu vực, tiện ích không cần đăng nhập; đo P95 |
-| F03 Chi tiết sân & lịch trống | UC-04 | FR-06, FR-07, FR-08; NFR-06, NFR-08; BR-03, BR-14 | Giá hiệu lực theo slot, trạng thái slot 30 phút (Available/Held/Booked/Unavailable) |
-| F04 Đặt sân & quản lý booking | UC-05, UC-06, UC-07, UC-08 | FR-02, FR-09–FR-16, FR-23, FR-25–FR-28, FR-30–FR-32; NFR-02, NFR-03, NFR-07, NFR-09; BR-01–BR-09, BR-14–BR-16 | Trọng tâm rủi ro: hold 5 phút, nguyên tử, đồng thời, expiry ≤ 5s, F5, heartbeat, hủy ≥ 3 giờ, thông báo hủy |
-| F05 Quản lý lịch chủ cơ sở | UC-09–UC-13 | FR-03, FR-10–FR-12, FR-17–FR-22, FR-27, FR-29, FR-30; NFR-04, NFR-08, NFR-09; BR-10–BR-13, BR-16 | Chặn lịch/đổi giờ/xóa sân ≥ 24 giờ, chờ hold, cảnh báo và đối chiếu `expectedBookingIds`, đặt trực tiếp miễn trừ 60 phút |
-
-### 2.1.3 Ngoài phạm vi (Out-of-scope) và lý do
-
-| Hạng mục | Lý do loại khỏi phạm vi |
-|---|---|
-| Thanh toán trực tuyến, đặt cọc | PA2 loại trừ (BR-15); PA3 CON-05. Không có chức năng để kiểm thử |
-| Ứng dụng native iOS/Android | PA2 và PA3 chỉ yêu cầu web responsive (NFR-01, ASR-G8, CON-02) |
-| Đánh giá, chat, ghép đội, giải đấu | Ngoài phạm vi Must của PA2 và CON-05 của PA3 |
-| Email/SMS/điện thoại | NFR-09, BR-16: chỉ thông báo trong ứng dụng; chỉ kiểm tra **không có** kênh ngoài |
-| Mở khóa/sửa khoảng đã chặn | Không có trong thiết kế PA3 (`DB-CON-08`: BLOCK luôn active) |
-| Kiểm thử xâm nhập chuyên sâu, tải > 50 người dùng | Không có NFR tương ứng; vượt phạm vi môn học |
-| Kết quả thực thi, báo cáo pass/fail | Thuộc PA5; PA4 chỉ thiết kế kiểm thử và không ghi kết quả giả định |
+| Item | Content |
+| --- | --- |
+| Project / team | CourtConnect — sports court search, booking and management system · Team T04 |
+| Assignee / reviewer | Nguyễn Minh Trí (@nmt1206) / @buikhoa130406 |
+| Version | v1.1 — revised after the review of Issue #43 (v1.0) |
+| Inputs | PA2 SRS (submitted), PA3 Software Design (submitted), PA3 traceability, design guide, PA4 template, Working Agreement |
+| Scope of this document | Test strategy and shared conventions only. PA4 designs the tests; no test has been executed and no result is claimed (results belong to PA5) |
+| TC ID ranges | Account/Discovery TC-001–099 (#46) · Booking TC-101–199 (#44) · Owner TC-201–299 (#47) · System/Acceptance TC-301–399 (#48) |
 
 ---
 
-## 2.2. Các cấp độ kiểm thử (Test Levels)
+## 2.1. Test Objectives and Scope
 
-Bảng mô tả **chiến lược** (kiểm cái gì, ai chịu trách nhiệm, phương pháp/công cụ). Việc hiện thực hóa test và chạy thực tế thuộc PA5. Phân công dưới đây là **đề xuất**, chốt tại buổi review chung 30/11/2026 (Issue #45).
+### 2.1.1 Objectives
 
-| Cấp độ | Đối tượng kiểm thử (target) | Người phụ trách (đề xuất) | Phương pháp / công cụ | Việc triển khai ở PA5 |
-|---|---|---|---|---|
-| Unit | Logic nghiệp vụ thuần: tách giá theo `effective_from`, biên 30 phút/60 phút/3 giờ/24 giờ/5 phút, máy trạng thái STM-01–03, `validateSelection` | Chủ từng nhóm TC (Khôi: 001–099 và 301–399, Trí: 101–199, Vĩ: 201–299) | Jest, repository giả lập (mock), đồng hồ tiêm được (`now`) | Viết unit test, chạy tự động trong CI |
-| Integration | REST API `/api/v1/*`, middleware JWT/RBAC, `Idempotency-Key` (`api_request_result`), giao dịch và khóa dòng PostgreSQL, ràng buộc GiST (23P01), deadlock 40P01, `ReleaseJob`, heartbeat | Trí (Booking/Hold, DB), Vĩ (Owner/Schedule), Khôi (Account/Discovery) | Jest + Supertest với PostgreSQL 16 thật (`btree_gist`); `Promise.all` cho đồng thời | Dựng DB kiểm thử, seed fixture, chạy CI |
-| System | Luồng đầu-cuối trên React + Express + PostgreSQL (UI-01–UI-15), responsive, hiệu năng | Khôi (TC-301–399) | Playwright (đề xuất, chờ xác nhận), k6/Autocannon cho NFR-06, kiểm thử thủ công | Chạy E2E, đo tải, lưu bằng chứng |
-| Acceptance | 39 AC (AC-01–AC-39) và trải nghiệm người dùng mới (NFR-07) | Khôi (TC-301–399); Khoa đối chiếu AC theo ma trận truy vết (4.1.3) | Đối chiếu AC theo ma trận; quan sát ≥ 3 người ngoài nhóm | Chạy buổi nghiệm thu, ghi nhận đo đạc |
+| # | Objective | Measurable criterion | Source |
+| --- | --- | --- | --- |
+| M1 | Verify every Must requirement of PA2 | 32 FR, 9 NFR, 16 BR, 13 UC and 39 AC each traced to at least one TC in the traceability matrix | PA2 §5–§7, §9 |
+| M2 | No double booking under contention | 10 independent concurrent runs: each run yields exactly 1 successful hold and 0 duplicate bookings | NFR-02, AC-18, ADR-002, DB-CON-01 |
+| M3 | Five-minute hold and timely release | Confirmation succeeds only while `serverNow < expiresAt` (`createdAt + 5 min`); rejected at or after that instant; release completed within 5.0 s after expiry | NFR-03, BR-01, BR-07, DB-BV-02/03 |
+| M4 | All-or-nothing atomicity | One conflicting or invalid slot ⇒ 0 slots held, full rollback, no residual rows | BR-05, FR-13, FR-32, DB-ATOM-02 |
+| M5 | Server-side authorization | Guest, player and other-owner attempts on out-of-scope operations rejected in 100% of the cases tried | NFR-04, AC-06, AC-07, ADR-003 |
+| M6 | Passwords stored only as hashes | Database inspection finds no plain-text password | NFR-05, DB-TBL-01 |
+| M7 | Performance, compatibility, usability | P95 ≤ 2.0 s (100 requests, 50 concurrent users); AC-01–39 pass on Chrome and Safari in desktop and mobile layouts; ≥ 3 first-time players finish within 3 min | NFR-06, NFR-01, NFR-07 |
+| M8 | Verify PA3 design constraints | `DB-CON-01..09`, `DB-ATOM-02..06`, `DB-BV-01..10`, `API-01/HOLD/BOOK/OWN/NTF` exercised by integration tests | PA3 §3.7, §4, §5 |
+| M9 | Safe request replay (idempotency) | Same key + same payload ⇒ original result, no second effect; same key + different payload ⇒ 422 `IDEMPOTENCY_KEY_REUSED`; in progress ⇒ 409 `IDEMPOTENCY_IN_FLIGHT` | PA3 API-01 |
 
-Công nghệ nền: React – Node.js/Express – PostgreSQL 16 (CON-01); môi trường Linux cloud cho integration và demo (CON-02); CI: GitHub Actions (Jest chạy mỗi push/PR).
+### 2.1.2 In scope
 
----
+| Feature | Use cases | Main requirements (PA2) | Testing notes |
+| --- | --- | --- | --- |
+| F01 Accounts and authorization | UC-01, UC-02 | FR-01, FR-03, FR-23, FR-24; NFR-04, NFR-05; BR-10, BR-14 | Registration/login, guest selects slots then must log in and re-select, RBAC, hash inspection |
+| F02 Search and filter | UC-03 | FR-04, FR-05; NFR-06, NFR-07; BR-14 | Filter by sport, area, amenity without login; P95 measurement |
+| F03 Court details and availability | UC-04 | FR-06, FR-07, FR-08; NFR-06, NFR-08; BR-03, BR-14 | Effective price per slot, 30-minute slot states |
+| F04 Booking and booking management | UC-05, UC-06, UC-07, UC-08 | FR-02, FR-09–FR-16, FR-23, FR-25–FR-28, FR-30–FR-32; NFR-02, NFR-03, NFR-07, NFR-09; BR-01–BR-09, BR-14–BR-16 | Highest risk: 5-minute hold, atomicity, concurrency, release ≤ 5 s, reload, heartbeat, 3-hour cancellation |
+| F05 Owner schedule management | UC-09–UC-13 | FR-03, FR-10–FR-12, FR-17–FR-22, FR-27, FR-29, FR-30; NFR-04, NFR-08, NFR-09; BR-10–BR-13, BR-16 | 24-hour block/change rules, waiting for holds, preview and `expectedBookingIds`, in-person booking exempt from the 60-minute cutoff |
 
-## 2.3. Các loại kiểm thử (Test Types)
+All PA2 requirements carry the priority Must, so every TC traced to a PA2 requirement belongs to the Must scope (see 2.6).
 
-| Loại | Mục tiêu | Yêu cầu / AC liên quan | Cách thực hiện (thiết kế) | Nhóm TC dự kiến |
-|---|---|---|---|---|
-| Chức năng (Functional) | Luồng chính, rẽ nhánh, ngoại lệ của 13 UC; mã lỗi chuẩn PA3 (bảng bên dưới) | FR-01–FR-32; AC-01–AC-39 | Dựa trên UC, EP, BVA, bảng quyết định, chuyển trạng thái | 001–299 |
-| Đồng thời & nguyên tử | Không đặt trùng, không giữ dở dang, không deadlock treo | NFR-02; AC-17, AC-18, AC-37; DB-ATOM-03 | `Promise.all` ≥ 2 request cùng slot, lặp 10 lượt độc lập; chọn nhiều sân chồng lấn | 1xx, 3xx |
-| Hold, khôi phục & hiện diện | Reload giữ thời gian còn lại; heartbeat; nhả sớm; restart | NFR-03; FR-25, FR-26; AC-22, AC-23 | Gọi `GET /holds/active`, `POST /holds/:id/heartbeat`; giả lập mất heartbeat và khởi động lại tiến trình | 1xx |
-| Lặp yêu cầu (Idempotency) | Replay an toàn, không tạo trùng | PA3 API-01; FR-10, FR-11 | Gửi lại cùng khóa, khóa khác payload, hai yêu cầu cùng lúc | 1xx, 2xx |
-| Hiệu năng & thời gian | P95 tìm kiếm/lịch; độ trễ giải phóng hold | NFR-03, NFR-06 | k6/Autocannon (100 request, 50 user); đo `released_at − expires_at` | 1xx, 3xx |
-| Bảo mật & phân quyền | Từ chối 401/403, băm mật khẩu | NFR-04, NFR-05; AC-06, AC-07, AC-36 | Gọi API với token sai vai trò/chủ khác; kiểm tra `password_hash` | 0xx, 1xx, 2xx |
-| Tương thích & tiếp cận | Chrome, Safari; desktop 1440×900, mobile 390×844; tương phản 4,5:1, bàn phím | NFR-01; UI-ACC-01 | Playwright (Chromium, WebKit) + thiết bị/trình duyệt thật | 3xx |
-| Tính dễ dùng | ≥ 3 người mới hoàn thành ≤ 3 phút | NFR-07 | Quan sát, bấm giờ từ bắt đầu tìm kiếm đến xác nhận (đã đăng nhập sẵn) | 3xx |
-| Độ tươi dữ liệu & thông báo | Thay đổi của chủ xuất hiện ở lần tải kế tiếp; chỉ thông báo trong app | NFR-08, NFR-09; AC-32 | Chủ đổi lịch → player tải lại; kiểm tra không có kênh email/SMS | 1xx, 2xx |
-| Hồi quy (Regression) | Phát hiện lỗi tái phát | Toàn bộ TC tự động | Jest trong GitHub Actions; smoke test trước mỗi lần nộp | Toàn bộ |
+### 2.1.3 Out of scope and reasons
 
-### Mã phản hồi chuẩn của PA3 dùng làm kết quả mong đợi
-
-| Phản hồi | Ý nghĩa | Nhóm TC chính |
-|---|---|---|
-| 422 `SELECTION_INVALID` | Lựa chọn sai: cơ sở, tính liên tiếp, giờ mở cửa, hạn 60 phút, sân không hoạt động | 1xx (UC-05) |
-| 409 `SLOT_CONFLICT` (kèm `conflictedSlots`) | Slot xung đột/không còn hợp lệ; cả lỗi 23P01 và deadlock 40P01 | 1xx |
-| 409 `HOLD_EXPIRED` | Confirm tại/sau `expiresAt`; không tạo booking | 1xx (UC-06) |
-| 404 `HOLD_NOT_FOUND`, 404 `BOOKING_NOT_FOUND` | Không tồn tại | 1xx |
-| 403 `NOT_OWNER` / `NOT_FACILITY_OWNER` | Tài nguyên thuộc người/cơ sở khác | 0xx, 1xx, 2xx |
-| 503 `RELEASE_FAILED` (EXPIRED/ReleaseFailed) | Giải phóng thất bại; UI-07 giữ nguyên | 1xx |
-| 422 `CANCEL_DEADLINE_PASSED` | Hủy khi còn < 3 giờ | 1xx (UC-08) |
-| 409 `BOOKING_INVALID_STATE` | Booking đã hủy/đã qua sử dụng | 1xx |
-| 422 `IDEMPOTENCY_KEY_REUSED`, 409 `IDEMPOTENCY_IN_FLIGHT` | Khóa dùng lại với payload khác / đang xử lý | 1xx, 2xx |
-
-### Đối chiếu yêu cầu phi chức năng (NFR)
-
-| NFR | Cách kiểm chứng | Tiêu chí đạt | Nhóm TC |
-|---|---|---|---|
-| NFR-01 Tương thích | Chạy bộ AC trên Chrome + Safari, desktop + mobile | Tất cả AC đạt trên cả 4 tổ hợp | 3xx |
-| NFR-02 Nhất quán đặt sân | Đồng thời cùng slot, lặp 10 lần | Mỗi lượt: 1 hold thành công, 0 booking trùng | 1xx |
-| NFR-03 Thời hạn hold | Đo hết hạn và giải phóng; kiểm F5, confirm trước hạn | Từ chối confirm ngay khi hết hạn; giải phóng ≤ 5,0 s | 1xx |
-| NFR-04 Phân quyền | Thử bằng guest, player, chủ khác | Từ chối 100%; thông tin công khai vẫn truy cập được | 0xx, 1xx, 2xx |
-| NFR-05 Mật khẩu | Truy vấn CSDL | Chỉ có mã băm | 0xx |
-| NFR-06 Hiệu năng | 100 request, 50 user đồng thời | P95 ≤ 2,0 s | 3xx |
-| NFR-07 Dễ dùng | ≥ 3 người mới, đã đăng nhập sẵn | Tất cả ≤ 3 phút, không cần trợ giúp | 3xx |
-| NFR-08 Tươi dữ liệu | Chủ đổi → player tải lại | Thay đổi hiển thị ở lần tải kế tiếp | 2xx |
-| NFR-09 Thông báo | Kiểm tra và demo | Chỉ trong app; không có email/SMS | 1xx, 2xx |
+| Item | Reason |
+| --- | --- |
+| Online payment, deposits | Excluded by PA2 (BR-15) and PA3 CON-05; nothing to test |
+| Native iOS/Android apps | PA2 and PA3 require a responsive web application only (NFR-01, ASR-G8, CON-02) |
+| Reviews, chat, team matching, tournaments | Outside the Must scope of PA2 and PA3 CON-05 |
+| Email/SMS/phone notifications | NFR-09, BR-16: in-app notifications only; the test only checks that no external channel exists |
+| Unblocking or editing blocked periods | Not in the PA3 design (`DB-CON-08`: blocks stay active) |
+| Deep penetration testing, load above 50 users | No corresponding NFR; beyond the course scope |
+| Execution results and pass/fail reports | PA5; PA4 designs the tests and records no assumed results |
 
 ---
 
-## 2.4. Kỹ thuật thiết kế kiểm thử (Test Design Techniques)
+## 2.2. Test Levels
 
-| Kỹ thuật | Áp dụng cho | Lý do chọn | Tài liệu chi tiết |
-|---|---|---|---|
-| Dựa trên yêu cầu / UC | Mọi UC, mỗi FR/AC có ≥ 1 TC | Bảo đảm bao phủ và truy vết | Ma trận truy vết từng nhóm |
-| Phân vùng tương đương (EP) | Email/SĐT/mật khẩu, bộ lọc, hình thái chọn slot (1/nhiều sân, 1/nhiều cơ sở), `Idempotency-Key`, vai trò | Miền đầu vào lớn, gom nhóm hành vi giống nhau | `test-design/booking.md` §3.1 |
-| Phân tích giá trị biên (BVA) | 8 vs 7 ký tự; slot :00/:30; 60 phút; hold 5 phút; giải phóng 5 giây; hủy 3 giờ; chặn lịch 24 giờ | Baseline PA2 nêu mốc chính xác ("đúng 3 giờ được phép", "đúng 24 giờ được phép") | `test-design/booking.md` §3.1 |
-| Bảng quyết định | Tạo hold, xác nhận, hủy, giải phóng/reload/heartbeat/restart hold, idempotency | Nhiều điều kiện kết hợp; mỗi rule khả thi có ≥ 1 TC | `test-design/booking.md` §3.2 |
-| Chuyển đổi trạng thái | STM-01 (hold), STM-02 (slot), STM-03 (booking) | Phát hiện chuyển trạng thái sai/không hợp lệ | `test-design/booking.md` §3.3 |
-| Độ bao phủ đơn vị | Hàm tách giá, validate, tính thời gian | Mục tiêu đề xuất ≥ 80% dòng cho module nghiệp vụ lõi (xác nhận ở PA5) | Jest coverage |
+The table states the **strategy** (what is tested, by whom, with what). Writing scripts and running them is PA5 work. Responsibilities are **proposals**, to be confirmed by the team and recorded in the Issues.
 
-### Ánh xạ kỹ thuật – tính năng
+| Level | Target | Responsible (proposal, by business module) | Approach / tools | PA5 implementation task |
+| --- | --- | --- | --- | --- |
+| Unit | Business logic per module: auth/RBAC and discovery filters (Khôi); booking, hold, confirm, cancel, price split, idempotency, ReleaseJob (Trí); owner schedule change, direct hold, notification (Vĩ). Time boundaries 30 min/60 min/3 h/24 h/5 min and STM-01–03 | Module owner as listed, regardless of who designs the system-level cases | Jest, mocked repositories, injectable clock (`now`) | Write unit tests; run in CI; report statement and branch coverage |
+| Integration | REST API `/api/v1/*`, JWT/RBAC, `Idempotency-Key` (`api_request_result`), PostgreSQL transactions and row locks, GiST constraint (23P01), deadlock 40P01, ReleaseJob, heartbeat | Module owner as above | Jest + Supertest on real PostgreSQL 16 (`btree_gist`); `Promise.all` for concurrency | Provision test DB, seed fixtures, run in CI |
+| System | End-to-end flows on React + Express + PostgreSQL (UI-01–UI-15), responsive layouts, load | Khôi (#48) with cross-feature support from the module owners | Playwright (proposed, to be confirmed), k6/Autocannon for NFR-06, manual checks | Run E2E and load tests, store evidence |
+| Acceptance | 39 AC (AC-01–AC-39) and first-time-user experience (NFR-07) | Khôi (#48); Khoa checks AC mapping in the traceability matrix (#45) | AC-to-TC matrix; observe ≥ 3 first-time players | Run the acceptance session, record measurements |
 
-| Tính năng | EP | BVA | Bảng quyết định | Chuyển trạng thái | Đồng thời |
-|---|:-:|:-:|:-:|:-:|:-:|
-| F01 Tài khoản | ✔ | ✔ | ✔ | — | — |
-| F02 Tìm kiếm | ✔ | — | — | — | — |
-| F03 Lịch trống | ✔ | — | — | ✔ | — |
-| F04 Đặt sân | ✔ | ✔ | ✔ | ✔ | ✔ |
-| F05 Chủ cơ sở | ✔ | ✔ | ✔ | ✔ | ✔ |
+Tech baseline: React – Node.js/Express – PostgreSQL 16 (CON-01); Linux cloud for integration and demo (CON-02); CI: GitHub Actions (Jest on every push/PR).
 
-### Tách tiêu chí nghiệp vụ và thông số thiết kế
-
-Nguyên tắc: tiêu chí nghiệp vụ/NFR là **điều kiện đạt/không đạt**; thông số thiết kế PA3 là **giá trị mục tiêu cần xác nhận bằng đo**, không đưa vào làm tiêu chí nghiệp vụ.
-
-| Nội dung | Tiêu chí nghiệp vụ / NFR (PA2) | Thông số thiết kế (PA3) | Cách kiểm |
-|---|---|---|---|
-| Thời hạn hold | Tối đa 5 phút, không gia hạn (BR-01, FR-31) | `expiresAt = createdAt + 5 phút`; confirm hợp lệ chỉ khi `clock_timestamp() < expires_at` (DB-BV-02, DB-ATOM-04) | BVA 04:59.999 / 05:00.000 |
-| Giải phóng khi hết hạn | ≤ 5 giây (NFR-03) | `ReleaseJob` quét ≤ 1 giây (DB-BV-03); đo để xác nhận | Đo `released_at − expires_at`, 10 mẫu |
-| Nhả sớm khi đóng tab/mất kết nối | Cố gắng phát hiện sớm, **không đảm bảo** tức thì (FR-26, AC-23) | Heartbeat mỗi **10 giây**; sau **30 giây** không có heartbeat thì `ReleaseJob` thử nhả; restart tiến trình thì dùng hạn 5 phút ban đầu | Giả lập mất heartbeat < 30 s (giữ) và > 30 s (nhả); restart |
-| Reload (F5) | Giữ thời gian còn lại, không reset (FR-25) | `GET /holds/active`, heartbeat ngay sau khi khôi phục; `beforeunload/pagehide` không nhả hold | Dung sai ≤ 2 s (đề xuất) |
-| Trạng thái giải phóng trên UI | Từ chối confirm ngay khi hết hạn, cho chọn lại sau khi nhả xong (FR-14) | EXPIRED/Releasing → RELEASED/Released; EXPIRED/ReleaseFailed khi lỗi hoặc > 5 s sau hạn | Kiểm từng trạng thái ở UI-07 |
-| Mỗi người dùng | PA2 không nêu giới hạn số hold | `DB-CON-02`: một hold ACTIVE cho mỗi người dùng | TC riêng ở nhóm Booking; ghi điểm mở nếu PA2 chưa rõ |
+**Minimum PA5 expectations used by this plan** (from the review of Issue #43; to be checked against the course rubric): at least 2 use cases × 2 automated scenarios; a unit-test coverage report (statement and branch); a CI build that runs the unit tests. The 80% line-coverage figure in 2.4 is a team proposal, not a PA2 threshold. E2E scenarios are agreed with #48.
 
 ---
 
-## 2.5. Môi trường kiểm thử và dữ liệu mẫu
+## 2.3. Test Types
 
-### 2.5.1 Môi trường (cần nhóm xác nhận)
+| Type | Purpose | Requirements / AC | Approach (design) | Expected TC group |
+| --- | --- | --- | --- | --- |
+| Functional | Main, alternate and exception flows of the 13 UC; PA3 error codes (table below) | FR-01–FR-32; AC-01–AC-39 | UC-based, EP, BVA, decision table, state transition | 001–299 |
+| Concurrency and atomicity | No duplicate booking, no partial hold, no stuck deadlock | NFR-02; AC-17, AC-18, AC-37; DB-ATOM-03 | `Promise.all` ≥ 2 requests on one slot, 10 independent runs; overlapping multi-court selections | 1xx, 3xx |
+| Hold, recovery and presence | Reload keeps remaining time; heartbeat; early release; restart | NFR-03; FR-25, FR-26; AC-22, AC-23 | `GET /holds/active`, `POST /holds/:id/heartbeat`; simulate missing heartbeat and process restart | 1xx |
+| Idempotency | Safe replay, no duplicate effect | PA3 API-01; FR-10, FR-11 | Same key, different payload, simultaneous requests | 1xx, 2xx |
+| Performance and timing | Search/availability P95; release latency | NFR-03, NFR-06 | k6/Autocannon (100 requests, 50 users) for NFR-06; `released_at − expires_at` for NFR-03 | 0xx (NFR-06), 1xx (NFR-03) |
+| Security and authorization | 401/403 rejection, password hashing | NFR-04, NFR-05; AC-06, AC-07, AC-36 | Wrong-role and other-owner tokens; inspect `password_hash` | 0xx, 1xx, 2xx |
+| Compatibility and accessibility | Chrome and Safari; desktop and mobile layouts; contrast 4.5:1, keyboard | NFR-01; UI-ACC-01 | Real browsers (see 2.5.1); Playwright WebKit as a supplement only | 3xx |
+| Usability | ≥ 3 first-time players finish within 3 min | NFR-07 | Observation with a stopwatch, search → confirmation, already logged in | 3xx |
+| Data freshness and notifications | Owner changes visible on next load; in-app only | NFR-08, NFR-09; AC-32 | Owner changes, player reloads; confirm no email/SMS capability | 2xx (primary), 1xx (player-side history) |
+| Regression | Detect reintroduced defects | All automated TCs | Jest in GitHub Actions; smoke test before each submission | All |
 
-| Hạng mục | Đề xuất / Baseline | Trạng thái |
-|---|---|---|
-| Máy chủ / OS | Linux cloud cho integration test và demo (CON-02); Nginx phục vụ bản build React và chuyển tiếp API tới tiến trình Node.js (C4-DEP). PA3 không nêu bản phân phối Linux cụ thể; đề xuất dùng bản Ubuntu LTS | Cần xác nhận phiên bản |
-| Runtime | Node.js với Express **một tiến trình**; `ReleaseJob` quét ≤ 1 giây; bản đồ hiện diện nằm trong bộ nhớ tiến trình (PA3 API-HOLD). PA3 không nêu phiên bản Node.js; đề xuất bản LTS đang hỗ trợ | Cần xác nhận phiên bản |
-| Cơ sở dữ liệu | PostgreSQL 16, extension `btree_gist`; `timestamptz` (UTC); giờ mở cửa diễn giải theo `Asia/Ho_Chi_Minh` | Theo PA3 §5 (`API-01`, `DB-TBL-06`, `DB-CON-01`) |
-| Trình duyệt | Chrome (mới nhất), Safari (macOS/iOS; có thể dùng WebKit của Playwright thay thế) | Cần xác nhận thiết bị |
-| Thiết bị / màn hình | Desktop 1440×900; mobile 390×844 | Theo template / `UI-ACC-01` |
-| Công cụ | Jest, Supertest, Playwright (đề xuất), k6/Autocannon, GitHub Actions | Playwright/k6 chờ xác nhận |
-| Múi giờ & đồng hồ | API/DB dùng ISO-8601 UTC; giờ mở cửa/UI dùng `Asia/Ho_Chi_Minh`; test biên dùng đồng hồ giả lập, kiểm hạn hold bằng `clock_timestamp()` (không dùng `now()`); không lạm dụng `sleep` thật | Bắt buộc |
-| Bảng idempotency | `api_request_result` giữ kết quả ≥ 24 giờ; reset giữa các TC trong fixture | Theo PA3 API-01 |
+### PA3 response codes used as expected results
 
-### 2.5.2 Tài khoản và dữ liệu mẫu (giả lập, không dùng dữ liệu thật)
+| Response | Meaning | Main TC group |
+| --- | --- | --- |
+| 422 `SELECTION_INVALID` | Invalid selection: facility, consecutiveness, opening hours, 60-minute cutoff, inactive court | 1xx |
+| 409 `SLOT_CONFLICT` (with `conflictedSlots`) | Slot conflict or no longer valid; includes 23P01 and 40P01 mapping | 1xx, 2xx |
+| 409 `HOLD_EXPIRED` | Confirm at or after `expiresAt`; no booking created | 1xx, 2xx |
+| 404 `HOLD_NOT_FOUND`, 404 `BOOKING_NOT_FOUND` | Resource does not exist | 1xx |
+| 403 `NOT_OWNER` / `NOT_FACILITY_OWNER` | Resource belongs to another user/facility | 0xx, 1xx, 2xx |
+| 503 `RELEASE_FAILED` | Release failed; UI-07 stays on the screen | 1xx |
+| 422 `CANCEL_DEADLINE_PASSED` | Cancellation less than 3 hours before the earliest start | 1xx |
+| 409 `BOOKING_INVALID_STATE` | Booking already cancelled or already used | 1xx |
+| 409 `AFFECTED_BOOKINGS_CHANGED` | Affected booking set changed between preview and apply | 2xx |
+| 422 `IDEMPOTENCY_KEY_REUSED`, 409 `IDEMPOTENCY_IN_FLIGHT` | Key reused with a different payload / request in progress | 1xx, 2xx |
 
-PA2 và PA3 không quy định tài khoản hay tên cơ sở mẫu. Bảng dưới do Test Plan định nghĩa để các nhóm TC dùng chung. Chỉ ví dụ giá (100.000đ → 120.000đ từ 18:30) lấy từ PA3 DB-ATOM-06.
+### Non-functional requirements (NFR) verification
 
-| Đối tượng | Giá trị mẫu | Mục đích |
-|---|---|---|
-| Chủ cơ sở 1 | `owner1@test.courtconnect.local` — cơ sở #1 "CourtConnect Center" (Cầu lông, Thủ Đức, 06:00–22:00 `Asia/Ho_Chi_Minh`; bãi đỗ xe, phòng tắm) | Luồng chủ cơ sở |
-| Sân của cơ sở #1 | Court 1: 100.000đ/30p trước 18:30, 120.000đ/30p từ 18:30; Court 2: 100.000đ/30p | Tách giá, nhiều sân |
-| Chủ cơ sở 2 | `owner2@test.courtconnect.local` — cơ sở #2 "Eastside Arena" | Kiểm thử 403 chủ khác |
-| Người chơi | `player1@test.courtconnect.local`, `player2@test.courtconnect.local` | Đặt sân, tranh chấp |
-| Khách | Phiên chưa đăng nhập (Guest) | Luồng guest |
-| Mật khẩu/token | Sinh trong fixture, không commit giá trị thật | Bảo mật |
+A test counts as verifying an NFR only when its result is compared with the PA2 threshold and a pass/fail verdict is recorded; "measured" is not a verdict.
 
-### 2.5.3 Quy ước chung cho các nhóm test case (bản ngắn chia sẻ cho nhóm)
-
-| Hạng mục | Quy ước |
-|---|---|
-| Mã TC | Duy nhất toàn dự án; dãy theo nhóm (Account/Discovery 001–099, Booking 101–199, Owner 201–299, System/Acceptance 301–399); không bắt buộc dùng hết |
-| Đặt tên | `Verify <hành động> <chức năng> <điều kiện>` (Action + Function + Condition), tiếng Anh cho tài liệu nộp |
-| Danh sách TC | ID · Title · Req./UC · Technique · Priority · Automated? (dự kiến) |
-| Ca chi tiết | Thêm Preconditions · Test data · Test steps · Expected result · Postconditions; **Actual result chỉ điền ở PA5** (tổng 18 ca chi tiết toàn nhóm, danh sách đầy đủ không bị giới hạn) |
-| Ưu tiên | Critical (vi phạm NFR-02/04/05, mất dữ liệu) · High (chức năng Must chính) · Medium · Low |
-| Reset dữ liệu | Mỗi TC tự dựng fixture riêng; `TRUNCATE`/rollback sau mỗi TC; seed cố định ở 2.5.2 |
-| Ngày giờ | Ngày kiểm thử `D` là ngày giả lập; mốc tương đối (`D 18:00`, `now + 60m`); không phụ thuộc ngày chạy thật |
-| Cách đo thời gian | Dùng đồng hồ CSDL `clock_timestamp()` và `expires_at`/`released_at`; độ chính xác ms; lặp 10 lần, báo max và P95 |
-| Dung sai F5 | Thời gian còn lại sau tải lại sai lệch ≤ 2 giây so với trước (đề xuất) |
-| Truy vết | Mỗi TC ghi FR/NFR/BR/UC và AC; mỗi rule quyết định khả thi có ≥ 1 TC; điền cột "Test cases (PA4)" của bảng truy vết PA3 |
-| Điểm mở | Ghi trong Issue, báo sớm; không tự đổi nghiệp vụ hoặc baseline PA2 |
-
----
-
-## 2.6. Tiêu chí bắt đầu và kết thúc kiểm thử
-
-| Loại | Tiêu chí | Cách xác nhận |
-|---|---|---|
-| Bắt đầu (Entry) | Bản build triển khai thành công lên môi trường kiểm thử, gồm API `/api/v1/*` và UI-01–UI-15 | Smoke test chạy qua |
-| Bắt đầu (Entry) | Smoke test đạt 100% | Báo cáo CI |
-| Bắt đầu (Entry) | Dữ liệu mẫu 2.5.2 và cơ chế đồng hồ giả lập sẵn sàng | Seed chạy lại được |
-| Bắt đầu (Entry) | Test Case đã được reviewer xác nhận | Review PA4 hoàn tất |
-| Kết thúc (Exit) | 100% TC mức Must (Critical/High) đã thực thi | Báo cáo PA5 |
-| Kết thúc (Exit) | Tỷ lệ đạt chung ≥ 90% (gợi ý template); 100% TC Critical đạt | Báo cáo PA5 |
-| Kết thúc (Exit) | Không còn lỗi Critical/High mở | Danh sách Issue |
-| Kết thúc (Exit) | Đã đo xong NFR-02, NFR-03, NFR-06, NFR-07 và lưu bằng chứng | Log đo, ảnh chụp |
-| Tạm dừng | Smoke test thất bại, DB không reset được, hoặc lỗi Critical chặn nhiều TC | Khoa quyết định |
-| Tiếp tục | Lỗi chặn đã sửa và smoke test đạt lại | Báo cáo CI |
+| NFR | How it is verified | PA2 pass threshold | Owning TC group |
+| --- | --- | --- | --- |
+| NFR-01 Compatibility | Run AC-01–AC-39 on Chrome and Safari, in desktop and mobile layouts | All AC pass on all four combinations | 3xx (#48) |
+| NFR-02 Booking consistency | Concurrent requests on one slot, 10 runs | Each run: exactly 1 hold acquired, 0 duplicate bookings | 1xx (#44) |
+| NFR-03 Hold duration | Expiry boundary, reload, release measurement, 10 samples | Confirm rejected at expiry; release ≤ 5.0 s | 1xx (#44) |
+| NFR-04 Authorization | Guest, player, other owner against owner functions | 100% rejected; public information still accessible | 0xx, 1xx, 2xx |
+| NFR-05 Passwords | Database inspection | Only hashes stored | 0xx (#46) |
+| NFR-06 Performance | 100 search/availability requests, 50 concurrent users | P95 ≤ 2.0 s | 0xx (#46); 3xx supports cross-feature scenarios |
+| NFR-07 Usability | ≥ 3 first-time players, already logged in | All finish within 3 min without help | 3xx (#48) |
+| NFR-08 Data freshness | Owner change, then player reload | Change shown on the next load | 2xx (#47) |
+| NFR-09 In-app notifications | Inspect configuration; player opens the application after a cancellation | In-app only; no email/SMS function | 2xx (#47: TC-275, TC-276) |
 
 ---
 
-## 2.7. Quản lý lỗi (Defect Management)
+## 2.4. Test Design Techniques
 
-| Mức độ | Định nghĩa | Ví dụ | Mục tiêu xử lý (đề xuất) |
-|---|---|---|---|
-| Critical | Sập hệ thống, mất dữ liệu, **đặt trùng** (NFR-02), lộ mật khẩu thuần (NFR-05), vượt phân quyền (NFR-04) | 2 booking cùng slot | Xử lý ngay, chặn exit |
-| High | Chức năng Must chính lỗi, khó có cách tạm | Hold không tạo/không giải phóng trong ≤ 5s; hủy sai quy tắc 3 giờ | Trước hồi quy cuối |
-| Medium | Sai lệch nhẹ, có cách tạm | Thông báo lỗi khó hiểu; lệch đếm ngược > 2 s sau F5 | Trước khi nộp nếu kịp |
-| Low | Lỗi giao diện nhỏ không ảnh hưởng luồng | Sai chính tả, lệch bố cục | Khi rảnh |
+| Technique | Applied to | Why | Detailed document |
+| --- | --- | --- | --- |
+| Requirements / UC-based | Every UC; each FR/AC has ≥ 1 TC | Coverage and traceability | Group traceability tables |
+| Equivalence partitioning (EP) | Email/phone/password, filters, selection shapes (1/many courts, 1/many facilities), `Idempotency-Key`, roles | Large input domains grouped by behaviour | `test-design/booking.md` §3.1 |
+| Boundary value analysis (BVA) | 8 vs 7 characters; :00/:30 slots; 60 min; 5-minute hold; 5 s release; 3 h cancellation; 24 h block | PA2 states exact limits ("exactly 3 hours is allowed", "exactly 24 hours is allowed") | `test-design/booking.md` §3.1 |
+| Decision table | Hold creation, confirmation, cancellation, hold release/reload/heartbeat/restart, idempotency, owner schedule change | Many combined conditions; each feasible rule has ≥ 1 TC | `test-design/booking.md` §3.2 |
+| State transition | STM-01 (hold), STM-02 (slot), STM-03 (booking) | Detect invalid transitions | `test-design/booking.md` §3.3 |
+| Unit coverage | Price split, validation, time calculations | Proposal: ≥ 80% lines for the core business modules; statement and branch coverage reported. Team proposal, not a PA2 threshold | Jest coverage report |
 
-| Mục | Quy ước |
-|---|---|
-| Nơi ghi nhận | GitHub Issue của repo `se-project-t04`, nhãn `defect` + mức độ |
-| Nội dung bắt buộc | Mã TC (TC-xxx), môi trường, payload/log, bước tái hiện, kết quả mong đợi vs thực tế |
-| Vòng đời | New → Confirmed → In progress → Fixed → Verified → Closed (hoặc Rejected kèm lý do) |
-| Điểm mở/mâu thuẫn baseline | Ghi Issue riêng, không tự đổi nghiệp vụ |
+### Technique-to-feature mapping
+
+| Feature | EP | BVA | Decision table | State transition | Concurrency |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| F01 Accounts | ✔ | ✔ | ✔ | — | — |
+| F02 Search | ✔ | — | — | — | — |
+| F03 Availability | ✔ | — | — | ✔ | — |
+| F04 Booking | ✔ | ✔ | ✔ | ✔ | ✔ |
+| F05 Owner | ✔ | ✔ | ✔ | ✔ | ✔ |
+
+### Business criteria versus design parameters
+
+Business criteria and NFR thresholds decide pass/fail. PA3 design parameters are target values to be confirmed by measurement.
+
+| Topic | Business criterion / NFR (PA2) | Design parameter (PA3) | How tested |
+| --- | --- | --- | --- |
+| Hold duration | At most 5 minutes, no extension (BR-01, FR-31) | `expiresAt = createdAt + 5 min`; confirm valid only if `clock_timestamp() < expires_at` (DB-BV-02, DB-ATOM-04) | BVA at 4:59.999 / 5:00.000 |
+| Release after expiry | ≤ 5 seconds (NFR-03) | ReleaseJob polls ≤ 1 s (DB-BV-03) | Measure `released_at − expires_at`, 10 samples |
+| Early release when the tab is closed or the connection is lost | Best-effort early detection, not guaranteed (FR-26, AC-23) | Heartbeat every **10 s**; early release attempt after **30 s** without heartbeat; after a process restart the original 5-minute expiry applies | Simulate missing heartbeat below/above 30 s; restart |
+| Reload (F5) | Keeps the remaining time, does not reset (FR-25) | `GET /holds/active`; heartbeat immediately after recovery; `beforeunload/pagehide` do not release the hold | See "Time-based tests" below |
+| Release state in the UI | Confirm rejected immediately at expiry; re-selection allowed after release (FR-14) | EXPIRED/Releasing → RELEASED/Released; EXPIRED/ReleaseFailed on error or > 5 s after expiry | Check each state on UI-07 |
+| Holds per user | PA2 sets no limit | `DB-CON-02`: one ACTIVE hold per user | Dedicated TC in Booking; open point because PA2 is silent |
+
+### Time-based tests: fake clock versus real measurement
+
+| Need | Method | Reason |
+| --- | --- | --- |
+| Boundaries of 60 min, 5 min (hold), 3 h, 24 h | Injected clock (`now`) at unit and integration level, to the millisecond | Reproducible; independent of wall-clock time |
+| Release latency ≤ 5.0 s (NFR-03) | **Real** measurement on the demo environment, **10 independent samples**, each waiting for a real expiry, using DB timestamps `released_at − expires_at` (not a fake clock). Because `DB-CON-02` allows one ACTIVE hold per user, run the 10 samples in parallel with 10 test accounts, or sequentially (about 50 minutes plus release time) | The measure must reflect the real ReleaseJob |
+| Reload (F5) | The reload keeps the same hold with the same fixed `expiresAt`. Expected remaining time = `expiresAt − serverNow` at the moment of reload. Tolerance: displayed remaining time within ≤ 2 s of that expected value (not compared with the number shown before the reload) | A reload takes time; the check must follow the server expiry |
+| Consistency with Booking (#44) | Same approach as `test-design/booking.md` §2.2 and §3.4.3 | One method across groups |
 
 ---
 
-## 2.8. Lịch trình, phân công và công cụ
+## 2.5. Test Environment and Test Data
 
-| Hoạt động | Thời gian | Người phụ trách (đề xuất) | Công cụ | Sản phẩm / bằng chứng |
-|---|---|---|---|---|
-| Chia sẻ bản quy ước ngắn (2.5.3) | 28/11/2026 | Trí (4.1.1) | GitHub Issue | Comment/Issue |
-| Review tiến độ chung | 30/11/2026 | Cả nhóm | Issue #45 | Bản nháp, link evidence, phần còn thiếu, chốt phân công PA5 |
-| Hoàn thiện Test Plan (PR) | Trước 23:00 02/12/2026 | Trí; reviewer Khoa | Markdown, GitHub PR | `docs/test/test-plan.md` |
-| Thiết kế + danh sách TC theo từng nhóm (mỗi người một PR riêng) | Trước 23:00 02/12/2026 | Khôi (4.1.4: `001–099`; 4.1.6: `301–399`), Trí (4.1.2: `101–199`), Vĩ (4.1.5: `201–299`) | Markdown, GitHub PR | `docs/test/test-design/*.md`, `docs/test/test-cases/*.md` (tên file theo issue; Booking: `booking.md`) |
-| Điền cột "Test cases (PA4)" của bảng truy vết | Sau khi các nhóm TC chốt | Khoa (4.1.3), từng chủ nhóm TC cung cấp mã TC | Markdown | `docs/design/traceability.md` |
-| Sửa theo review, tổng hợp DOCX/PDF | 03–07/12/2026 | Khoa (4.2.1 Integration & Submission) | Word, GitHub | Bản nộp |
-| Hạn nộp PA4 | 08/12/2026 | Khoa (4.2.1) | Moodle | Bản nộp |
-| Thực thi test PA5 (unit, integration, E2E, tải) | Chưa chốt — thống nhất ở buổi review 30/11 | Từng chủ nhóm TC cho nhóm của mình (Khôi, Trí, Vĩ) | Jest, Supertest, Playwright, k6 | Kết quả thực tế, log, Issue lỗi |
+### 2.5.1 Environment (to be confirmed by the team)
 
-Ghi chú: ngày thực thi PA5 chưa có trong tài liệu nguồn nên không suy đoán. Ước lượng giờ công chỉ để tham chiếu công việc, không phải tỷ lệ đóng góp. Phạm vi thực hiện thực tế của từng thành viên ở PA5 được chốt và ghi nhận trong Issue theo Working Agreement.
+| Item | Proposal / baseline | Status |
+| --- | --- | --- |
+| Server OS | Linux cloud for integration tests and demo (CON-02); Nginx serves the React build and proxies the API to the Node.js process (C4-DEP). PA3 names no distribution; proposal: an Ubuntu LTS release | Version to be confirmed |
+| Runtime | Node.js with a **single** Express process; ReleaseJob polls ≤ 1 s; presence map held in process memory (PA3 API-HOLD). PA3 names no Node.js version; proposal: a supported LTS release | Version to be confirmed |
+| Database | PostgreSQL 16 with the `btree_gist` extension; `timestamptz` (UTC); opening hours interpreted in `Asia/Ho_Chi_Minh` | Per PA3 §5 (`API-01`, `DB-TBL-06`, `DB-CON-01`) |
+| Test/demo hardware | The machine(s) used for the demo and load test are recorded in the PA5 evidence (CPU, RAM, disk, OS). Proposed minimum for the demo server: 4 vCPU, 8 GB RAM, SSD storage (assumption) | Awaiting team confirmation of the actual machine |
+| Browsers | Chrome: current stable release, exact version recorded at run time. Safari: real Safari on macOS and on iOS (record macOS/iOS and Safari versions and the device model). Playwright WebKit is **a supplement only**; it does not replace the Safari verdict for NFR-01 | Devices to be confirmed |
+| Layouts / devices | Desktop 1440×900; mobile 390×844 (Chrome device emulation plus a real iPhone) | Per template and `UI-ACC-01` |
+| If no real Safari/iPhone is available | State the limitation in the PA5 report; NFR-01 stays "not concluded" for Safari; do not infer a pass from WebKit alone | Risk R4 |
+| Tools | Jest, Supertest, Playwright (proposed), k6/Autocannon, GitHub Actions | Playwright/k6 to be confirmed |
+| Time zone and clock | API/DB in ISO-8601 UTC; opening hours and UI in `Asia/Ho_Chi_Minh`; boundary tests use an injectable clock; hold expiry is checked with `clock_timestamp()` (not `now()`); avoid real `sleep` except for NFR-03 sampling | Mandatory |
+| Idempotency table | `api_request_result` keeps results ≥ 24 h; reset between TCs in the fixture | Per PA3 API-01 |
+
+### 2.5.2 Accounts and sample data (synthetic; no real data)
+
+PA2 and PA3 define no sample accounts or facility names; this table is defined by the Test Plan for all test groups. Only the price example (VND 100,000 → 120,000 from 18:30) comes from PA3 DB-ATOM-06. Status: shared in Issue #43; awaiting confirmation from #44, #46, #47 and #48.
+
+| Entity | Sample value | Purpose |
+| --- | --- | --- |
+| Owner 1 | `owner1@test.courtconnect.local` — facility #1 "CourtConnect Center" (badminton, Thủ Đức, 06:00–22:00 `Asia/Ho_Chi_Minh`; parking, showers) | Owner flows |
+| Courts of facility #1 | Court 1: VND 100,000/30 min before 18:30, VND 120,000/30 min from 18:30; Court 2: VND 100,000/30 min | Price split, multi-court |
+| Owner 2 | `owner2@test.courtconnect.local` — facility #2 "Eastside Arena" | 403 for another owner |
+| Players | `player1@test.courtconnect.local`, `player2@test.courtconnect.local` | Booking, contention |
+| Guest | Session without login | Guest flows |
+| Passwords/tokens | Generated in the fixture; never committed | Security |
+
+### 2.5.3 Shared test case conventions (short version shared with the team)
+
+| Item | Convention |
+| --- | --- |
+| TC ID | Unique across the project; ranges per group (Account/Discovery 001–099, Booking 101–199, Owner 201–299, System/Acceptance 301–399); a range need not be used up |
+| Naming | Action + Function + Condition, e.g. `Verify <action> <function> <condition>` (English in the submitted documents) |
+| TC list columns | ID · Title · Req./UC · Technique · Priority · Automated? (planned) |
+| Detailed cases | Add Preconditions · Test data · Test steps · Expected result · Postconditions; **Actual result is filled in PA5 only**. The template expects 15–20 detailed cases for the whole team (18 is the plan, not an exact requirement); the full TC list is not limited |
+| Test priority (Critical/High/Medium/Low) | Classifies the importance of a **test case**; it is not the PA2 requirement priority. All PA2 requirements are Must, and a Medium or Low test case (input validation, exception flow) can still verify a Must requirement. Critical: violation of NFR-02/04/05 or data loss; High: main Must function; Medium/Low: secondary paths |
+| Data reset | Each TC builds its own fixture; rollback/`TRUNCATE` after each TC; fixed seed from 2.5.2; separate test database, never real data |
+| Dates and times | Test date `D` is simulated; relative points (`D 18:00`, `now + 60m`); independent of the real run date |
+| Time measurement | DB clock `clock_timestamp()` with `expires_at` / `released_at`, millisecond precision; repeat 10 times and report max and P95 (see "Time-based tests" in 2.4) |
+| Reload tolerance | See "Time-based tests" in 2.4 |
+| Traceability | Each TC lists FR/NFR/BR/UC and AC; each feasible decision-table rule has ≥ 1 TC. TC IDs go into the new matrix `docs/test/traceability.md` (#45); the submitted PA3 file `docs/design/traceability.md` is not edited |
+| Open points | Recorded in the Issue and reported early; business rules and baselines are not changed by the test authors |
 
 ---
 
-## 2.9. Rủi ro kiểm thử và biện pháp giảm thiểu
+## 2.6. Entry and Exit Criteria
 
-| ID | Rủi ro | Khả năng | Tác động | Biện pháp giảm thiểu | Người theo dõi |
-|---|---|---|---|---|---|
-| R1 | Test dùng mốc dài (5 phút, 3 giờ, 24 giờ) làm chậm CI | Cao | Trung bình | Tiêm đồng hồ ở tầng Service; dùng mốc tương đối `now ± delta`; chỉ 1 test thời gian thực cho NFR-03 | Trí |
-| R2 | Race condition và deadlock khó tái hiện | Trung bình | Cao | `Promise.all` 10–20 request, DB thật, lặp 10 lượt; thêm barrier đồng bộ; chọn nhiều sân chồng lấn để kích 23P01/40P01; kiểm tra bằng truy vấn SQL | Trí |
-| R3 | Đo ≤ 5,0 s dễ chập chờn (flaky) trên máy yếu | Trung bình | Trung bình | Đo bằng `clock_timestamp()` và `released_at − expires_at`; báo max/P95 từ 10 mẫu; chạy trên môi trường demo cố định | Trí, Khoa |
-| R4 | Thiếu thiết bị Safari | Trung bình | Trung bình | Dùng WebKit của Playwright + thiết bị macOS/iOS của thành viên | Khôi |
-| R5 | Trộn thông số thiết kế PA3 (10s/30s, ≤ 1s) với tiêu chí nghiệp vụ/NFR (5 phút, ≤ 5s) | Trung bình | Trung bình | Dùng bảng tách tiêu chí ở 2.4; ghi điểm mở trên Issue; không tự đổi baseline | Trí |
-| R6 | Nhân sự thực tế ít hơn dự kiến | Trung bình | Cao | Ưu tiên tự động hóa luồng lõi (hold, confirm, cancel); E2E tập trung AC bắt buộc | Khoa |
-| R7 | Các nhóm TC đặt mã hoặc dữ liệu mẫu lệch nhau; cột "Test cases (PA4)" của truy vết PA3 chưa điền | Cao | Trung bình | Chốt quy ước mã TC; cập nhật ma trận truy vết một lần trước khi nộp | Khoa, Trí |
-| R8 | Không tuyển đủ 3 người dùng ngoài nhóm cho NFR-07 | Thấp | Trung bình | Lên danh sách sớm; có người dự phòng | Khôi |
-| R9 | Rò rỉ bí mật/dữ liệu thật trong repo | Thấp | Cao | Dùng dữ liệu giả; kiểm tra trước khi commit; `.env` không commit | Tất cả |
-| R10 | Lỗi giải phóng (`RELEASE_FAILED`) khó mô phỏng (NFR-03 "lỗi xử lý") | Trung bình | Trung bình | Chèn lỗi bằng mock/fault injection ở tầng repository | Trí |
-| R11 | Bản đồ hiện diện nằm trong bộ nhớ một tiến trình: restart làm mất dữ liệu, kết quả mất heartbeat khó lặp lại | Trung bình | Trung bình | Kiểm riêng hai trường hợp (mất heartbeat; restart ⇒ dùng hạn 5 phút) bằng đồng hồ giả lập và khởi động lại tiến trình kiểm thử | Trí |
+PA2 assigns the priority Must to all requirements, so "test cases for Must requirements" means every planned TC that traces to a PA2 requirement. Test priority (Critical/High/Medium/Low) is a separate classification.
+
+| Type | Criterion | Verified by |
+| --- | --- | --- |
+| Entry | Build deployed to the test environment, with API `/api/v1/*` and UI-01–UI-15 | Smoke test passes |
+| Entry | Smoke test passes 100% | CI report |
+| Entry | Sample data (2.5.2) and the clock control are ready | Seed can be re-run |
+| Entry | Test cases approved by the reviewer | PA4 review complete |
+| Exit | 100% of the test cases for Must requirements are executed | PA5 report |
+| Exit | Pass rate ≥ 90% (template suggestion; the group threshold is to be confirmed on Issue #43) | PA5 report |
+| Exit | No open Critical or High **defects** (severity, see 2.7) | Defect Issue list |
+| Exit | Each NFR has a recorded pass/fail verdict against its PA2 threshold (NFR-01, 02, 03, 06, 07 at least); "measured" alone is not a pass | PA5 report, logs, screenshots |
+| Exit | Evidence stored for each executed TC without secrets | Issue/PR links |
+| Additional proposal (not in the template) | 100% of Critical-priority test cases pass. Reason: Critical TCs cover NFR-02, NFR-04, NFR-05 and data-loss scenarios, where a single failure is unacceptable even if the overall rate is ≥ 90% | To be accepted or dropped by @buikhoa130406 |
+| Suspension | Smoke test fails, DB cannot be reset, or a Critical defect blocks many TCs | Decision by Khoa |
+| Resumption | Blocking defect fixed and smoke test passes again | CI report |
+
+Definitions for PA5 reporting:
+
+| Term | Definition |
+| --- | --- |
+| Pass rate | Passed TCs ÷ all planned TCs in scope. Blocked and Not-run TCs stay in the denominator |
+| Executed | TC run to a Pass or Fail verdict |
+| Blocked / Not-run | Counted as not executed. Each needs a reason and a linked Issue. The exit criterion "100% executed" holds only if there are none, or if Khoa accepts each as a recorded exception in the Issue |
+
+---
+
+## 2.7. Defect Management
+
+Severity describes technical impact; priority describes the order and deadline of the fix. They are recorded separately in the defect Issue.
+
+| Severity | Definition | Example |
+| --- | --- | --- |
+| Critical | System crash, data loss, **double booking** (NFR-02), plain-text password (NFR-05), authorization bypass (NFR-04) | Two bookings on one slot |
+| High | A main Must function fails and no workaround exists | Hold not created or not released within 5 s; wrong 3-hour cancellation rule |
+| Medium | Minor deviation with a workaround | Unclear error message; countdown deviates by more than 2 s after reload |
+| Low | Cosmetic issue with no effect on the flow | Typo, misaligned layout |
+
+| Fix priority | Meaning | Decided by |
+| --- | --- | --- |
+| P1 | Fix immediately; blocks testing or exit | Khoa with the TC owner |
+| P2 | Fix before the final regression run | Khoa with the TC owner |
+| P3 | Fix if time allows | Khoa with the TC owner |
+
+Severity and priority may differ (for example, a Low-severity typo on the demo landing screen can be P2 before the demonstration).
+
+| Item | Convention |
+| --- | --- |
+| Where | GitHub Issue of repository `se-project-t04`, labels `defect` + severity + priority |
+| Required content | TC ID, environment, payload/log, steps to reproduce, expected vs actual result |
+| Secrets | Never paste passwords, tokens, keys or personal data; mask them in logs and screenshots |
+| Life cycle | New → Confirmed → In progress → Fixed → Verified → Closed (or Rejected with reason) |
+| Baseline conflicts / open points | Separate Issue; business rules are not changed by testers |
+
+---
+
+## 2.8. Schedule, Responsibilities and Tools
+
+Each task has its own pull request (Trí owns #43 and #44, Khôi owns #46 and #48). Each member keeps one personal AI usage log `docs/ai-usage/PA4/<student-ID>-<name>.md`; to avoid branch conflicts it is committed on one branch and updated for the other task.
+
+| Activity | Date | Responsible (proposal) | Tools | Output / evidence |
+| --- | --- | --- | --- | --- |
+| Share the short convention (2.5.3) | On receiving the task | Trí | GitHub Issue | Comment on #43 |
+| Progress checkpoint | 30/11/2026 | All | Issue #45 | Draft, evidence links, missing parts. Decisions (for example PA5 assignment) are recorded only when minutes exist |
+| Technical deliverables of 4.1.1–4.1.6 (one PR each) | By 23:00 on 02/12/2026 | Trí (#43, #44), Khoa (#45 matrix draft), Khôi (#46, #48), Vĩ (#47) | Markdown, GitHub PR | `docs/test/test-plan.md`, `test-design/*.md`, `test-cases/*.md` |
+| Traceability matrix and review file | Internal draft by 23:00 on 04/12/2026 | Khoa (#45) with TC IDs supplied by each owner | Markdown | `docs/test/traceability.md`, `docs/test/review.md`; `docs/design/traceability.md` of PA3 stays unchanged |
+| Consolidation and submission package | Internal by 23:00 on 04/12/2026 | Khoa (#49) | Word, GitHub | DOCX/PDF draft |
+| Fix and finalize after review | 05–07/12/2026 | Each owner; Khoa consolidates | Word, GitHub | Final documents |
+| PA4 submission | 08/12/2026 | Khoa (#49) | Moodle | Submitted package |
+| PA5 execution (unit, integration, E2E, load) | Not fixed; to be agreed and recorded | Module owners for their groups; scenarios agreed with #48 | Jest, Supertest, Playwright, k6 | Actual results, logs, defect Issues |
+
+Notes: effort estimates are references only, not contribution ratios. PA5 dates are not stated in the source documents and are not guessed here.
+
+---
+
+## 2.9. Risks and Mitigation
+
+| ID | Risk | Likelihood | Impact | Mitigation | Owner |
+| --- | --- | --- | --- | --- | --- |
+| R1 | Long time boundaries (5 min, 3 h, 24 h) slow CI | High | Medium | Use the injected clock for boundary tests. Real time is used only for NFR-03 sampling, which needs 10 independent samples of real expiry (parallel with 10 accounts, or sequential ≈ 50 min); this differs from fake-clock BVA and matches #44 | Trí |
+| R2 | Race conditions and deadlocks are hard to reproduce | Medium | High | `Promise.all` with 10–20 requests on a real DB, 10 runs; synchronization barrier; overlapping multi-court selections to trigger 23P01/40P01; verify with SQL queries | Trí |
+| R3 | The ≤ 5.0 s measurement may be flaky on a weak machine | Medium | Medium | Measure with `clock_timestamp()` and `released_at − expires_at`; report max and P95 of 10 samples; run on a fixed demo environment | Trí, Khoa |
+| R4 | No real Safari/iOS device for NFR-01 | Medium | High | Record exact devices and versions; Playwright WebKit only supplements; if no real Safari/iOS is available, record the limitation and do not conclude NFR-01 for Safari | Khôi |
+| R5 | Mixing PA3 design parameters (10 s/30 s, ≤ 1 s) with business criteria/NFR (5 min, ≤ 5 s) | Medium | Medium | Use the criteria table in 2.4; record open points in Issues; do not change the baseline | Khoa |
+| R6 | Fewer people available in PA5 than planned | Medium | High | Prioritize automation of the core flows (hold, confirm, cancel); E2E on mandatory AC | Khoa |
+| R7 | Test groups use inconsistent IDs, fixtures or the wrong traceability file | High | Medium | Fix the ID ranges and fixture (2.5); IDs go to the new `docs/test/traceability.md` (#45); the PA3 file is not edited | Khoa, Trí |
+| R8 | Not enough outside users for NFR-07 | Low | Medium | List users early; keep reserves | Khôi |
+| R9 | Secrets or real data leak into the repository | Low | High | Synthetic data only; check before commit; `.env` never committed; mask logs in defect Issues | All |
+| R10 | Release failure (`RELEASE_FAILED`) is hard to simulate | Medium | Medium | Fault injection with mocks at the repository layer | Trí |
+| R11 | Presence map lives in one process memory: a restart loses it and missing-heartbeat results are hard to repeat | Medium | Medium | Test the two cases separately (missing heartbeat; restart ⇒ original 5-minute expiry) with the fake clock and a test-process restart | Trí |
+| R12 | Time-based reload tests compare against the pre-reload display instead of the server expiry | Medium | Medium | Compare with `expiresAt − serverNow` at reload (2.4) | Trí |
