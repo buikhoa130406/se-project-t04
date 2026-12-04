@@ -55,7 +55,7 @@ Clock resolution: PostgreSQL `timestamptz` has microsecond resolution, API times
 | --- | --- | --- |
 | 60-minute and 3-hour boundaries (from `serverNow`) | Injected clock (`now`) in the Service (unit) and a controllable clock at the API (integration) | Independent of wall-clock time; exact to the millisecond |
 | Five-minute hold boundary | Unit: inject `now = createdAt + 5:00.000`. Integration: create a hold with a back-dated `created_at` (`expires_at = created_at + 5 min`, DB-CON-04) so that `expires_at` lies a known amount (±1 s) from `clock_timestamp()` | PA3 DB-ATOM-04 compares with the real database clock `clock_timestamp()`, not `now()` |
-| Release ≤ 5.0 s (NFR-03) | **Real** measurement on the demo environment: 10 independent samples, each waiting for a real expiry, using `released_at − expires_at` from the database. `DB-CON-02` allows one ACTIVE hold per user: run the samples in parallel with 10 accounts or sequentially (about 50 minutes plus release time) | The measurement must reflect the real ReleaseJob; a fake clock cannot prove it |
+| Release ≤ 5.0 s (NFR-03) | **Real** measurement on the demo environment: 10 independent samples, each waiting for a real expiry, using `released_at − expires_at` from the database. `DB-CON-02` allows one ACTIVE hold per user: run the samples in parallel with 10 accounts or sequentially (about 50 minutes plus release time). The test keeps sending `POST /holds/:holdId/heartbeat` every 10 s until `expiresAt`, so that a missing heartbeat does not trigger an early release and spoil the measurement. Slots are chosen so that their start is at least 90 minutes after the hold is created, which keeps the 60-minute lead time valid when the same slots are selected again after the release. A sample counts as **failed** if the hold is not RELEASED/Released within 5.0 s after `expiresAt` | The measurement must reflect the real ReleaseJob; a fake clock cannot prove it, and the re-selection step must test the release, not the lead-time rule |
 | Missing heartbeat | Stop sending `POST /holds/:holdId/heartbeat`; check the hold at about 29 s and 31 s | PA3 design parameters: 10 s / 30 s (see 3.5) |
 | Booking close to play time | Insert a `CONFIRMED` booking through the fixture (bypassing the 60-minute rule) | The 60-minute rule applies only when a hold is created |
 
@@ -122,14 +122,18 @@ Y = true, N = false, "—" = not applicable. Every feasible rule has at least on
 
 PA3 API-01: the key applies to hold creation, hold confirmation, both direct-hold steps and schedule-change apply. Replaying a completed request with the same hash returns the original status and body without repeating the transaction, even if the hold or booking has changed since. For a cached hold response, the client fetches the owned hold again and uses the fresh `serverNow` and current status while preserving the original `expiresAt`.
 
+Order of checks (PA3 API-01): the server first tries to take a PostgreSQL transaction-scoped advisory lock for the whole request-key scope **without waiting**. If the lock cannot be taken, the answer is 409 `IDEMPOTENCY_IN_FLIGHT`, whatever the new payload is. Only with the lock held does it compare the stored request hash and then either reject a different hash, replay a completed result, or insert IN_PROGRESS and run the business action.
+
 | Condition / action | R1 | R2 | R3 | R4 |
 | --- | --- | --- | --- | --- |
-| K1 Key already seen for (user, method, path) | N | Y | Y | Y (first request still running) |
-| K2 Stored request hash equals the new one | — | Y | N | — |
-| K3 First request completed | — | Y | — | N |
-| **Result** | Continue to the business table (DT-01 or DT-02) and record the result | Return the original status/body; no second effect | 422 `IDEMPOTENCY_KEY_REUSED` | 409 `IDEMPOTENCY_IN_FLIGHT` |
-| **Data** | Normal effect | No new hold/booking; original `expiresAt` preserved | Unchanged | Unchanged; only one execution |
-| **TC** | 101, 125 | 121 (hold), 131 (confirm) | 122 | 172 |
+| L Advisory lock for the key scope taken without waiting | N (the first request with this key is still running) | Y | Y | Y |
+| K1 A stored record exists for (user, method, path, key) | — | N | Y | Y |
+| K2 Stored request hash equals the new one | — | — | N | Y (record COMPLETED) |
+| **Result** | 409 `IDEMPOTENCY_IN_FLIGHT` (even if the payload differs) | Insert IN_PROGRESS, continue to the business table (DT-01 or DT-02), record COMPLETED with the response | 422 `IDEMPOTENCY_KEY_REUSED` | Return the original status/body; the transaction is not repeated |
+| **Data** | Unchanged; only one execution happens | Normal effect | Unchanged | No new hold/booking; the original `expiresAt` is preserved |
+| **TC** | 172 | 101, 125 | 122 | 121 (hold), 131 (confirm) |
+
+TC-122 uses a first request that has already **completed**, so the lock is free and the different hash is rejected with 422. TC-172 sends the requests at the same time (and includes a variant with a different payload while the first request runs, which must still return `IDEMPOTENCY_IN_FLIGHT`).
 
 #### DT-01 Proceed to booking / create hold (`POST /holds`, APP) — new key only
 
@@ -261,7 +265,7 @@ Completed is a **derived label** (PA3 STM-03, API-BOOK): the UI derives it when 
 
 | # | Scenario | How | What must hold | TC |
 | --- | --- | --- | --- | --- |
-| CC-01 | Two players hold one slot, then the winner confirms | `Promise.all` of two `POST /holds` on C1 19:00; the winner then confirms; 10 independent runs (reset between runs) | Each run: exactly one 201 and one 409; the winner's confirmation creates exactly one booking; the loser cannot create one; at most one active `schedule_entry` and at most one CONFIRMED booking per slot; no 5xx | 118 |
+| CC-01 | Two players hold one slot, then the winner confirms | `Promise.all` of two `POST /holds` on C1 19:00; the winner then confirms; 10 independent runs (reset between runs) | Each run: exactly one 201 and one 409; the winner's confirmation creates exactly one booking; the loser cannot create one; at most one active `schedule_entry` range covering the slot (no two overlapping ranges) and at most one CONFIRMED booking per slot; no 5xx | 118 |
 | CC-02 | Overlapping multi-court selections in opposite order | A: C1 18:00 + C2 18:00; B: C2 18:00 + C1 18:00, sent together, 10 runs | At most one hold succeeds; no hang; no partial hold (40P01 handled) | 119 |
 | CC-03 | APP hold and direct hold on one slot | Player and owner hold C1 19:00 at the same time | Exactly one hold; the other side gets 409 | 123 |
 | CC-04 | Two confirmations of one hold | Two sessions call `POST /confirm` with different keys | Exactly one booking | 132 |
@@ -274,12 +278,23 @@ NFR-02 states that no slot may have more than one confirmed booking **and** that
 
 | Item | NFR-02 | NFR-03 |
 | --- | --- | --- |
-| Measurement | Per run: active holds, active `schedule_entry` rows and CONFIRMED bookings for the same (court, range) | `released_at − expires_at`; time at which Confirm is rejected relative to `expiresAt` |
+| Measurement | Per run: active holds, CONFIRMED bookings, and every active `schedule_entry` range of the court that overlaps the contested 30-minute slot (two different ranges can overlap the same slot) | `released_at − expires_at`; time at which Confirm is rejected relative to `expiresAt` |
 | Cases that together give the verdict | TC-118 (contention then confirmation, 10 runs), TC-119, TC-123 (contention), TC-125/TC-170 (confirmation), TC-132 (double confirm), TC-133 (confirm against release) and the SQL invariant check below | TC-126, TC-127, TC-137, TC-138, TC-139, TC-140, TC-148 |
 | Runs | 10 independent runs for TC-118 and TC-119 (as NFR-02) | 10 samples (proposal) |
 | Pass rule | Every run: exactly one hold acquired and at most one CONFIRMED booking per slot; the SQL invariant holds after TC-125/132/133 | Every sample ≤ 5.0 s; Confirm rejected from `expiresAt`; slots reselectable after release |
-| SQL invariant | Count of active `schedule_entry` rows per (court, range) is ≤ 1; count of CONFIRMED bookings per slot is ≤ 1 | `SELECT released_at − expires_at FROM hold WHERE id = …` |
+| SQL invariant | For each court and 30-minute slot, the number of active `schedule_entry` rows whose range covers the slot is ≤ 1, checked directly as "no two active rows of the same court have overlapping ranges" (query below); the number of CONFIRMED bookings per slot is ≤ 1 | `SELECT released_at − expires_at FROM hold WHERE id = …` |
 | Reporting | Runs passed out of 10, with the log of every failed run | Max, P95 and the samples above the limit. A pass is recorded only after PA5 execution |
+
+Invariant query for NFR-02 (expected result: 0 rows):
+
+```sql
+SELECT a.id, b.id
+FROM schedule_entry a
+JOIN schedule_entry b
+  ON a.court_id = b.court_id AND a.id < b.id
+WHERE a.is_active AND b.is_active
+  AND tstzrange(a.start_time, a.end_time) && tstzrange(b.start_time, b.end_time);
+```
 
 ### 3.5 Business criteria versus design parameters
 
@@ -290,7 +305,7 @@ NFR-02 states that no slot may have more than one confirmed booking **and** that
 | Closed tab / lost connection | Best-effort early detection, not guaranteed (FR-26, AC-23). **Fallback:** reject Confirm at expiry and finish the release ≤ 5 s after expiry (FR-14, NFR-03); release is not required exactly at minute 5 | Heartbeat every 10 s; an early release is attempted after 30 s without a heartbeat; a restart or unknown presence keeps the original fixed expiry | 144, 145, 146, 147 |
 | Reload | Keep the remaining time (FR-25) | `GET /holds/active`; heartbeat right after recovery; `beforeunload/pagehide` do not release | 140, 141 |
 
-A fallback TC (146, 147) is "pass" when Confirm is rejected at expiry and the release completes within the NFR-03 limit. The 30-second early release is recorded separately as a design expectation.
+A fallback TC (146, 147) is "pass" when Confirm is rejected at expiry and the release completes within 5 s after expiry. TC-144 to TC-147 form the **FR-26 group**: their release timings are reported separately and are **not** counted in the 10 NFR-03 samples, which are taken with the heartbeat kept running until expiry (2.2, 3.4.3). The 30-second early release is recorded separately as a design expectation.
 
 ---
 
