@@ -17,7 +17,7 @@
 
 | # | Objective | Measurable criterion | Source |
 | --- | --- | --- | --- |
-| M1 | Verify every Must requirement of PA2 | 32 FR, 9 NFR, 16 BR, 13 UC and 39 AC each traced to at least one TC in the traceability matrix | PA2 §5–§7, §9 |
+| M1 | Verify the 32 Must FRs and trace every other PA2 requirement | Each of the 32 FR (the only items PA2 labels Must), 9 NFR, 16 BR, 13 UC and 39 AC traced to at least one TC in the traceability matrix; NFR, BR, UC and AC coverage is reported separately from the Must FRs | PA2 §5–§7, §9 |
 | M2 | No double booking under contention | 10 independent concurrent runs: each run yields exactly 1 successful hold and 0 duplicate bookings | NFR-02, AC-18, ADR-002, DB-CON-01 |
 | M3 | Five-minute hold and timely release | Confirmation succeeds only while `serverNow < expiresAt` (`createdAt + 5 min`); rejected at or after that instant; release completed within 5.0 s after expiry | NFR-03, BR-01, BR-07, DB-BV-02/03 |
 | M4 | All-or-nothing atomicity | One conflicting or invalid slot ⇒ 0 slots held, full rollback, no residual rows | BR-05, FR-13, FR-32, DB-ATOM-02 |
@@ -37,7 +37,7 @@
 | F04 Booking and booking management | UC-05, UC-06, UC-07, UC-08 | FR-02, FR-09–FR-16, FR-23, FR-25–FR-28, FR-30–FR-32; NFR-02, NFR-03, NFR-07, NFR-09; BR-01–BR-09, BR-14–BR-16 | Highest risk: 5-minute hold, atomicity, concurrency, release ≤ 5 s, reload, heartbeat, 3-hour cancellation |
 | F05 Owner schedule management | UC-09–UC-13 | FR-03, FR-10–FR-12, FR-17–FR-22, FR-27, FR-29, FR-30; NFR-04, NFR-08, NFR-09; BR-10–BR-13, BR-16 | 24-hour block/change rules, waiting for holds, preview and `expectedBookingIds`, in-person booking exempt from the 60-minute cutoff |
 
-All PA2 requirements carry the priority Must, so every TC traced to a PA2 requirement belongs to the Must scope (see 2.6).
+PA2 assigns the priority Must to the 32 FRs only. NFR, BR, UC and AC carry no Must label in PA2; they are in scope because each of them must be traced to at least one TC (M1) and each NFR must receive a verdict (2.6). In this plan the "Must scope" means the TCs that trace to at least one of the 32 FRs; the traceability and coverage of NFR, BR, UC and AC are reported separately.
 
 ### 2.1.3 Out of scope and reasons
 
@@ -45,7 +45,7 @@ All PA2 requirements carry the priority Must, so every TC traced to a PA2 requir
 | --- | --- |
 | Online payment, deposits | Excluded by PA2 (BR-15) and PA3 CON-05; nothing to test |
 | Native iOS/Android apps | PA2 and PA3 require a responsive web application only (NFR-01, ASR-G8, CON-02) |
-| Reviews, chat, team matching, tournaments | Outside the Must scope of PA2 and PA3 CON-05 |
+| Reviews, chat, team matching, tournaments | Not required by PA2 and excluded by PA3 CON-05 |
 | Email/SMS/phone notifications | NFR-09, BR-16: in-app notifications only; the test only checks that no external channel exists |
 | Unblocking or editing blocked periods | Not in the PA3 design (`DB-CON-08`: blocks stay active) |
 | Deep penetration testing, load above 50 users | No corresponding NFR; beyond the course scope |
@@ -66,7 +66,7 @@ The table states the **strategy** (what is tested, by whom, with what). Writing 
 
 Tech baseline: React – Node.js/Express – PostgreSQL 16 (CON-01); Linux cloud for integration and demo (CON-02); CI: GitHub Actions (Jest on every push/PR).
 
-**Minimum PA5 expectations used by this plan** (from the review of Issue #43; to be checked against the course rubric): at least 2 use cases × 2 automated scenarios; a unit-test coverage report (statement and branch); a CI build that runs the unit tests. The 80% line-coverage figure in 2.4 is a team proposal, not a PA2 threshold. E2E scenarios are agreed with #48.
+**Minimum PA5 expectations used by this plan** (confirmed against the PA5 template in the review of Issue #43): at least 2 use cases × 2 automated scenarios; a unit-test coverage report (statement and branch); a CI build that runs the unit tests. The 80% line-coverage figure in 2.4 is a team proposal, not a PA2 threshold. E2E scenarios are agreed with #48.
 
 ---
 
@@ -108,7 +108,7 @@ A test counts as verifying an NFR only when its result is compared with the PA2 
 | --- | --- | --- | --- |
 | NFR-01 Compatibility | Run AC-01–AC-39 on Chrome and Safari, in desktop and mobile layouts | All AC pass on all four combinations | 3xx (#48) |
 | NFR-02 Booking consistency | Concurrent requests on one slot, 10 runs | Each run: exactly 1 hold acquired, 0 duplicate bookings | 1xx (#44) |
-| NFR-03 Hold duration | Expiry boundary, reload, release measurement, 10 samples | Confirm rejected at expiry; release ≤ 5.0 s | 1xx (#44) |
+| NFR-03 Hold duration | Expiry boundary, reload, release measurement with the heartbeat kept until expiry, 10 samples | Confirm rejected at expiry; release ≤ 5.0 s | 1xx (#44) |
 | NFR-04 Authorization | Guest, player, other owner against owner functions | 100% rejected; public information still accessible | 0xx, 1xx, 2xx |
 | NFR-05 Passwords | Database inspection | Only hashes stored | 0xx (#46) |
 | NFR-06 Performance | 100 search/availability requests, 50 concurrent users | P95 ≤ 2.0 s | 0xx (#46); 3xx supports cross-feature scenarios |
@@ -146,8 +146,8 @@ Business criteria and NFR thresholds decide pass/fail. PA3 design parameters are
 | Topic | Business criterion / NFR (PA2) | Design parameter (PA3) | How tested |
 | --- | --- | --- | --- |
 | Hold duration | At most 5 minutes, no extension (BR-01, FR-31) | `expiresAt = createdAt + 5 min`; confirm valid only if `clock_timestamp() < expires_at` (DB-BV-02, DB-ATOM-04) | BVA at 4:59.999 / 5:00.000 |
-| Release after expiry | ≤ 5 seconds (NFR-03) | ReleaseJob polls ≤ 1 s (DB-BV-03) | Measure `released_at − expires_at`, 10 samples |
-| Early release when the tab is closed or the connection is lost | Best-effort early detection, not guaranteed (FR-26, AC-23) | Heartbeat every **10 s**; early release attempt after **30 s** without heartbeat; after a process restart the original 5-minute expiry applies | Simulate missing heartbeat below/above 30 s; restart |
+| Release after expiry | ≤ 5 seconds (NFR-03) | ReleaseJob polls ≤ 1 s (DB-BV-03) | Measure `released_at − expires_at`, 10 samples, with the heartbeat kept until expiry |
+| Early release when the tab is closed or the connection is lost | Best-effort early detection, not guaranteed (FR-26, AC-23) | Heartbeat every **10 s**; early release attempt after **30 s** without heartbeat; after a process restart the original 5-minute expiry applies | Simulate missing heartbeat below/above 30 s; restart. Measured and reported **separately in the FR-26 group** (TC-144–147), not mixed into the NFR-03 samples |
 | Reload (F5) | Keeps the remaining time, does not reset (FR-25) | `GET /holds/active`; heartbeat immediately after recovery; `beforeunload/pagehide` do not release the hold | See "Time-based tests" below |
 | Release state in the UI | Confirm rejected immediately at expiry; re-selection allowed after release (FR-14) | EXPIRED/Releasing → RELEASED/Released; EXPIRED/ReleaseFailed on error or > 5 s after expiry | Check each state on UI-07 |
 | Holds per user | PA2 sets no limit | `DB-CON-02`: one ACTIVE hold per user | Dedicated TC in Booking; open point because PA2 is silent |
@@ -157,7 +157,7 @@ Business criteria and NFR thresholds decide pass/fail. PA3 design parameters are
 | Need | Method | Reason |
 | --- | --- | --- |
 | Boundaries of 60 min, 5 min (hold), 3 h, 24 h | Injected clock (`now`) at unit and integration level, to the millisecond | Reproducible; independent of wall-clock time |
-| Release latency ≤ 5.0 s (NFR-03) | **Real** measurement on the demo environment, **10 independent samples**, each waiting for a real expiry, using DB timestamps `released_at − expires_at` (not a fake clock). Because `DB-CON-02` allows one ACTIVE hold per user, run the 10 samples in parallel with 10 test accounts, or sequentially (about 50 minutes plus release time) | The measure must reflect the real ReleaseJob |
+| Release latency ≤ 5.0 s (NFR-03) | **Real** measurement on the demo environment, **10 independent samples**, each waiting for a real expiry, using DB timestamps `released_at − expires_at` (not a fake clock). The test keeps sending a heartbeat every 10 s until `expiresAt`, so a missing heartbeat cannot trigger an early release inside these samples. Early release caused by a missing heartbeat is a different measurement and is reported separately in the FR-26 group (TC-144–147). Because `DB-CON-02` allows one ACTIVE hold per user, run the 10 samples in parallel with 10 test accounts, or sequentially (about 50 minutes plus release time) | The measure must reflect the real ReleaseJob |
 | Reload (F5) | The reload keeps the same hold with the same fixed `expiresAt`. Expected remaining time = `expiresAt − serverNow` at the moment of reload. Tolerance: displayed remaining time within ≤ 2 s of that expected value (not compared with the number shown before the reload) | A reload takes time; the check must follow the server expiry |
 | Consistency with Booking (#44) | Same approach as `test-design/booking.md` §2.2 and §3.4.3 | One method across groups |
 
@@ -182,7 +182,7 @@ Business criteria and NFR thresholds decide pass/fail. PA3 design parameters are
 
 ### 2.5.2 Accounts and sample data (synthetic; no real data)
 
-PA2 and PA3 define no sample accounts or facility names; this table is defined by the Test Plan for all test groups. Only the price example (VND 100,000 → 120,000 from 18:30) comes from PA3 DB-ATOM-06. Status: shared in Issue #43; awaiting confirmation from #44, #46, #47 and #48.
+PA2 and PA3 define no sample accounts or facility names; this table is defined by the Test Plan for all test groups. Only the price example (VND 100,000 → 120,000 from 18:30) comes from the PA3 §5 "Price example" paragraph (price splitting at hold creation, DB-ATOM-02; snapshot NE-4). Status: shared in Issue #43; awaiting confirmation from #44, #46, #47 and #48.
 
 | Entity | Sample value | Purpose |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ PA2 and PA3 define no sample accounts or facility names; this table is defined b
 | Naming | Action + Function + Condition, e.g. `Verify <action> <function> <condition>` (English in the submitted documents) |
 | TC list columns | ID · Title · Req./UC · Technique · Priority · Automated? (planned) |
 | Detailed cases | Add Preconditions · Test data · Test steps · Expected result · Postconditions; **Actual result is filled in PA5 only**. The template expects 15–20 detailed cases for the whole team (18 is the plan, not an exact requirement); the full TC list is not limited |
-| Test priority (Critical/High/Medium/Low) | Classifies the importance of a **test case**; it is not the PA2 requirement priority. All PA2 requirements are Must, and a Medium or Low test case (input validation, exception flow) can still verify a Must requirement. Critical: violation of NFR-02/04/05 or data loss; High: main Must function; Medium/Low: secondary paths |
+| Test priority (Critical/High/Medium/Low) | Classifies the importance of a **test case**; it is not the PA2 requirement priority. PA2 marks the 32 FRs as Must; a Medium or Low test case (input validation, exception flow) can still verify a Must FR, and an NFR, BR or AC is covered regardless of a Must label. Critical: violation of NFR-02/04/05 or data loss; High: main Must function; Medium/Low: secondary paths |
 | Data reset | Each TC builds its own fixture; rollback/`TRUNCATE` after each TC; fixed seed from 2.5.2; separate test database, never real data |
 | Dates and times | Test date `D` is simulated; relative points (`D 18:00`, `now + 60m`); independent of the real run date |
 | Time measurement | DB clock `clock_timestamp()` with `expires_at` / `released_at`, millisecond precision; repeat 10 times and report max and P95 (see "Time-based tests" in 2.4) |
@@ -213,7 +213,7 @@ PA2 and PA3 define no sample accounts or facility names; this table is defined b
 
 ## 2.6. Entry and Exit Criteria
 
-PA2 assigns the priority Must to all requirements, so "test cases for Must requirements" means every planned TC that traces to a PA2 requirement. Test priority (Critical/High/Medium/Low) is a separate classification.
+PA2 assigns the priority Must to the 32 FRs, so "test cases for Must requirements" means every planned TC that traces to at least one of the 32 FRs. NFR, BR, UC and AC are traced and reported separately (see 2.1.2 and M1). Test priority (Critical/High/Medium/Low) is a separate classification.
 
 | Type | Criterion | Verified by |
 | --- | --- | --- |
@@ -221,7 +221,7 @@ PA2 assigns the priority Must to all requirements, so "test cases for Must requi
 | Entry | Smoke test passes 100% | CI report |
 | Entry | Sample data (2.5.2) and the clock control are ready | Seed can be re-run |
 | Entry | Test cases approved by the reviewer | PA4 review complete |
-| Exit | 100% of the test cases for Must requirements are executed | PA5 report |
+| Exit | 100% of the test cases traced to the 32 Must FRs are executed; Blocked and Not-run are listed in the statistics and never counted as executed | PA5 report |
 | Exit | Pass rate ≥ 90% (template suggestion; the group threshold is to be confirmed on Issue #43) | PA5 report |
 | Exit | No open Critical or High **defects** (severity, see 2.7) | Defect Issue list |
 | Exit | Each NFR has a recorded pass/fail verdict against its PA2 threshold (NFR-01, 02, 03, 06, 07 at least); "measured" alone is not a pass | PA5 report, logs, screenshots |
@@ -234,9 +234,9 @@ Definitions for PA5 reporting:
 
 | Term | Definition |
 | --- | --- |
-| Pass rate | Passed TCs ÷ all planned TCs in scope. Blocked and Not-run TCs stay in the denominator |
+| Pass rate | Passed TCs ÷ all planned TCs in scope. Blocked and Not-run TCs stay in the denominator. The PA5 statistics always show the counts of Executed, Passed, Failed, Blocked and Not-run |
 | Executed | TC run to a Pass or Fail verdict |
-| Blocked / Not-run | Counted as not executed. Each needs a reason and a linked Issue. The exit criterion "100% executed" holds only if there are none, or if Khoa accepts each as a recorded exception in the Issue |
+| Blocked / Not-run | Counted as not executed. Each needs a reason and a linked Issue. The exit criterion "100% executed" holds only if there are none, or if Khoa accepts each as a recorded exception in the Issue. An accepted exception is recorded separately (reason, Issue link, who accepted) and the report shows the **actual execution rate** next to any adjusted figure |
 
 ---
 
@@ -292,7 +292,7 @@ Notes: effort estimates are references only, not contribution ratios. PA5 dates 
 
 | ID | Risk | Likelihood | Impact | Mitigation | Owner |
 | --- | --- | --- | --- | --- | --- |
-| R1 | Long time boundaries (5 min, 3 h, 24 h) slow CI | High | Medium | Use the injected clock for boundary tests. Real time is used only for NFR-03 sampling, which needs 10 independent samples of real expiry (parallel with 10 accounts, or sequential ≈ 50 min); this differs from fake-clock BVA and matches #44 | Trí |
+| R1 | Long time boundaries (5 min, 3 h, 24 h) slow CI | High | Medium | Use the injected clock for boundary tests. Real time is used only for NFR-03 sampling (heartbeat kept until expiry), which needs 10 independent samples of real expiry (parallel with 10 accounts, or sequential ≈ 50 min); this differs from fake-clock BVA and matches #44 | Trí |
 | R2 | Race conditions and deadlocks are hard to reproduce | Medium | High | `Promise.all` with 10–20 requests on a real DB, 10 runs; synchronization barrier; overlapping multi-court selections to trigger 23P01/40P01; verify with SQL queries | Trí |
 | R3 | The ≤ 5.0 s measurement may be flaky on a weak machine | Medium | Medium | Measure with `clock_timestamp()` and `released_at − expires_at`; report max and P95 of 10 samples; run on a fixed demo environment | Trí, Khoa |
 | R4 | No real Safari/iOS device for NFR-01 | Medium | High | Record exact devices and versions; Playwright WebKit only supplements; if no real Safari/iOS is available, record the limitation and do not conclude NFR-01 for Safari | Khôi |
