@@ -37,6 +37,7 @@
   - `F1` (`"CourtConnect Center"`, `sport`: Badminton, `district`: `"Thủ Đức"`, `operatingHours`: 06:00–22:00 `Asia/Ho_Chi_Minh`, `amenities`: `["Parking", "Showers"]`; `C1` VND 100,000 before 18:30 and VND 120,000 from 18:30; `C2` VND 100,000).
   - `F2` (`"Eastside Arena"`, `sport`: Football, `district`: `"Quận 7"`, `amenities`: `["Parking"]`).
   - `F3` (`"North Badminton Club"`, `sport`: Badminton, `district`: `"Thủ Đức"`, `amenities`: `["Water"]`).
+  - `F4` *(TC-044 variant only)* (`"South Badminton Hub"`, `sport`: Badminton, `district`: `"Thủ Đức"`, `amenities`: `["Parking"]` — shares sport and district with `F1` and has only one of the two queried amenities `Parking` + `Showers`, distinguishing `AND` from `OR`).
 - **Pre-seeded schedule on date `D` for `F1` (`UC-04`, `AC-11`, `AC-02`/`AC-03`):** `D` is a simulated date at least two days ahead (so the 60-minute rule of `UC-05` does not interfere with `AC-02`/`AC-03`). `C1` has `08:00` `AVAILABLE`, `09:00` `HELD`, `10:00` `BOOKED`, `11:00` `BLOCKED` (shown as `Unavailable` on `UI-06`); `C2` has `08:00` `AVAILABLE`.
 - **Priority & automation:** Priority uses `Critical` (security/NFR-05), `High` (core Must flows and NFR-06), `Medium`, `Low`. `Automated?` uses `API`, `E2E`, or `Manual` (`NFR-06` load tests use `API`).
 
@@ -68,7 +69,7 @@ Only constraints stated in PA2 or PA3 (`API-AUTH`, `API-FAC`, `DB-TBL-01`–`08`
 | Auth state | Guest (no token); `PLAYER`; `FACILITY_OWNER` | — | Guest without token must succeed (`200`) | FR-04, BR-14, AC-01 | TC-040, TC-041 |
 | `sportId` | Existing sport ID; omitted | Non-existent numeric ID; non-numeric string | `sportId` matching only `F1` & `F3` (Badminton) vs `F2` (Football) | FR-04, AC-09, API-FAC | TC-040, TC-047 |
 | `district` | Existing district (`"Thủ Đức"`); omitted | District with zero facilities (`"Quận 12"`) → empty list `200` | Exact seeded district used (`OP` if case/trim rules added) | FR-04, AC-09, UC-03 E1 | TC-040, TC-045 |
-| `amenityIds` | Omitted (`UC-03 A1`); 1 amenity; multiple amenities | Unknown amenity ID (`400` or empty, `OP-3`) | Multiple amenities narrowing (`OP-2`: AND semantics proposed) | FR-05, AC-10, UC-03 A1 | TC-042, TC-043, TC-044, TC-048 |
+| `amenityIds` | Omitted (`UC-03 A1`); 1 amenity; multiple amenities (`AND` semantics — facility must have all selected amenities) | Unknown amenity ID (`400` or empty, `OP-3`) | `F1` (`Parking`+`Showers`) vs `F4` (`Parking` only) vs `F3` (`Water` only) under Badminton + Thủ Đức | FR-05, AC-10, UC-03 A1 | TC-042, TC-043, TC-044, TC-048 |
 | `keyword` | Substring matching facility name (`"CourtConnect"`); omitted | Non-matching string → empty list `200` | — | API-FAC, UC-03 E1 | TC-045, TC-049 |
 | `page`, `limit` | Positive integers (`page ≥ 1`, `limit ≥ 1`); omitted | `page ≤ 0`, `limit ≤ 0`, non-integer (`400 VALIDATION_ERROR`) | `page = 1, limit = 1` (boundary) | API-FAC | TC-049, TC-047 |
 
@@ -131,6 +132,8 @@ Each test case violates exactly one condition, because `API-AUTH` does not say w
 | **A3** `201` with `user { id, name, email, phone, role }`, hash stored (`NFR-05`), guest returns to login (`AC-04`) | | | | | | | X |
 | **Test cases** | TC-006 | TC-004 | TC-005 | TC-009 | TC-007 | TC-008 | TC-001, TC-002, TC-003 |
 
+*(In `DT-02` R7: API cases `TC-002`, `TC-003` verify HTTP `201` and JSON `user { id, name, email, phone, role }` without password fields; E2E case `TC-001` verifies browser navigation back to the Sign in page per `AC-04`.)*
+
 #### `DT-03` Sign in and `Proceed to booking` (`UC-02`, `FR-23`, `AC-02`, `AC-03`)
 
 | Condition / Action | R1 | R2 | R3 | R4 |
@@ -141,6 +144,8 @@ Each test case violates exactly one condition, because `API-AUTH` does not say w
 | **A2** `200` with `accessToken` and `user`; user lands on the **Home page** with **no hold** and **no slots carried over**; the user must select again (`AC-03`) | | | X | |
 | **A3** `200` with `accessToken` and `user`; user lands on the Home page with functions enabled for the role | | | | X |
 | **Test cases** | TC-019 | TC-014 | TC-018 | TC-012, TC-013 |
+
+*(In `DT-03` R4: API case `TC-013` verifies HTTP `200`, `accessToken`, and `user.role = FACILITY_OWNER`; E2E case `TC-012` verifies browser navigation to the Home page `UI-01`.)*
 
 ## 5. Non-Functional Verification (`NFR-05` & `NFR-06`)
 
@@ -154,7 +159,7 @@ Each test case violates exactly one condition, because `API-AUTH` does not say w
 | # | Point | Proposed handling |
 | --- | --- | --- |
 | OP-1 | Account part (`TC-001–022`, 2 detailed specs) from `@nmt1206` ([PR #59](https://github.com/buikhoa130406/se-project-t04/pull/59) `6d0c1d9`) is now integrated. | Vĩ reviews Account (`TC-001–022`); Trí reviews Facility Discovery (`TC-040–061`). |
-| OP-2 | `API-FAC` does not explicitly state whether multiple `amenityIds` use AND (must have all) or OR (has any) semantics, nor max `limit` / max `keyword` length. | `TC-044` designs for AND narrowing semantics (aligned with `AC-10`), marked subject to confirmation with the API owner before PA5 execution; no arbitrary length/limit boundary invented. |
+| OP-2 | Multiple `amenityIds` semantics (`AND` vs `OR`) and unstated `limit`/`keyword` max bounds in `API-FAC`. | **Confirmed with API owner (`#12`):** `amenityIds` uses **`AND`** semantics (narrowing filter: facility must have all selected amenities per `AC-10`; verified by `F1` vs `F4` in `TC-044`). No arbitrary max `limit`/`keyword` boundary invented. |
 | OP-3 | `API-FAC` does not state whether an unknown `amenityId` returns `400` or `200` empty list. | `TC-048` checks deterministic non-5xx handling (`400` or empty `200`); confirm before PA5. |
 | OP-4 | Demo server hardware specs for `NFR-06` (`50` concurrent users, `100` requests per endpoint) await Test Plan §2.5.1 confirmation. | Record exact host CPU/RAM/OS when running `TC-060`/`TC-061` in PA5. |
 | OP-5 | `API-AUTH` states minimum lengths (`password ≥ 8`, `phone ≥ 8`) but no maximum for any field. | Only the `7` / `8` boundary is tested. No maximum is invented. |
