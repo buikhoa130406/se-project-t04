@@ -20,7 +20,7 @@
 | M4 | All-or-nothing atomicity | One invalid or conflicting slot ⇒ 0 slots held, full rollback, no residual rows | BR-05, FR-13, FR-32, DB-ATOM-02 | 
 | M5 | Server-side authorization | Guest/player/other facility owner rejected on 100% of out-of-scope operations | NFR-04, AC-06, AC-07, ADR-003 | 
 | M6 | Passwords stored only as hashes | Database check: `app_user.password_hash` stores only hashed strings | NFR-05, DB-TBL-01 | 
-| M7 | Performance, compatibility, usability | P95 ≤ 2.0 s (50 users, 100 requests); real Safari (version and device recorded) + Chrome, desktop + mobile; ≥ 3 first-time users complete within ≤ 3 min | NFR-06, NFR-01, NFR-07 | 
+| M7 | Performance, compatibility, usability | P95 ≤ 2.0s calculated separately per endpoint (50 users, 100 requests/endpoint); Chrome + Safari, desktop + mobile; ≥ 3 first-time users complete ≤ 3 minutes | NFR-06, NFR-01, NFR-07 | 
 | M8 | Verify PA3 design constraints | `DB-CON-01..09`, `DB-ATOM-02..06`, `DB-BV-01..10`, `API-01/HOLD/BOOK/OWN/NTF` verified by integration tests | PA3 §3.7, §4, §5 | 
 | M9 | Safe request replay (idempotency) | Same key + same payload ⇒ return cached result without re-executing; same key + different payload ⇒ 422 `IDEMPOTENCY_KEY_REUSED`; in progress ⇒ 409 `IDEMPOTENCY_IN_FLIGHT` | PA3 API-01 | 
 
@@ -69,7 +69,7 @@ Tech stack baseline: React – Node.js/Express – PostgreSQL 16 (CON-01); Linux
 | Concurrency & atomicity | No double booking, no partial hold, no stuck deadlock | NFR-02; AC-17, AC-18, AC-37; DB-ATOM-03 | `Promise.all` ≥ 2 requests on same slot, repeated across 10 independent runs; overlapping multi-court selections | 1xx, 3xx | 
 | Hold, recovery & presence | Reload preserves remaining time; heartbeat; early release; restart | NFR-03; FR-25, FR-26; AC-22, AC-23 | Call `GET /holds/active`, `POST /holds/:id/heartbeat`; simulate missing heartbeat and process restart | 1xx | 
 | Idempotency | Safe replay, no duplicate creation | PA3 API-01; FR-10, FR-11 | Replay with same key, same key with different payload, two simultaneous requests | 1xx, 2xx | 
-| Performance & timing | Search/schedule P95; hold release latency | NFR-03, NFR-06 | k6/Autocannon (100 requests, 50 users); measure `released_at − expires_at` | 0xx (NFR-06), 1xx (NFR-03) | 
+| Performance & timing | Search/schedule P95; hold release latency | NFR-03, NFR-06 | k6/Autocannon (100 requests/endpoint, 50 users, P95 calculated separately per endpoint); measure released_at − expires_at | 0xx (NFR-06), 1xx (NFR-03) | 
 | Security & authorization | 401/403 rejection, password hashing | NFR-04, NFR-05; AC-06, AC-07, AC-36 | Call API with wrong-role/other-owner token; inspect `password_hash` | 0xx, 1xx, 2xx | 
 | Compatibility & accessibility | Real Safari (version and device recorded) + Chrome; desktop 1440×900, mobile 390×844; contrast 4.5:1, keyboard | NFR-01; UI-ACC-01 | Real Safari version/device + Chrome; Playwright WebKit as supporting aid (mark Safari inconclusive if no real device runs it) | 3xx | 
 | Usability | ≥ 3 first-time users finish within ≤ 3 min | NFR-07 | Observation and stopwatch from search start to confirmation (already logged in) | 3xx | 
@@ -99,7 +99,7 @@ Tech stack baseline: React – Node.js/Express – PostgreSQL 16 (CON-01); Linux
 | NFR-03 Hold duration | Measure expiry and release (keeping heartbeat active until expiry); test F5 reload, confirm before expiry | Confirm rejected immediately on expiry; released ≤ 5.0 s; record **met** or **not met** with evidence | 1xx | 
 | NFR-04 Authorization | Attempt owner actions as guest, player, other owner | 100% rejected; public info remains accessible; record **met** or **not met** with evidence | 0xx, 1xx, 2xx | 
 | NFR-05 Passwords | Query database | Only hashed strings stored; record **met** or **not met** with evidence | 0xx | 
-| NFR-06 Performance | 100 requests, 50 concurrent users | P95 ≤ 2.0 s; record **met** or **not met** with evidence | 0xx (TC-060/061, Issue #46) | 
+| NFR-06 Performance |100 requests per endpoint (search and availability), 50 concurrent users | P95 ≤ 2.0s separately per endpoint; record **met** or **not met** with evidence | 0xx (TC-060/061, Issue #46) | 
 | NFR-07 Usability | ≥ 3 first-time users, already signed in | All finish ≤ 3 min without assistance; record **met** or **not met** with evidence | 3xx | 
 | NFR-08 Data freshness | Owner updates → player reloads | Changes shown on next load; record **met** or **not met** with evidence | 2xx | 
 | NFR-09 Notifications | Inspection and demo | In-app only; no email/SMS; record **met** or **not met** with evidence | 1xx, 2xx | 
