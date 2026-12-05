@@ -116,10 +116,11 @@ Applies equally to `BLOCK`, `OPERATING_HOURS` and `DELETE_COURT` (BR-11, SEQ-04,
 | C1 Caller is `FACILITY_OWNER` of this facility | N | Y | Y | Y | Y | Y | Y | Y |
 | C2 Change input valid (block ≥ 24 h ahead; valid hours; existing active court) | — | N | Y | Y | Y | Y | Y | Y |
 | C3 An affected hold is active | — | — | Y | N | N | N | N | N |
-| C4 Affected confirmed bookings exist | — | — | — | N | Y | Y | Y | Y |
+| C4a Affected confirmed bookings exist at **preview** (`expectedBookingIds` non-empty) | — | — | — | N | Y / N | Y | Y / N | Y |
+| C4b Affected confirmed bookings exist at **apply** | — | — | — | N | Y | — | Y / N | Y |
 | C5 Every affected booking's earliest start ≥ 24 h | — | — | — | — | N | Y | Y | Y |
 | C6 Owner confirms after preview/warning | — | — | — | Y | — | N | Y | Y |
-| C7 Affected-booking set at apply equals `expectedBookingIds` | — | — | — | Y | — | — | N | Y |
+| C7 Affected-booking set at **apply** equals `expectedBookingIds` from **preview** | — | — | — | Y | — | — | N | Y |
 | **A1** Reject access (`403 NOT_FACILITY_OWNER`), no change | X | | | | | | | |
 | **A2** Reject input, no change | | X | | | | | | |
 | **A3** Reject/block proceed; owner waits for hold to expire/release or be confirmed, then retries preview & apply with full revalidation; no change until retry succeeds | | | X | | | | | |
@@ -134,7 +135,7 @@ Notes:
 
 - **R3 (AC-30 wait & retry):** Tested both at preview (`TC-223`: wait for hold to expire/release, then retry succeeds) and between preview & apply (`TC-224`: hold appears before apply; `TC-277`: hold is confirmed into a booking, then retry previews the new booking and revalidates 24 h).
 - **R4 vs R8:** Read-only `preview` (`200`) never mutates state; only `apply` (`Idempotency-Key`) mutates schedule/bookings/notices.
-- **R7 (affected set changed):** Covers both added/removed bookings (`TC-233`, `TC-237`) and transitions from empty-to-non-empty (`[] → [B]`, `TC-248`) or non-empty-to-empty (`[B] → []`, `TC-249`), never auto-applying without explicit reconfirmation.
+- **R7 (affected set changed between preview and apply):** `C4a` and `C4b` can be `Y` or `N` whenever `C7 = N`, covering added/removed bookings (`[B3] → [B3, B4]` `TC-233`; `[B3, B4] → [B3]` `TC-237`) and empty ↔ non-empty transitions (`[] → [B]` `TC-248`; `[B] → []` `TC-249`). Whenever the two sets differ, the system displays the updated list/warning and waits for the owner's explicit reconfirmation before applying any change.
 - **R8 (FR-30 notice):** Expected results verify `affectedSummary.facilityName`, `affectedSummary.affectedItems` (only the causing courts/slots, `NE-5`), `reason`, `bookingId`, and `isRead = false`.
 
 ### 4.2 DT-02 — In-person booking (UC-13)
@@ -175,7 +176,7 @@ Design points:
 
 | NFR | Design | Expected result | TC |
 | --- | --- | --- | --- |
-| **NFR-04** Authorization | For each owner function (create/update facility, add/rename court, update price, preview/apply schedule change, both direct-hold steps), send the request as: guest (no token), `P1`, and `owner2` against `F1` (`AC-06`, `AC-07`). Then call public endpoints `GET /facilities`, `GET /facilities/:id`, `GET /facilities/:id/schedule` as guest. | Guest → `401 UNAUTHORIZED`; player and other owner → rejected (`403`), no business data changed; public endpoints still return `200`. Testing uses only the team's test environment; no attack techniques are designed. | TC-240 to TC-247 |
+| **NFR-04** Authorization | **1. Create new facility (`POST /owner/facilities`):** test as guest (no token), `P1`, and valid `owner1`/`owner2` (`AC-06`, `AC-08`).<br>**2. Existing-facility owner operations** (`PATCH /owner/facilities/:id`, add/rename court, update price, preview/apply schedule change, both direct-hold steps): test against `F1` as guest, `P1`, and `owner2` (`AC-06`, `AC-07`).<br>**3. Public read:** call `GET /facilities`, `GET /facilities/:id`, `GET /facilities/:id/schedule` as guest. | **1.** Guest → `401 UNAUTHORIZED`; `P1` → `403`; `owner1`/`owner2` → `201`, each creates their own separate facility.<br>**2.** Guest → `401`; `P1` and `owner2` (targeting `owner1`'s `F1`) → rejected (`403`), no business data changed.<br>**3.** Public endpoints return `200` (`AC-07`). Testing uses only the team's test environment; no attack techniques are designed. | TC-201, TC-208, TC-240 to TC-247, TC-254 |
 | **NFR-08** Data freshness | Owner performs each change type (in-person booking, block, price change, operating-hour change); a player then reloads the availability screen for the affected date. | Change appears on the next load or refresh (API `BLOCKED` displays as UI `Unavailable`). Automatic push updates are not required (FR-32 note). | TC-264, TC-270, TC-271, TC-272 |
 | **NFR-09** In-app notifications only | (a) Inspect the system's functions/configuration for any email or SMS sending capability. (b) After an owner cancellation, the affected player opens the application. | (a) No email or phone notification function exists. (b) Notice appears in UI-11 (`API-NTF` `affectedSummary.affectedItems`, `reason`, `bookingId`); nothing is sent outside the application. | TC-236, TC-275, TC-276 |
 
