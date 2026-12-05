@@ -4,7 +4,7 @@
 | --- | --- |
 | Scope | PA4 template sections 3 and 4: UC-05 (select courts and hold), UC-06 (confirm), UC-07 (view bookings), UC-08 (cancel); NFR-02, NFR-03 and the related FR/BR |
 | Assignee / reviewer | Nguyễn Minh Trí (@nmt1206) / @Lysivi2005 (UI/API, states, feasibility) and @buikhoa130406 (PR review) |
-| Version | v1.1 — revised after the review of PR #55 (v1.0) |
+| Version | v1.2 — v1.1 (revised after the review of PR #55) plus minor changes after the design approval: stop rule of the NFR-03 samples, how TC-172 keeps the first request running |
 | TC IDs | TC-101–TC-172 (list and detailed cases in `docs/test/test-cases/booking.md`) |
 | Sources | PA2 SRS: UC-05–08, FR, BR, NFR, AC. PA3: ASR-G1–G3, ADR-002, API-01, API-HOLD, API-BOOK, DB-ATOM-02–06, DB-REL, DB-BV, DB-HIS, NE-4, STM-01–03, UI-06/07/08/09/10 |
 | Conventions | `docs/test/test-plan.md` section 2.5 (IDs, sample data, time zone, measurement) |
@@ -133,7 +133,7 @@ Order of checks (PA3 API-01): the server first tries to take a PostgreSQL transa
 | **Data** | Unchanged; only one execution happens | Normal effect | Unchanged | No new hold/booking; the original `expiresAt` is preserved |
 | **TC** | 172 | 101, 125 | 122 | 121 (hold), 131 (confirm) |
 
-TC-122 uses a first request that has already **completed**, so the lock is free and the different hash is rejected with 422. TC-172 sends the requests at the same time (and includes a variant with a different payload while the first request runs, which must still return `IDEMPOTENCY_IN_FLIGHT`).
+TC-122 uses a first request that has already **completed**, so the lock is free and the different hash is rejected with 422. TC-172 must make sure that the second request arrives while the first one still holds the lock, so it relies neither on sending the requests at the same time nor on a sleep. A test-only hook pauses request 1 after it has taken the advisory lock and before the business action commits. The test waits until the hook reports the pause and `pg_locks`, read from a second connection, shows the granted advisory lock. Only then it sends request 2 (same payload) and request 3 (different payload); both must return `IDEMPOTENCY_IN_FLIGHT`. Finally request 1 is resumed and returns 201 with one hold. If the hook is not available, the test takes the same advisory lock from a second connection instead (limitation: request 1 itself is not executed). Details in TC-172 (`test-cases/booking.md`).
 
 #### DT-01 Proceed to booking / create hold (`POST /holds`, APP) — new key only
 
@@ -281,9 +281,9 @@ NFR-02 states that no slot may have more than one confirmed booking **and** that
 | Measurement | Per run: active holds, CONFIRMED bookings, and every active `schedule_entry` range of the court that overlaps the contested 30-minute slot (two different ranges can overlap the same slot) | `released_at − expires_at`; time at which Confirm is rejected relative to `expiresAt` |
 | Cases that together give the verdict | TC-118 (contention then confirmation, 10 runs), TC-119, TC-123 (contention), TC-125/TC-170 (confirmation), TC-132 (double confirm), TC-133 (confirm against release) and the SQL invariant check below | TC-126, TC-127, TC-137, TC-138, TC-139, TC-140, TC-148 |
 | Runs | 10 independent runs for TC-118 and TC-119 (as NFR-02) | 10 samples (proposal) |
-| Pass rule | Every run: exactly one hold acquired and at most one CONFIRMED booking per slot; the SQL invariant holds after TC-125/132/133 | Every sample ≤ 5.0 s; Confirm rejected from `expiresAt`; slots reselectable after release |
+| Pass rule | Every run: exactly one hold acquired and at most one CONFIRMED booking per slot; the SQL invariant holds after TC-125/132/133 | Every sample ≤ 5.0 s; Confirm rejected from `expiresAt`; slots reselectable after release. Polling of a sample stops at once, and the sample is recorded as failed, at the first poll more than 5.0 s after `expiresAt` if the hold is not RELEASED |
 | SQL invariant | For each court and 30-minute slot, the number of active `schedule_entry` rows whose range covers the slot is ≤ 1, checked directly as "no two active rows of the same court have overlapping ranges" (query below); the number of CONFIRMED bookings per slot is ≤ 1 | `SELECT released_at − expires_at FROM hold WHERE id = …` |
-| Reporting | Runs passed out of 10, with the log of every failed run | Max, P95 and the samples above the limit. A pass is recorded only after PA5 execution |
+| Reporting | Runs passed out of 10, with the log of every failed run | Max, P95 and the samples above the limit, each with its failure record (hold ID, `expiresAt`, `serverNow`, elapsed time, observed state). A pass is recorded only after PA5 execution |
 
 Invariant query for NFR-02 (expected result: 0 rows):
 
