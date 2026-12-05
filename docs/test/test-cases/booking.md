@@ -4,7 +4,7 @@
 | --- | --- |
 | Scope | UC-05 (hold), UC-06 (confirm), UC-07 (view bookings), UC-08 (cancel); NFR-02, NFR-03 |
 | Assignee / reviewer | Nguyễn Minh Trí (@nmt1206) / @Lysivi2005 and @buikhoa130406 |
-| Version | v1.1 — revised after the review of PR #55 (v1.0) |
+| Version | v1.2 — v1.1 (revised after the review of PR #55) plus minor changes after the design approval: stop rule of TC-137, detailed specification of TC-172 |
 | Related design | `docs/test/test-design/booking.md` (EP/BVA §3.1, decision tables §3.2, state transitions §3.3, atomicity/concurrency §3.4) |
 | Conventions | `docs/test/test-plan.md` section 2.5. Naming: Action + Function + Condition. *Priority*: Critical / High / Medium / Low (test priority, not the PA2 requirement priority). *Automated?* is the planned PA5 approach: API = API-level automated test, E2E = browser end-to-end, Manual = inspection. Actual results only in PA5 |
 | Data | F1, C1, C2, P1, P2, D, K1… as in `test-design/booking.md` section 2.1 (synthetic data) |
@@ -44,7 +44,7 @@ Technique abbreviations: EP = equivalence partitioning, BVA = boundary value ana
 | TC-123 | Verify a player hold and an owner direct hold on one slot yield exactly one hold | NFR-02, FR-21, BR-13, AC-33 / UC-05, UC-13 | Concurrency | Critical | API |
 | TC-124 | Verify hold expiry follows server time despite client clock skew | FR-14, API-01 / UC-05, UC-06 | EP | Medium | E2E |
 | TC-171 | Verify Proceed to booking rejects a selection when the owner changes opening hours or deactivates the court after selection | FR-32, DB-BV-09, AC-37 / UC-05 | DT | High | API |
-| TC-172 | Verify simultaneous requests with the same Idempotency-Key execute once and report IDEMPOTENCY_IN_FLIGHT whatever the payload | API-01 / UC-05 | Concurrency, DT | Medium | API |
+| **TC-172** | Verify requests with the same Idempotency-Key sent while the first is still running report IDEMPOTENCY_IN_FLIGHT whatever the payload and execute once | API-01 / UC-05 | Concurrency, DT | Medium | API |
 
 ### 1.2 UC-06 — Confirm booking (TC-125–TC-148, TC-170)
 
@@ -119,7 +119,7 @@ Boundary with Owner: TC-152 and TC-156 check only the **player's booking history
 | UC-08 (157–169) | 13 | 3 | 6 | 4 | 0 |
 | **Total** | **72** | **15** | **35** | **21** | **1** |
 
-Bold TCs (TC-102, 115, 118, 127, 137, 158) have detailed specifications in section 2. The additions to v1.0 each answer a review point: TC-170 (AC-13 needs a confirmation case), TC-171 (owner change by opening hours or inactive court gives a different code from a block), TC-172 (the in-progress branch of API-01).
+Bold TCs (TC-102, 115, 118, 127, 137, 158, 172) have detailed specifications in section 2. The additions to v1.0 each answer a review point: TC-170 (AC-13 needs a confirmation case), TC-171 (owner change by opening hours or inactive court gives a different code from a block), TC-172 (the in-progress branch of API-01).
 
 ---
 
@@ -185,10 +185,10 @@ Bold TCs (TC-102, 115, 118, 127, 137, 158) have detailed specifications in secti
 | Technique / Priority / Automated? | BVA (BVA-07), State (STM-01 T2–T3), DT-04 R1 / Critical / API, E2E |
 | Preconditions | Real demo environment (no fake clock for this measurement). P1 has an ACTIVE hold H on C1 [18:00, 18:30] on D and UI-07 is open; P2 has UI-06 open for the same date. ReleaseJob is running (interval ≤ 1 s, PA3) |
 | Test data | Facility = F1; 10 independent samples, each with its own hold (in parallel with 10 test accounts, or sequentially because `DB-CON-02` allows one ACTIVE hold per user); slots whose start is at least 90 minutes after the hold is created, so that the 60-minute lead time still holds when they are selected again after the release; measure with `expires_at` and `released_at`; Idempotency-Key = K4 for the reselection |
-| Test steps | For each sample: 0. From creation until `expiresAt`, keep sending `POST /holds/:holdId/heartbeat` every 10 s (UI-07 does this itself) so that no early release is triggered. 1. Wait until `serverNow ≥ expiresAt`. 2. Call `POST /holds/H/confirm`; watch UI-07 (Confirm control, expiry notice). 3. Poll the hold by ID every 100 ms until `status = RELEASED`; record `released_at − expires_at` and note whether the intermediate EXPIRED/Releasing state is observed (it may be too short to observe if the release is fast). 4. P2 reloads UI-06. 5. P1 returns to selection and selects the same slots again (`POST /holds`, K4). After 10 samples compute max and P95 |
-| Expected result | Step 2: Confirm is disabled from expiry and an expiry notice is shown; the API returns 409 `HOLD_EXPIRED`. Step 3: if the Releasing state is observed, UI-07 stays on the hold screen and the slots are not treated as free; when the hold becomes RELEASED/Released every HOLD row is inactive and `released_at − expires_at ≤ 5.0 s` in **all 10 samples** (NFR-03). A sample whose hold is not RELEASED/Released within 5.0 s after `expiresAt` (still EXPIRED/Releasing or EXPIRED/ReleaseFailed) is recorded as a **failed sample** and counted against NFR-03. Step 4: P2 sees the slots AVAILABLE only after the release is complete. Step 5: UI-07 returns to UI-06 only after Released; the reselection succeeds (201) with a new hold, not the old one |
-| Postconditions | The old hold is RELEASED; the new hold from step 5 is ACTIVE and must be cleaned up before the next sample |
-| Actual result | Filled in PA5 (max, P95, samples above the limit) |
+| Test steps | For each sample: 0. From creation until `expiresAt`, keep sending `POST /holds/:holdId/heartbeat` every 10 s (UI-07 does this itself) so that no early release is triggered. 1. Wait until `serverNow ≥ expiresAt`. 2. Call `POST /holds/H/confirm`; watch UI-07 (Confirm control, expiry notice). 3. Poll the hold by ID every 100 ms. Stop at the first of two events. (a) `status = RELEASED`: record `released_at − expires_at` and note whether the intermediate EXPIRED/Releasing state is observed (it may be too short to observe if the release is fast). (b) A poll where `serverNow − expiresAt > 5.0 s` and the hold is not RELEASED: **stop at once and do not keep waiting**; record the sample as **failed** with the hold ID, `expiresAt`, `serverNow`, the elapsed time and the observed state (EXPIRED/Releasing or EXPIRED/ReleaseFailed), and skip steps 4–5 for this sample. 4. P2 reloads UI-06. 5. P1 returns to selection and selects the same slots again (`POST /holds`, K4). After 10 samples compute max and P95 (a failed sample enters with its elapsed time at the moment polling stopped and is also counted as failed) |
+| Expected result | Step 2: Confirm is disabled from expiry and an expiry notice is shown; the API returns 409 `HOLD_EXPIRED`. Step 3: if the Releasing state is observed, UI-07 stays on the hold screen and the slots are not treated as free; when the hold becomes RELEASED/Released every HOLD row is inactive and `released_at − expires_at ≤ 5.0 s` in **all 10 samples** (NFR-03). A sample whose hold is not RELEASED/Released within 5.0 s after `expiresAt` (still EXPIRED/Releasing or EXPIRED/ReleaseFailed) is recorded as a **failed sample** at the first poll after the 5.0 s limit (polling stops at once and steps 4–5 are not run for that sample) and counted against NFR-03; the record holds the hold ID, `expiresAt`, `serverNow`, the elapsed time and the observed state. Step 4: P2 sees the slots AVAILABLE only after the release is complete. Step 5: UI-07 returns to UI-06 only after Released; the reselection succeeds (201) with a new hold, not the old one |
+| Postconditions | The old hold is RELEASED; the new hold from step 5 is ACTIVE and must be cleaned up before the next sample. For a failed sample the unreleased hold is released by the fixture clean-up before the next sample |
+| Actual result | Filled in PA5 (max, P95, samples above the limit with their failure records) |
 
 ### TC-158 — Verify cancel is rejected 2 hours 59 minutes 59 seconds before the earliest start
 
@@ -201,6 +201,20 @@ Bold TCs (TC-102, 115, 118, 127, 137, 158) have detailed specifications in secti
 | Test steps | 1. P1 opens the booking detail (UI-10). 2. Press "Cancel booking" and confirm. 3. Check the response, the UI and the database. 4. Repeat steps 1–3 for variant B |
 | Expected result | 422 `CANCEL_DEADLINE_PASSED`; UI-10 shows the reason (less than 3 hours). `booking.status` remains `CONFIRMED` and `cancelled_at` is empty; the BOOKING `schedule_entry` rows stay `is_active = true`; no notification is created; the slots stay BOOKED for other users |
 | Postconditions | Data unchanged |
+| Actual result | Filled in PA5 |
+
+### TC-172 — Verify requests with the same Idempotency-Key sent while the first is still running report IDEMPOTENCY_IN_FLIGHT whatever the payload and execute once
+
+| Field | Content |
+| --- | --- |
+| Req. / UC | API-01 (idempotency gate), NFR-02 / UC-05 |
+| Technique / Priority / Automated? | Concurrency, DT (DT-06 R1) / Medium / API |
+| Preconditions | Integration environment with a **test-only hook** (enabled by a test flag, never in the demo build) that pauses request 1 **after** it has taken the transaction-scoped advisory lock and **before** the business action commits, and resumes it only on a signal from the test. The test has a second, read-only database connection. P1 is signed in. C1 [18:00, 18:30] and C2 [18:00, 18:30] on D are AVAILABLE, at least 90 minutes after the time of the test |
+| Test data | Facility = F1; payload S = C1 [18:00, 18:30] on D; payload S′ = C2 [18:00, 18:30] on D (different request hash); Idempotency-Key = K5 (UUID v4 generated by the fixture), used by all three requests |
+| Test steps | 1. Send request 1: `POST /holds` with S and K5. It stops at the hook. 2. Make sure that request 1 still holds the lock **before** sending request 2. Do not use a fixed sleep and do not send the requests "at the same time". Wait until both conditions are true: the hook reports that request 1 is paused, and the second connection reads in `pg_locks` a granted advisory lock held by the backend of request 1 (poll every 50 ms). If this is not true within 5 s, stop the test as a **set-up error**, not as a product failure. Do not wait for the IN_PROGRESS record: it may not be visible to another connection before the transaction commits. 3. Send request 2: `POST /holds` with S and K5. 4. Send request 3: `POST /holds` with S′ and K5. 5. Send the resume signal to the hook so that request 1 completes. 6. Read the holds of P1 and the idempotency record of (P1, `POST`, `/holds`, K5) |
+| Expected result | Step 3: 409 `IDEMPOTENCY_IN_FLIGHT` returned immediately (the lock is tried without waiting, so the answer does not wait for request 1); request 2 creates no hold. Step 4: 409 `IDEMPOTENCY_IN_FLIGHT`, **not** 422 `IDEMPOTENCY_KEY_REUSED`, because the lock check comes before the hash comparison (DT-06 R1); request 3 creates no hold. Step 5: request 1 returns 201 with one hold H (ACTIVE, `expiresAt = createdAt + 5 min`, HOLD rows only for S). Step 6: exactly one hold exists for P1; C2 [18:00, 18:30] is still AVAILABLE (S′ was never executed); the idempotency record of K5 is COMPLETED with the request hash of S |
+| Postconditions | Hold H is ACTIVE and is cleaned up by the fixture; the hook is disabled again |
+| Fallback | If the hook is not available in PA5, the test acts as request 1: on a second connection it opens a transaction and takes the same advisory lock that the service takes for (P1, `POST`, `/holds`, K5), then sends requests 2 and 3 (same expected results for steps 3–4 and no hold created), and finally rolls the transaction back. The order stays deterministic, but request 1 itself is not executed, so the 201 of step 5 is not verified; record this limitation in PA5 |
 | Actual result | Filled in PA5 |
 
 ---
@@ -227,6 +241,6 @@ Details: `docs/test/test-design/booking.md` section 5.1.
 | UC-05–08 covered, with success, exception, boundary, atomicity, concurrency and hold cases | Done |
 | 72 unique IDs (TC-101–172) named Action + Function + Condition; priority and automated columns aligned with the Test Plan and the Owner file | Done |
 | Every feasible rule of DT-01–DT-06 has at least one TC (see `test-design/booking.md` 3.2) | Done |
-| Six detailed cases with preconditions, test data, steps, expected result and postconditions | Done |
+| Seven detailed cases with preconditions, test data, steps, expected result and postconditions | Done |
 | NFR-02 and NFR-03 stated as test targets, not executed | Done |
 | No assumed results | Done |
