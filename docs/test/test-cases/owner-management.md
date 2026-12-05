@@ -76,6 +76,9 @@
 | TC-245 | Confirm in-person hold of another owner's facility | NFR-04, UC-13, DB-BV-10, AC-07 | EP | Critical | API |
 | TC-246 | View public facility information as guest after owner denial | NFR-04, FR-04, FR-06, AC-07 | EP | Medium | API |
 | TC-247 | Delete court belonging to another owner's facility | NFR-04, FR-03, UC-12, AC-07 | EP, DT R1 | Critical | API |
+| TC-278 | Add court to another owner's facility | NFR-04, FR-03, UC-09 E1, AC-07 | EP | Critical | API |
+| TC-279 | Rename court belonging to another owner's facility | NFR-04, FR-03, UC-09 E1, AC-07 | EP | Critical | API |
+| TC-280 | Preview schedule change on another owner's facility | NFR-04, FR-03, UC-11, UC-12, AC-07 | EP, DT R1 | Critical | API |
 
 ### 1.5 In-person booking (UC-13 — DT-02)
 
@@ -109,7 +112,7 @@
 | TC-275 | Show owner-cancellation notice in application | NFR-09, FR-30, BR-16, AC-32 | UC | High | E2E |
 | TC-276 | Verify absence of email and phone notification function | NFR-09, BR-16 | Inspection | Medium | Manual |
 
-**Coverage summary:** 72 test cases. Every feasible rule in DT-01 (R1–R8) and DT-02 (R1–R7) has at least one test case (see the mapping row under each table in the design document). Seven cases are specified in detail below.
+**Coverage summary:** 75 test cases. Every feasible rule in DT-01 (R1–R8) and DT-02 (R1–R7) has at least one test case (see the mapping row under each table in the design document). Seven cases are specified in detail below.
 
 ## 2. Detailed Test Case Specifications
 
