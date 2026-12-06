@@ -157,7 +157,7 @@ The System and Acceptance suite is the primary E2E evidence. Module cases provid
 - NFR-06 uses [TC-060] and [TC-061]: 100 requests per endpoint at 50 concurrent users, with P95 evaluated independently.
 - BR-15 is checked within the supported hold and confirmation flow by [TC-102] and [TC-125]. The design excludes initiating online payment or taking deposits.
 - [TC-238] supplements FR-20/UC-11 via its invalid block alignment variant. [TC-242] and [TC-243] support FR-01/UC-09 via the owner role denial path; [TC-276] supplies channel-absence evidence for FR-30/BR-16.
-- The case catalog contains every linked TC. The PA4 evidence baseline for Account is the integrated #58 design.
+- The case catalog contains every linked TC. The Account contribution from [PR #59](https://github.com/buikhoa130406/se-project-t04/pull/59) (`6d0c1d9`) was incorporated into the Account and Facility Discovery baseline in [PR #58](https://github.com/buikhoa130406/se-project-t04/pull/58) (`6dd3b8c`).
 
 [TC-001]: https://github.com/buikhoa130406/se-project-t04/blob/6dd3b8cdcb88276dba397232dd861ce860981170/docs/test/test-cases/account-discovery.md#L14
 [TC-002]: https://github.com/buikhoa130406/se-project-t04/blob/6dd3b8cdcb88276dba397232dd861ce860981170/docs/test/test-cases/account-discovery.md#L15

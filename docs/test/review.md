@@ -22,7 +22,7 @@ Repository evidence reviewed on 5 December 2026 (Vietnam time). This entry recor
 | Search and availability performance | Test Plan and Discovery specify independent endpoint P95 and 100 requests per endpoint under 50 concurrent users. | Trí and Vĩ confirm the same parameters in the compiled text. |
 | Hold expiry reporting | TC-137 treats an unfinished release past 5 s as a failure. Record each incomplete release separately as > 5 s and identify which observed durations contribute to max/P95. | Trí owns Booking. Khoa carries the clarified reporting rule into #49. |
 | Account to system references | TC-018, TC-040, TC-044 and TC-050 now exist in the reviewed integrated source. Use them for the supporting references in the acceptance set. | Khoa reconciles the references for #49. |
-| Evidence and ownership | The design uses independent synthetic fixtures and describes expected results. Contribution percentages remain blank pending team confirmation. | Trí and Vĩ review #49 and confirm attribution and AI usage. |
+| Evidence and ownership | The design uses independent synthetic fixtures and describes expected results. The PA4 report records contributions of Khôi (0%), Khoa (27%), Trí (35%), and Vĩ (38%). | Trí and Vĩ reviewed the [PA4 report (PR #61)](https://github.com/buikhoa130406/se-project-t04/pull/61). The report includes contribution evidence and AI usage. |
 
 The 30 November review checkpoint is described in [Issue #45](https://github.com/buikhoa130406/se-project-t04/issues/45). The evidence for this handover is the published work and the linked asynchronous reviews.
 
