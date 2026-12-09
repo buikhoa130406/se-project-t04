@@ -4,6 +4,8 @@ Dự án môn Introduction to Software Engineering: tìm kiếm sân thể thao,
 
 ## Bắt đầu công việc
 
+- [PA5: phân công, thứ tự tích hợp và bàn giao](https://github.com/buikhoa130406/se-project-t04/issues/74)
+- [Test Plan và ca kiểm thử PA4](docs/test/)
 - **[PA3 tổng hợp: Word, PDF và nguồn thiết kế để review](pa/PA3/README.md)**
 - **[Hướng dẫn PA3: task, phân công, thứ tự và nơi bàn giao](docs/design/README.md)**
 - **[Quy tắc nhận task, thực hiện và review](docs/management/WORKING_AGREEMENT.md)**
@@ -11,6 +13,30 @@ Dự án môn Introduction to Software Engineering: tìm kiếm sân thể thao,
 - [Issues](https://github.com/buikhoa130406/se-project-t04/issues)
 - [Baseline PA2 đã nộp](pa/PA2/T04-PA2-SoftwareRequirementsSpecification.docx)
 - [Nhật ký sử dụng AI](docs/ai-usage/README.md)
+
+## Chạy bản phát triển
+
+Yêu cầu Node.js 24 (CI dùng dòng 24), npm và một PostgreSQL 16 có cơ sở dữ liệu mà nhóm có thể truy cập. Có thể dùng bản PostgreSQL local hoặc máy chủ test của nhóm. Với bản nền, endpoint kiểm tra kết nối chỉ chạy `SELECT 1`; các module nghiệp vụ dùng migration và fixture của [#64](https://github.com/buikhoa130406/se-project-t04/issues/64).
+
+1. Sao chép `.env.example` thành `.env` tại root rồi chỉnh `DATABASE_URL` và `API_PORT` theo môi trường. Tệp ví dụ minh họa một DB local tên `courtconnect`.
+2. Chạy `npm ci`, rồi `npm run dev` từ root. Mở URL Vite in trong terminal (thường là http://localhost:5173). Trang kiểm tra kết nối gọi Express qua proxy cùng origin.
+3. Kiểm tra trực tiếp bằng `curl http://localhost:3001/api/v1/health` nếu dùng cổng mặc định. Kết nối DB thành công trả `200` với `{"status":"ok","database":"ready"}`. Khi DB không truy cập được, API trả `503 DATABASE_UNAVAILABLE`.
+
+Chạy trước khi gửi PR:
+
+```sh
+npm run lint
+npm run build
+npm run test:unit
+```
+
+`npm run build` xuất frontend vào `src/web/dist/`. `npm run start:api` chạy backend từ root. Ở môi trường HTTPS, cấu hình reverse proxy để phục vụ frontend và chuyển `/api/v1/` vào API.
+
+### Gắn thêm module
+
+- API nằm ở `src/api/src/modules/<module>/`. Router dùng đường dẫn tương đối, ví dụ `/auth/login`; Express gắn các router dưới `/api/v1` qua `createApp({ database, routers })`. Dùng `ApiError` trong `src/api/src/http/api-error.js` cho phản hồi lỗi nghiệp vụ. Test API import `createApp` và truyền DB/fixture phù hợp.
+- Web nằm ở `src/web/src/features/<feature>/` và đăng ký màn tại `src/web/src/app/routes.jsx`. Dùng `apiRequest(path, { method, body, token, headers, signal })` từ `src/web/src/lib/api-client.js` cho cùng định dạng lỗi và đường dẫn API.
+- Repo có một lockfile npm tại root. Khi cần thêm dependency, ghi rõ workspace bị ảnh hưởng và commit lại lockfile cùng PR. Làm trên nhánh riêng, cập nhật từ `origin/main` trước tích hợp và chạy lại các kiểm tra liên quan.
 
 ## Tổ chức repository
 
@@ -21,5 +47,3 @@ Dự án môn Introduction to Software Engineering: tìm kiếm sân thể thao,
 - `docs/ai-usage/`: AI log theo PA và thành viên.
 - `src/`: mã nguồn; thử nghiệm kỹ thuật được tách và mô tả phạm vi.
 - `pa/PA0`–`pa/PA5`: tài liệu theo giai đoạn; baseline đã nộp không được âm thầm sửa lại.
-
-Hiện nhóm chuyển sang PA3. Tài liệu kế hoạch không chứng minh các chức năng đã được triển khai; hướng dẫn chạy được bàn giao cùng mã thực tế.
