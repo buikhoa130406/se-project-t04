@@ -14,3 +14,4 @@ The HTTP tests use an isolated PostgreSQL schema and inject the session principa
 - `owner-facilities.test.js`: 5/5 passed.
 - `owner-schedule.test.js`: 6/6 passed.
 - Direct-booking verification covers the transaction adapter, owner and in-person hold checks, and request replay. The database-backed booking flow is verified after integration with #67.
+- [Case-level evidence](case-results-owner-api.csv) records the PA4 cases directly exercised by these local implementation checks. Keep these fixture runs distinct from the final integrated execution.
