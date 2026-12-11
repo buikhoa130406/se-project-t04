@@ -1,0 +1,49 @@
+services:
+  database:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: courtconnect
+      POSTGRES_DB: courtconnect
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env.demo}
+    volumes:
+      - courtconnect-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U courtconnect -d courtconnect"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+    environment:
+      API_PORT: "3001"
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in deploy/.env.demo}
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/v1/health').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+    restart: unless-stopped
+    init: true
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  courtconnect-data:
