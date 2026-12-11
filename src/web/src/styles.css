@@ -469,7 +469,261 @@ select:focus-visible {
   border-radius: 10px;
 }
 
+/* PA5-06 booking flow (UI-06 – UI-11) */
+.cc-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.cc-alert-info,
+.cc-alert-success {
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  margin: 0.75rem 0;
+}
+
+.cc-alert-info {
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  color: #075985;
+}
+
+.cc-alert-success {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #14532d;
+}
+
+.cc-alert-error {
+  margin: 0.75rem 0;
+}
+
+.cc-conflict-list {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.cc-slot-conflict {
+  outline: 3px dashed #dc2626;
+  outline-offset: 1px;
+}
+
+.cc-selection-warning {
+  margin: 0.35rem 0 0;
+  color: #fecaca;
+  font-size: 0.85rem;
+}
+
+.cc-actions-inline {
+  margin-top: 0;
+}
+
+.cc-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cc-btn-danger {
+  display: inline-block;
+  background: #b91c1c;
+  color: #fff;
+  border: 1px solid #b91c1c;
+  border-radius: 10px;
+  padding: 0.55rem 1rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cc-btn-danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cc-countdown {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
+}
+
+.cc-countdown-label {
+  font-weight: 600;
+  color: #075985;
+}
+
+.cc-countdown-value {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #0c4a6e;
+}
+
+.cc-countdown-urgent {
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+
+.cc-countdown-urgent .cc-countdown-value {
+  color: #9a3412;
+}
+
+.cc-countdown-ended {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.cc-countdown-ended .cc-countdown-value {
+  color: #475569;
+}
+
+.cc-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.cc-summary dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cc-summary dd {
+  margin: 0.1rem 0 0;
+  font-weight: 600;
+}
+
+.cc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.cc-table th,
+.cc-table td {
+  text-align: left;
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.cc-table thead th {
+  background: #f8fafc;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.cc-table tfoot th,
+.cc-table tfoot td {
+  border-bottom: none;
+}
+
+.cc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.cc-success-card {
+  border-color: #86efac;
+}
+
+.cc-badge-success {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.cc-booking-list,
+.cc-notification-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.cc-booking-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.cc-status {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.cc-status-confirmed {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.cc-status-completed {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.cc-status-cancelled_by_player,
+.cc-status-cancelled_by_owner {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.cc-cancel-box {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.cc-confirm-panel {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 32rem;
+}
+
+.cc-notification {
+  padding: 0.9rem 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.cc-notification-unread {
+  border-color: var(--primary);
+  background: #f8fdff;
+}
+
+.cc-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
 @media (max-width: 640px) {
+  .cc-booking-row {
+    grid-template-columns: 1fr auto;
+  }
+
   .cc-header {
     padding: 0.75rem 1rem;
   }
