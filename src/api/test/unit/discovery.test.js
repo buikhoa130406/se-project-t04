@@ -297,18 +297,43 @@ describe('PA5-04 Facility Discovery & Availability API (TC-040..TC-059)', () => 
     expect(updatedRes.body.items.map((item) => item.id)).toEqual(['2']);
   });
 
-  test('TC-047: rejects invalid pagination or non-numeric IDs with 400 VALIDATION_ERROR', async () => {
+  test('TC-047: rejects invalid pagination, non-numeric IDs, and out-of-range PostgreSQL bigint IDs with 400 VALIDATION_ERROR', async () => {
     for (const invalidQuery of [
       { sportId: 'abc' },
+      { sportId: '9223372036854775808' },
+      { sportId: '99999999999999999999' },
       { page: '0' },
+      { page: '9223372036854775808' },
       { limit: '0' },
       { limit: '-2' },
+      { limit: '9223372036854775808' },
+      { page: '10000000000', limit: '10000000000' },
       { amenityIds: '1,abc' },
+      { amenityIds: '1,9223372036854775808' },
     ]) {
       const res = await request(app).get('/api/v1/facilities').query(invalidQuery);
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_ERROR');
     }
+
+    for (const overflowId of ['9223372036854775808', '99999999999999999999']) {
+      const detailOverflow = await request(app).get(`/api/v1/facilities/${overflowId}`);
+      expect(detailOverflow.status).toBe(400);
+      expect(detailOverflow.body.error.code).toBe('VALIDATION_ERROR');
+
+      const scheduleOverflow = await request(app)
+        .get(`/api/v1/facilities/${overflowId}/schedule`)
+        .query({ date: '2026-12-20' });
+      expect(scheduleOverflow.status).toBe(400);
+      expect(scheduleOverflow.body.error.code).toBe('VALIDATION_ERROR');
+    }
+
+    // Exact PostgreSQL signed 64-bit max (2^63 - 1) is valid domain input -> 404 / empty 200, never 400 or 500
+    const maxBigInt = '9223372036854775807';
+    expect((await request(app).get(`/api/v1/facilities/${maxBigInt}`)).status).toBe(404);
+    expect(
+      (await request(app).get('/api/v1/facilities').query({ amenityIds: maxBigInt })).status,
+    ).toBe(200);
   });
 
   test('TC-048 & TC-049: handles unknown numeric amenityId cleanly and supports keyword search with limit=1', async () => {

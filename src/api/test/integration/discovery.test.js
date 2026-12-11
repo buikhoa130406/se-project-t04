@@ -186,6 +186,19 @@ describeDb('PA5-04 Facility Discovery API on PostgreSQL (TC-040..TC-059)', () =>
     expect(closedSunday.body.courts[0].slots).toEqual([]);
 
     expect((await request(app).get('/api/v1/facilities/99999')).status).toBe(404);
+    expect((await request(app).get('/api/v1/facilities/9223372036854775807')).status).toBe(404);
+    expect((await request(app).get('/api/v1/facilities/9223372036854775808')).status).toBe(400);
+    expect(
+      (
+        await request(app)
+          .get('/api/v1/facilities/9223372036854775808/schedule')
+          .query({ date: '2026-12-20' })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await request(app).get('/api/v1/facilities').query({ sportId: '9223372036854775808' }))
+        .status,
+    ).toBe(400);
     expect(
       (await request(app).get('/api/v1/facilities/1/schedule').query({ date: 'invalid' })).status,
     ).toBe(400);
