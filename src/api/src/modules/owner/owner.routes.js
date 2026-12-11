@@ -1,11 +1,15 @@
 import { Router } from 'express';
 import { ApiError } from '../../http/api-error.js';
 import { createFacilityManagement } from './facility-management.service.js';
+import { createScheduleChangeService } from './schedule-change.service.js';
+import { createDirectBookingService } from './direct-booking.service.js';
 import { id } from './owner-validation.js';
 
-export function createOwnerRouter({ database, authenticate }) {
+export function createOwnerRouter({ database, authenticate, booking, clock }) {
   const owner = Router();
   const facilities = createFacilityManagement(database);
+  const changes = createScheduleChangeService(database, clock);
+  const direct = createDirectBookingService(database, booking, clock);
 
   if (typeof authenticate !== 'function') throw new TypeError('Owner routes require authentication middleware.');
   owner.use('/owner', authenticate, (request, _response, next) => {
@@ -39,5 +43,29 @@ export function createOwnerRouter({ database, authenticate }) {
     response.json(await facilities.addPrice(request.user.id, facilityId, courtId, request.body));
   });
 
+  owner.post('/owner/facilities/:facilityId/schedule-changes/preview', async (request, response) => {
+    response.json(await changes.preview(request.user.id, request.params.facilityId, request.body));
+  });
+
+  owner.post('/owner/facilities/:facilityId/schedule-changes/apply', async (request, response) => {
+    const result = await changes.apply(request.user.id, request.params.facilityId, request.body, mutation(request));
+    response.status(result.status).json(result.body);
+  });
+
+  owner.post('/owner/facilities/:facilityId/direct-holds', async (request, response) => {
+    const result = await direct.create(request.user.id, request.params.facilityId, request.body, mutation(request));
+    response.status(result.status).json(result.body);
+  });
+
+  owner.post('/owner/facilities/:facilityId/direct-holds/:holdId/confirm', async (request, response) => {
+    const { facilityId, holdId } = request.params;
+    const result = await direct.confirm(request.user.id, facilityId, holdId, mutation(request));
+    response.status(result.status).json(result.body);
+  });
+
   return owner;
+}
+
+function mutation(request) {
+  return { path: request.originalUrl.split('?')[0], key: request.get('Idempotency-Key') };
 }
