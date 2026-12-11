@@ -24,6 +24,10 @@ export function text(value, field) {
 export function timestamp(value, field) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) ||
       !Number.isFinite(Date.parse(value))) throw invalid(field);
+  const calendarDate = value.slice(0, 10);
+  const midnightUtc = new Date(`${calendarDate}T00:00:00Z`);
+  if (midnightUtc.toISOString().slice(0, 10) !== calendarDate) throw invalid(field);
+
   return new Date(value).toISOString();
 }
 
