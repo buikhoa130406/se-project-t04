@@ -17,7 +17,7 @@ import {
   formatCountdown,
   HEARTBEAT_INTERVAL_MS,
   RELEASE_POLL_INTERVAL_MS,
-  useHoldCountdown,
+  useHoldTiming,
 } from './hold-timer.js';
 
 const PHASE_MESSAGES = {
@@ -25,7 +25,7 @@ const PHASE_MESSAGES = {
     'Thời gian giữ chỗ 5 phút đã hết. Nút xác nhận đã bị khóa và đơn chưa được tạo. Hệ thống đang giải phóng các khung giờ…',
   releasing: 'Đang giải phóng các khung giờ. Vui lòng chờ hoàn tất trước khi chọn lại.',
   releaseFailed:
-    'Giải phóng khung giờ chưa thành công. Hệ thống đang tự động thử lại; vui lòng ở lại màn hình này.',
+    'Giải phóng khung giờ chưa thành công hoặc đã quá hạn chờ 5 giây sau khi hết hạn. Hệ thống đang tự động thử lại; vui lòng ở lại màn hình này cho đến khi khung giờ được giải phóng.',
   released: 'Các khung giờ đã được giải phóng. Bạn có thể quay lại chọn khung giờ khác.',
   confirmed: 'Lượt giữ chỗ này đã được xác nhận thành đơn đặt sân.',
 };
@@ -44,8 +44,8 @@ export function HoldPage() {
   const [busy, setBusy] = useState('');
   const pollTimer = useRef(null);
 
-  const remaining = useHoldCountdown(hold?.expiresAt, offsetMs);
-  const phase = deriveHoldPhase(hold, remaining);
+  const { remaining, overdue } = useHoldTiming(hold?.expiresAt, offsetMs);
+  const phase = deriveHoldPhase(hold, remaining, overdue);
 
   const applyHoldResponse = useCallback((data, startedAt, receivedAt) => {
     if (!data) return;
