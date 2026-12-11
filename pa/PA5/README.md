@@ -53,11 +53,12 @@ Compare the integrated release with PA3 and record the decision, reason and affe
 | --- | --- | --- |
 | Foundation tests | 4/4 Jest checks passed; ESLint and web build passed | CI run for the final release |
 | Owner API on PostgreSQL 16.16 | 11/11 isolated HTTP/database checks passed across [#76](https://github.com/buikhoa130406/se-project-t04/pull/76) and [#77](https://github.com/buikhoa130406/se-project-t04/pull/77) | Repeat on integrated authentication, migrations and booking service |
-| Local demo smoke | Built web page and proxied PostgreSQL readiness returned 200 ([#78](https://github.com/buikhoa130406/se-project-t04/pull/78)) | Public HTTPS smoke with player and owner accounts |
+| Local foundation smoke | Built web page and proxied PostgreSQL readiness returned HTTP 200. [PR #78](https://github.com/buikhoa130406/se-project-t04/pull/78) | Repeat on the release candidate |
+| Azure foundation HTTPS | Build `8a60bbe` passed from Windows PowerShell on 10 December 2026 at 17:19 ICT. Web and API returned HTTP 200, PostgreSQL reported `ready`, and HTTP redirected with 308. [Candidate URL](https://courtconnect-t04.malaysiawest.cloudapp.azure.com/) · [Evidence in #73](https://github.com/buikhoa130406/se-project-t04/issues/73) | Repeat on the integrated build with player and owner accounts |
 
 ### Execution, defect and exit criteria
 
-Use the [PA4 Test Plan](../../docs/test/test-plan.md) and [traceability matrix](../../docs/test/traceability.md). Collect Planned, Executed, Passed, Failed and Blocked counts by Unit, Integration, System and Acceptance. Capture actual outcome by TC, defect severity and priority, the related PR fix and retest. Evaluate PA4 exit criteria using the exact release candidate. The local runs above are individual implementation checks.
+Use the [PA4 Test Plan](../../docs/test/test-plan.md) and [traceability matrix](../../docs/test/traceability.md). Collect Planned, Executed, Passed, Failed and Blocked counts by Unit, Integration, System and Acceptance. Capture actual outcome by TC, defect severity and priority, the related PR fix and retest. Evaluate PA4 exit criteria using the exact release candidate. The checks above cover implementation and foundation deployment. Test execution counts, coverage and the acceptance verdict are pending the integrated candidate and #72.
 
 ### Unit coverage, automated system tests and CI
 
@@ -68,7 +69,7 @@ Use the [PA4 Test Plan](../../docs/test/test-plan.md) and [traceability matrix](
 
 ## 4. Deployment and working software
 
-The [deployment PR](https://github.com/buikhoa130406/se-project-t04/pull/78) provides the container topology and runbook. Record the assigned HTTPS URL, exact release tag and notes, user guide, and access instructions for two synthetic accounts after successful smoke on the host.
+The [deployment PR](https://github.com/buikhoa130406/se-project-t04/pull/78) provides the container topology and runbook. The assigned [HTTPS URL](https://courtconnect-t04.malaysiawest.cloudapp.azure.com/) has passed foundation smoke. Record the accepted release commit/tag, role-based smoke results and access instructions for two synthetic accounts after #72.
 
 ### Working software video outline
 
