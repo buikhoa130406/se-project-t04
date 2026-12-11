@@ -1,7 +1,10 @@
 import { ApiError } from '../../http/api-error.js';
 import { createDiscoveryRepository } from './discovery.repository.js';
 
-const DECIMAL_ID_PATTERN = /^[1-9]\d*$/;
+const MAX_PG_BIGINT = 9223372036854775807n;
+const MAX_SAFE_INT_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+const DECIMAL_ID_PATTERN = /^[1-9]\d{0,18}$/;
+const POSITIVE_INT_PATTERN = /^[1-9]\d{0,15}$/;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const VN_OFFSET = '+07:00';
 const SLOT_MS = 30 * 60 * 1000;
@@ -9,10 +12,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function parseDecimalId(value, fieldName) {
   const raw = String(value ?? '').trim();
-  if (!DECIMAL_ID_PATTERN.test(raw)) {
-    throw new ApiError(400, 'VALIDATION_ERROR', `${fieldName} must be a positive integer string.`, {
-      field: fieldName,
-    });
+  if (!DECIMAL_ID_PATTERN.test(raw) || BigInt(raw) > MAX_PG_BIGINT) {
+    throw new ApiError(
+      400,
+      'VALIDATION_ERROR',
+      `${fieldName} must be a positive 64-bit integer string.`,
+      { field: fieldName },
+    );
   }
   return raw;
 }
@@ -20,7 +26,7 @@ export function parseDecimalId(value, fieldName) {
 export function parsePositiveInt(value, fieldName, defaultValue) {
   if (value === undefined || value === null || value === '') return defaultValue;
   const raw = String(value).trim();
-  if (!DECIMAL_ID_PATTERN.test(raw)) {
+  if (!POSITIVE_INT_PATTERN.test(raw) || BigInt(raw) > MAX_SAFE_INT_BIGINT) {
     throw new ApiError(400, 'VALIDATION_ERROR', `${fieldName} must be a positive integer.`, {
       field: fieldName,
     });
@@ -165,7 +171,13 @@ export function createDiscoveryService({ database, repository, now = () => new D
       const amenityIds = parseAmenityIds(query.amenityIds);
       const page = parsePositiveInt(query.page, 'page', 1);
       const limit = parsePositiveInt(query.limit, 'limit', 20);
-      const offset = (page - 1) * limit;
+      const offsetBigInt = (BigInt(page) - 1n) * BigInt(limit);
+      if (offsetBigInt > MAX_SAFE_INT_BIGINT) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'page offset exceeds the supported integer range.', {
+          field: 'page',
+        });
+      }
+      const offset = Number(offsetBigInt);
       const nowIso = now().toISOString();
 
       const { rows, total } = await repo.searchFacilities({
