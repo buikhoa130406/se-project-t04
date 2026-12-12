@@ -1,15 +1,19 @@
-'use strict';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+import { runMigrations, resolveDatabaseUrl } from './db-migrate.js';
+import { runSeed } from './db-seed.js';
 
-const { Client } = require('pg');
-const { runMigrations, resolveDatabaseUrl } = require('./db-migrate');
-const { runSeed } = require('./db-seed');
+const { Client } = pg;
+
+const __filename = fileURLToPath(import.meta.url);
 
 function parseSeedArg(argv) {
   const arg = argv.find((a) => a.startsWith('--seed='));
   return arg ? arg.split('=')[1] : 'test';
 }
 
-function assertSafeResetTarget(connectionString, force) {
+export function assertSafeResetTarget(connectionString, force) {
   if (force) return;
   let dbName = '';
   try {
@@ -25,7 +29,7 @@ function assertSafeResetTarget(connectionString, force) {
   }
 }
 
-async function resetDatabase({ useTest = true, seedName = 'test', force = false, logger = console } = {}) {
+export async function resetDatabase({ useTest = true, seedName = 'test', force = false, logger = console } = {}) {
   const connectionString = resolveDatabaseUrl(useTest);
   assertSafeResetTarget(connectionString, force);
 
@@ -45,8 +49,9 @@ async function resetDatabase({ useTest = true, seedName = 'test', force = false,
   return { migrationResult, seedResult };
 }
 
-if (require.main === module) {
-  const useTest = process.argv.includes('--test') || !process.argv.includes('--default');
+const isMain = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === __filename;
+if (isMain) {
+  const useTest = !process.argv.includes('--default');
   const force = process.argv.includes('--force');
   const seedName = parseSeedArg(process.argv);
 
@@ -57,5 +62,3 @@ if (require.main === module) {
       process.exit(1);
     });
 }
-
-module.exports = { resetDatabase };

@@ -1,18 +1,22 @@
-'use strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+import { resolveDatabaseUrl } from './db-migrate.js';
 
-const fs = require('fs');
-const path = require('path');
-const { Client } = require('pg');
-const { resolveDatabaseUrl } = require('./db-migrate');
+const { Client } = pg;
 
-const SEEDS_DIR = path.resolve(__dirname, '../db/seeds');
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+export const SEEDS_DIR = path.resolve(__dirname, '../db/seeds');
 
 function parseSeedArg(argv) {
   const arg = argv.find((a) => a.startsWith('--seed='));
   return arg ? arg.split('=')[1] : 'demo';
 }
 
-async function runSeed({ seedName = 'demo', useTest = false, logger = console } = {}) {
+export async function runSeed({ seedName = 'demo', useTest = false, logger = console } = {}) {
   const allowed = new Set(['demo', 'test']);
   if (!allowed.has(seedName)) {
     throw new Error(`Unsupported seed "${seedName}". Use --seed=demo or --seed=test.`);
@@ -49,7 +53,8 @@ async function runSeed({ seedName = 'demo', useTest = false, logger = console } 
   }
 }
 
-if (require.main === module) {
+const isMain = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === __filename;
+if (isMain) {
   const useTest = process.argv.includes('--test');
   const seedName = parseSeedArg(process.argv);
   runSeed({ seedName, useTest })
@@ -59,5 +64,3 @@ if (require.main === module) {
       process.exit(1);
     });
 }
-
-module.exports = { runSeed, SEEDS_DIR };

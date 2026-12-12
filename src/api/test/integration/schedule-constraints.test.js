@@ -1,27 +1,60 @@
-'use strict';
-
 /**
  * Integration Tests — PostgreSQL 16 Schedule Constraints & Atomicity (PA5-02)
+ * ESM-compatible with src/api/package.json ("type": "module").
+ *
  * Verifies:
+ *  - Dedicated TEST_DATABASE_URL enforcement (never falls back to DATABASE_URL)
  *  - btree_gist extension & GiST EXCLUDE constraint (23P01) preventing overlapping HOLD/BOOKING/BLOCK
  *  - Adjacent half-open ranges [18:00, 18:30) and [18:30, 19:00) are allowed
  *  - Full transaction rollback (All-or-Nothing) when one slot in a multi-court hold conflicts
  *  - 30-minute boundary & sub-second alignment (23514)
- *  - Cross-facility integrity (23503), 5-minute fixed hold expiry (23514), 1 ACTIVE hold/user (23505)
+ *  - Fixed 5-minute hold expiry (23514), 1 ACTIVE hold/user (23505)
  *  - BLOCK rows cannot be deactivated (23514)
  *  - api_request_result idempotency table & advisory lock helper
  */
 
-const { Pool } = require('pg');
-const { resetDatabase } = require('../../scripts/db-reset');
+import pg from 'pg';
+import { resolveDatabaseUrl } from '../../scripts/db-migrate.js';
+import { resetDatabase } from '../../scripts/db-reset.js';
 
-const TEST_DB_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
-const describeDb = TEST_DB_URL ? describe : describe.skip;
+const { Pool } = pg;
 
-describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (PA5-02)', () => {
+describe('Dedicated TEST_DATABASE_URL safety guard (PA5-02)', () => {
+  const origTestUrl = process.env.TEST_DATABASE_URL;
+  const origDbUrl = process.env.DATABASE_URL;
+
+  afterEach(() => {
+    if (origTestUrl === undefined) delete process.env.TEST_DATABASE_URL;
+    else process.env.TEST_DATABASE_URL = origTestUrl;
+    if (origDbUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = origDbUrl;
+  });
+
+  test('refuses to fall back to DATABASE_URL when TEST_DATABASE_URL is missing in test mode', () => {
+    delete process.env.TEST_DATABASE_URL;
+    process.env.DATABASE_URL = 'postgres://postgres:postgres@127.0.0.1:5432/courtconnect_dev';
+    expect(() => resolveDatabaseUrl(true)).toThrow(/Missing TEST_DATABASE_URL/i);
+  });
+
+  test('refuses when TEST_DATABASE_URL equals DATABASE_URL', () => {
+    const shared = 'postgres://postgres:postgres@127.0.0.1:5432/courtconnect_test';
+    process.env.TEST_DATABASE_URL = shared;
+    process.env.DATABASE_URL = shared;
+    expect(() => resolveDatabaseUrl(true)).toThrow(/must not equal DATABASE_URL/i);
+  });
+});
+
+const TEST_DB_URL = process.env.TEST_DATABASE_URL?.trim();
+
+describe('PostgreSQL schedule_entry GiST constraints & transaction atomicity (PA5-02)', () => {
   let pool;
 
   beforeAll(async () => {
+    if (!TEST_DB_URL) {
+      throw new Error(
+        'TEST_DATABASE_URL is required to run schedule-constraints.test.js. Refusing to run against DATABASE_URL.'
+      );
+    }
     await resetDatabase({ useTest: true, seedName: 'test', logger: { log: () => {} } });
     pool = new Pool({ connectionString: TEST_DB_URL });
   });
@@ -74,7 +107,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
   test('blocks overlapping HOLD on the same court with SQLSTATE 23P01 and allows adjacent slot', async () => {
     const client = await pool.connect();
     try {
-      // Player 1 holds C1 18:00-19:00+07
       await createHoldWithSlot(client, {
         userId: 3,
         facilityId: 1,
@@ -83,7 +115,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
         endTime: '2026-12-20 19:00:00+07',
       });
 
-      // Player 2 attempts overlapping C1 18:30-19:30+07 -> must fail with 23P01
       await expect(
         createHoldWithSlot(client, {
           userId: 4,
@@ -94,7 +125,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
         })
       ).rejects.toMatchObject({ code: '23P01' });
 
-      // Player 2 attempts adjacent C1 19:00-20:00+07 -> must succeed
       const adjacent = await createHoldWithSlot(client, {
         userId: 4,
         facilityId: 1,
@@ -111,7 +141,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
   test('rolls back entire multi-court hold transaction when one slot conflicts (All-or-Nothing / TC-116)', async () => {
     const client = await pool.connect();
     try {
-      // Seed competing hold by Player 2 on C1 18:30-19:00+07
       await createHoldWithSlot(client, {
         userId: 4,
         facilityId: 1,
@@ -125,7 +154,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
         (await client.query('SELECT count(*) FROM schedule_entry WHERE is_active = true')).rows[0].count
       );
 
-      // Player 1 tries to hold C2 18:00-19:00 (free) AND C1 18:00-19:00 (conflicts with 18:30-19:00)
       await client.query('BEGIN');
       let caughtError = null;
       try {
@@ -134,14 +162,12 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
         );
         const holdId = holdRes.rows[0].id;
 
-        // First insert succeeds inside tx
         await client.query(
           `INSERT INTO schedule_entry (court_id, facility_id, start_time, end_time, entry_type, hold_id, unit_price)
            VALUES (2, 1, '2026-12-20 18:00:00+07', '2026-12-20 19:00:00+07', 'HOLD', $1, 100000)`,
           [holdId]
         );
 
-        // Second insert hits GiST exclusion constraint
         await client.query(
           `INSERT INTO schedule_entry (court_id, facility_id, start_time, end_time, entry_type, hold_id, unit_price)
            VALUES (1, 1, '2026-12-20 18:00:00+07', '2026-12-20 19:00:00+07', 'HOLD', $1, 100000)`,
@@ -157,7 +183,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
       expect(caughtError).not.toBeNull();
       expect(caughtError.code).toBe('23P01');
 
-      // Verify zero residual rows from Player 1's rolled-back transaction
       const afterHoldCount = Number((await client.query('SELECT count(*) FROM hold')).rows[0].count);
       const afterEntryCount = Number(
         (await client.query('SELECT count(*) FROM schedule_entry WHERE is_active = true')).rows[0].count
@@ -178,7 +203,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
   test('enforces 30-minute alignment, sub-second rejection, fixed 5-minute TTL, and 1 ACTIVE hold per user', async () => {
     const client = await pool.connect();
     try {
-      // Non-30-min slot (18:15) -> 23514
       await expect(
         createHoldWithSlot(client, {
           userId: 3,
@@ -189,7 +213,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
         })
       ).rejects.toMatchObject({ code: '23514' });
 
-      // Sub-second offset (18:00:00.250) -> 23514
       await expect(
         createHoldWithSlot(client, {
           userId: 3,
@@ -200,7 +223,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
         })
       ).rejects.toMatchObject({ code: '23514' });
 
-      // Hold expires_at != created_at + 5 min -> 23514
       await expect(
         client.query(
           `INSERT INTO hold (user_id, facility_id, source, expires_at)
@@ -208,7 +230,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
         )
       ).rejects.toMatchObject({ code: '23514' });
 
-      // Second ACTIVE hold for same user -> 23505 (hold_user_active_idx)
       await createHoldWithSlot(client, {
         userId: 3,
         facilityId: 1,
@@ -231,7 +252,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
         client.query("UPDATE schedule_entry SET is_active = false WHERE entry_type = 'BLOCK'")
       ).rejects.toMatchObject({ code: '23514' });
 
-      // Verify api_request_result + idempotency_lock_key
       const lockKeyRes = await client.query(
         "SELECT idempotency_lock_key(3, 'POST', '/api/v1/holds', '00000000-0000-4000-8000-000000000001') AS k"
       );
@@ -243,7 +263,6 @@ describeDb('PostgreSQL schedule_entry GiST constraints & transaction atomicity (
          VALUES (3, 'POST', '/api/v1/holds', '00000000-0000-4000-8000-000000000001', 'abc123', 'COMPLETED', 201, '{"holdId":"10"}'::jsonb)`
       );
 
-      // Duplicate key for same scope -> 23505
       await expect(
         client.query(
           `INSERT INTO api_request_result

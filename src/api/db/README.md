@@ -5,22 +5,23 @@ Thư mục này chứa migration DDL, dữ liệu mẫu (`demo` / `test`) và qu
 ## 1. Yêu cầu môi trường
 
 - **PostgreSQL 16** có sẵn extension `btree_gist` (mặc định đi kèm `postgresql-contrib` / image chính thức `postgres:16`).
-- **Node.js** >= 20 LTS và gói `pg` trong `src/api/package.json`.
+- **Node.js** >= 20 LTS (`"type": "module"` trong `src/api/package.json`, đồng nhất với `#75`) và gói `pg` trong `src/api/package.json`.
 - Biến môi trường (trong `.env` hoặc shell, không commit `.env`):
   - `DATABASE_URL`: kết nối DB phát triển / demo (ví dụ `postgres://postgres:postgres@localhost:5432/courtconnect_dev`).
-  - `TEST_DATABASE_URL`: kết nối DB kiểm thử riêng (ví dụ `postgres://postgres:postgres@localhost:5432/courtconnect_test`). **Bắt buộc tách riêng khỏi DB dev/demo**; tên DB test nên chứa `test`.
+  - `TEST_DATABASE_URL`: kết nối DB kiểm thử riêng (ví dụ `postgres://postgres:postgres@localhost:5432/courtconnect_test`). **Bắt buộc cấu hình riêng cho chế độ `--test` và test suite** — script sẽ báo lỗi ngay nếu thiếu `TEST_DATABASE_URL` hoặc nếu `TEST_DATABASE_URL === DATABASE_URL` (không bao giờ fallback sang `DATABASE_URL`). Tên DB test phải chứa `test`.
 
-## 2. Lệnh NPM (đăng ký trong `src/api/package.json`)
+## 2. Lệnh NPM (đã khai báo trong `src/api/package.json`)
 
 ```json
 {
+  "type": "module",
   "scripts": {
     "db:migrate": "node scripts/db-migrate.js",
     "db:migrate:test": "node scripts/db-migrate.js --test",
     "db:seed": "node scripts/db-seed.js --seed=demo",
     "db:seed:test": "node scripts/db-seed.js --seed=test --test",
     "db:reset:test": "node scripts/db-reset.js --test --seed=test",
-    "test:db": "jest test/integration/schedule-constraints.test.js --runInBand"
+    "test:db": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js test/integration/schedule-constraints.test.js --runInBand"
   }
 }
 ```

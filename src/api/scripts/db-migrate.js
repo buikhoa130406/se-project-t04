@@ -1,26 +1,45 @@
-'use strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
 
-const fs = require('fs');
-const path = require('path');
-const { Client } = require('pg');
+const { Client } = pg;
 
-const MIGRATIONS_DIR = path.resolve(__dirname, '../db/migrations');
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-function resolveDatabaseUrl(useTest) {
-  const url = useTest
-    ? (process.env.TEST_DATABASE_URL || process.env.DATABASE_URL)
-    : process.env.DATABASE_URL;
+export const MIGRATIONS_DIR = path.resolve(__dirname, '../db/migrations');
+
+/**
+ * Resolves the PostgreSQL connection string.
+ * In test mode (useTest = true), TEST_DATABASE_URL is strictly required and NEVER
+ * falls back to DATABASE_URL to prevent accidental writes or resets on dev/demo DBs.
+ */
+export function resolveDatabaseUrl(useTest) {
+  if (useTest) {
+    const testUrl = process.env.TEST_DATABASE_URL?.trim();
+    if (!testUrl) {
+      throw new Error(
+        'Missing TEST_DATABASE_URL environment variable. Refusing to fall back to DATABASE_URL in test mode.'
+      );
+    }
+    const defaultUrl = process.env.DATABASE_URL?.trim();
+    if (defaultUrl && testUrl === defaultUrl) {
+      throw new Error(
+        'TEST_DATABASE_URL must point to a dedicated test database and must not equal DATABASE_URL.'
+      );
+    }
+    return testUrl;
+  }
+
+  const url = process.env.DATABASE_URL?.trim();
   if (!url) {
-    throw new Error(
-      useTest
-        ? 'Missing TEST_DATABASE_URL (or DATABASE_URL) environment variable.'
-        : 'Missing DATABASE_URL environment variable.'
-    );
+    throw new Error('Missing DATABASE_URL environment variable.');
   }
   return url;
 }
 
-async function runMigrations({ useTest = false, logger = console } = {}) {
+export async function runMigrations({ useTest = false, logger = console } = {}) {
   const connectionString = resolveDatabaseUrl(useTest);
   const client = new Client({ connectionString });
   await client.connect();
@@ -82,7 +101,8 @@ async function runMigrations({ useTest = false, logger = console } = {}) {
   }
 }
 
-if (require.main === module) {
+const isMain = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === __filename;
+if (isMain) {
   const useTest = process.argv.includes('--test');
   runMigrations({ useTest })
     .then(() => process.exit(0))
@@ -91,5 +111,3 @@ if (require.main === module) {
       process.exit(1);
     });
 }
-
-module.exports = { runMigrations, resolveDatabaseUrl, MIGRATIONS_DIR };
