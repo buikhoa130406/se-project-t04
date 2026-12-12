@@ -8,7 +8,7 @@
     "dev": "concurrently --kill-others-on-fail --names api,web \"npm run dev -w @courtconnect/api\" \"npm run dev -w @courtconnect/web\"",
     "lint": "eslint .",
     "build": "npm run build -w @courtconnect/web",
-    "test:unit": "npm run test:unit -w @courtconnect/api",
+    "test:unit": "npm run test:unit --workspaces --if-present",
     "start:api": "npm run start -w @courtconnect/api"
   },
   "devDependencies": {

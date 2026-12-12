@@ -2,7 +2,11 @@
   "name": "@courtconnect/web",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build" },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test:unit": "node --test test/unit/owner.test.js"
+  },
   "dependencies": {
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
