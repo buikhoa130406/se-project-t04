@@ -6,6 +6,8 @@
 
 import {
   BookingService,
+  parsePositiveBigIntId,
+  validateIdempotencyKey,
   validateSelectionInput,
   mergePricedSlotsToRanges,
   computeReleaseState,
@@ -449,8 +451,13 @@ describe('BookingService — Hold Recovery, Heartbeat, Release, Confirm & Cancel
   });
 
   test('TC-126/127/128/129/130: confirmBooking enforces 4:59.999 vs 5:00.000, ownership, direct flag & state', async () => {
+    const validKey = '11111111-1111-4111-8111-111111111111';
     const makeRepo = (holdRow = baseHold, entries = baseEntries) => ({
       withTransaction: async (fn) => fn({}),
+      tryAcquireIdempotencyLock: async () => true,
+      findIdempotencyRecord: async () => null,
+      upsertIdempotencyInProgress: async () => {},
+      completeIdempotencyRecord: async () => {},
       getHoldById: async () => holdRow,
       getHoldEntries: async () => entries,
       confirmHoldToBooking: async (_, args) => ({
@@ -468,42 +475,89 @@ describe('BookingService — Hold Recovery, Heartbeat, Release, Confirm & Cancel
       repository: makeRepo(),
       clock: () => new Date('2026-12-20T08:04:59.999Z'),
     });
-    const res = await svcOk.confirmBooking('3', '10');
+    const res = await svcOk.confirmBooking('3', '10', false, { idempotencyKey: validKey });
     expect(res.httpStatus).toBe(201);
     expect(res.body.bookingId).toBe('201');
     expect(res.body.totalPrice).toBe(100000);
 
+    // Missing or malformed Idempotency-Key -> 400 VALIDATION_ERROR
+    await expect(svcOk.confirmBooking('3', '10')).rejects.toMatchObject({ httpStatus: 400, code: 'VALIDATION_ERROR' });
+    await expect(svcOk.confirmBooking('3', '10', false, { idempotencyKey: 'not-a-uuid' })).rejects.toMatchObject({
+      httpStatus: 400,
+      code: 'VALIDATION_ERROR',
+    });
+
     // Direct confirm on APP hold -> 403
-    await expect(svcOk.confirmBooking('3', '10', true)).rejects.toMatchObject({ httpStatus: 403, code: 'NOT_OWNER' });
+    await expect(svcOk.confirmBooking('3', '10', true, { idempotencyKey: validKey })).rejects.toMatchObject({
+      httpStatus: 403,
+      code: 'NOT_OWNER',
+    });
 
     // Released hold -> 409 HOLD_INVALID_STATE (TC-130)
     const svcRel = new BookingService({
       repository: makeRepo({ ...baseHold, status: 'RELEASED' }),
       clock: () => new Date('2026-12-20T08:02:00.000Z'),
     });
-    await expect(svcRel.confirmBooking('3', '10')).rejects.toMatchObject({ httpStatus: 409, code: 'HOLD_INVALID_STATE' });
+    await expect(svcRel.confirmBooking('3', '10', false, { idempotencyKey: validKey })).rejects.toMatchObject({
+      httpStatus: 409,
+      code: 'HOLD_INVALID_STATE',
+    });
 
     // Empty active entries -> 409 SLOT_CONFLICT (TC-134)
     const svcNoSlots = new BookingService({
       repository: makeRepo(baseHold, []),
       clock: () => new Date('2026-12-20T08:02:00.000Z'),
     });
-    await expect(svcNoSlots.confirmBooking('3', '10')).rejects.toMatchObject({ httpStatus: 409, code: 'SLOT_CONFLICT' });
+    await expect(svcNoSlots.confirmBooking('3', '10', false, { idempotencyKey: validKey })).rejects.toMatchObject({
+      httpStatus: 409,
+      code: 'SLOT_CONFLICT',
+    });
 
     // At 5:00.000 -> 409 HOLD_EXPIRED
     const svcExp = new BookingService({
       repository: makeRepo(),
       clock: () => new Date('2026-12-20T08:05:00.000Z'),
     });
-    await expect(svcExp.confirmBooking('3', '10')).rejects.toMatchObject({ httpStatus: 409, code: 'HOLD_EXPIRED' });
+    await expect(svcExp.confirmBooking('3', '10', false, { idempotencyKey: validKey })).rejects.toMatchObject({
+      httpStatus: 409,
+      code: 'HOLD_EXPIRED',
+    });
 
-    await expect(svcOk.confirmBooking('4', '10')).rejects.toMatchObject({ httpStatus: 403, code: 'NOT_OWNER' });
+    await expect(svcOk.confirmBooking('4', '10', false, { idempotencyKey: validKey })).rejects.toMatchObject({
+      httpStatus: 403,
+      code: 'NOT_OWNER',
+    });
 
     const svcMissing = new BookingService({
       repository: makeRepo(null),
       clock: () => new Date('2026-12-20T08:02:00.000Z'),
     });
-    await expect(svcMissing.confirmBooking('3', '999')).rejects.toMatchObject({ httpStatus: 404, code: 'HOLD_NOT_FOUND' });
+    await expect(svcMissing.confirmBooking('3', '999', false, { idempotencyKey: validKey })).rejects.toMatchObject({
+      httpStatus: 404,
+      code: 'HOLD_NOT_FOUND',
+    });
+  });
+
+  test('Input validation guards: rejects out-of-range bigint IDs and invalid UUID v4 Idempotency-Key with 400 VALIDATION_ERROR', async () => {
+    expect(parsePositiveBigIntId('9223372036854775807', 'holdId')).toBe('9223372036854775807');
+    expect(() => parsePositiveBigIntId('9223372036854775808', 'holdId')).toThrow(
+      expect.objectContaining({ httpStatus: 400, code: 'VALIDATION_ERROR' })
+    );
+    expect(() => parsePositiveBigIntId('0', 'facilityId')).toThrow(
+      expect.objectContaining({ httpStatus: 400, code: 'VALIDATION_ERROR' })
+    );
+    expect(() => parsePositiveBigIntId('abc', 'bookingId')).toThrow(
+      expect.objectContaining({ httpStatus: 400, code: 'VALIDATION_ERROR' })
+    );
+    expect(validateIdempotencyKey('11111111-1111-4111-8111-111111111111')).toBe(
+      '11111111-1111-4111-8111-111111111111'
+    );
+    expect(() => validateIdempotencyKey('')).toThrow(
+      expect.objectContaining({ httpStatus: 400, code: 'VALIDATION_ERROR' })
+    );
+    expect(() => validateIdempotencyKey('11111111-1111-1111-8111-111111111111')).toThrow(
+      expect.objectContaining({ httpStatus: 400, code: 'VALIDATION_ERROR' })
+    );
   });
 
   test('TC-149/153: listMyBookings and getBookingDetail return derived status and enforce ownership', async () => {
