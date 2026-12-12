@@ -227,4 +227,26 @@ describe('Booking & Notifications API Integration (PostgreSQL 16 — PA5-05)', (
     const list2 = await notificationsService.listNotifications('3', { unreadOnly: true });
     expect(list2.unreadCount).toBe(0);
   });
+
+  test('TC-139 / TC-314: releaseHold commits EXPIRED/ReleaseFailed to PostgreSQL before returning 503 RELEASE_FAILED', async () => {
+    const holdRes = await bookingService.createHold(
+      '3',
+      'PLAYER',
+      '1',
+      [{ courtId: '1', slotStartTimes: ['2026-12-20T11:00:00.000Z'] }],
+      false,
+      { idempotencyKey: crypto.randomUUID(), path: '/api/v1/holds' }
+    );
+
+    bookingService.testHooks.shouldFailRelease = () => true;
+    await expect(bookingService.releaseHold('3', holdRes.body.holdId)).rejects.toMatchObject({
+      httpStatus: 503,
+      code: 'RELEASE_FAILED',
+    });
+
+    // Subsequent poll via GET /holds/:holdId MUST observe committed EXPIRED / ReleaseFailed
+    const polled = await bookingService.getHoldById('3', holdRes.body.holdId);
+    expect(polled.status).toBe('EXPIRED');
+    expect(polled.releaseState).toBe('ReleaseFailed');
+  });
 });
