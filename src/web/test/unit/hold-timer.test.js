@@ -5,6 +5,7 @@ import {
   canPlayerCancel,
   createHold,
   deriveBookingStatus,
+  describeApiError,
 } from '../../src/features/booking/booking-api.js';
 import {
   computeClockOffset,
@@ -118,13 +119,17 @@ describe('PA5-06 hold-timer regression suite (API-HOLD, TC-124, TC-138, TC-139, 
     assert.deepEqual(payload, {
       facilityId: '1',
       selections: [
-        { courtId: '2', slotStartTimes: ['2026-12-20T11:00:00.000Z'] },
         {
           courtId: '1',
           slotStartTimes: ['2026-12-20T11:00:00.000Z', '2026-12-20T11:30:00.000Z'],
         },
+        { courtId: '2', slotStartTimes: ['2026-12-20T11:00:00.000Z'] },
       ],
     });
+
+    assert.match(describeApiError({ code: 'ACTIVE_HOLD_EXISTS' }), /lượt giữ chỗ khác/);
+    assert.match(describeApiError({ code: 'HOLD_INVALID_STATE' }), /không còn ở trạng thái hoạt động/);
+    assert.match(describeApiError({ code: 'HOLD_ALREADY_CONFIRMED' }), /đã được xác nhận/);
 
     const booking = {
       status: 'CONFIRMED',

@@ -66,10 +66,12 @@ export function buildHoldPayload(facilityId, selectedSlots) {
   }
   return {
     facilityId: String(facilityId),
-    selections: [...byCourt.entries()].map(([courtId, starts]) => ({
-      courtId,
-      slotStartTimes: [...starts].sort(),
-    })),
+    selections: [...byCourt.entries()]
+      .sort(([courtA], [courtB]) => courtA.localeCompare(courtB, undefined, { numeric: true }))
+      .map(([courtId, starts]) => ({
+        courtId,
+        slotStartTimes: [...starts].sort(),
+      })),
   };
 }
 
@@ -236,6 +238,12 @@ export function describeApiError(error, fallback = 'Không thể xử lý yêu c
       return `Lựa chọn không hợp lệ${error.details?.reason ? ` (${error.details.reason})` : ''}. Không có khung giờ nào được giữ; vui lòng chọn lại.`;
     case 'HOLD_EXPIRED':
       return 'Thời gian giữ chỗ 5 phút đã hết. Đơn đặt sân chưa được tạo.';
+    case 'ACTIVE_HOLD_EXISTS':
+      return 'Bạn đang có một lượt giữ chỗ khác còn hiệu lực. Vui lòng hoàn tất hoặc hủy lượt giữ chỗ đó trước.';
+    case 'HOLD_INVALID_STATE':
+      return 'Lượt giữ chỗ không còn ở trạng thái hoạt động (đã được xác nhận hoặc giải phóng).';
+    case 'HOLD_ALREADY_CONFIRMED':
+      return 'Lượt giữ chỗ này đã được xác nhận thành đơn đặt sân nên không thể giải phóng.';
     case 'HOLD_NOT_FOUND':
       return 'Không tìm thấy lượt giữ chỗ này.';
     case 'NOT_OWNER':

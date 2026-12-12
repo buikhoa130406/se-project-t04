@@ -231,6 +231,10 @@ export function CourtSelectionPage() {
         setConflicts(err.details?.conflictedSlots ?? []);
         setSelected([]);
         reloadSchedule();
+      } else if (err.code === 'ACTIVE_HOLD_EXISTS') {
+        fetchActiveHold()
+          .then((data) => setActiveHold(data?.activeHold ?? null))
+          .catch(() => {});
       }
       setNotice(describeApiError(err));
     } finally {
