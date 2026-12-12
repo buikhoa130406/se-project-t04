@@ -1,4 +1,4 @@
-import { AppError } from '../booking/booking.service.js';
+import { AppError, parsePositiveBigIntId } from '../booking/booking.service.js';
 
 const VALID_REASONS = new Set(['BLOCKED_PERIOD', 'HOURS_CHANGED', 'COURT_DELETED']);
 
@@ -23,11 +23,12 @@ export class NotificationsService {
   }
 
   async listNotifications(userId, { unreadOnly = false, page = 1, limit = 20 } = {}) {
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
     const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
     const safeLimit = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 20));
     const offset = (safePage - 1) * safeLimit;
 
-    const { rows, unreadCount } = await this.repo.listByUser(userId, {
+    const { rows, unreadCount } = await this.repo.listByUser(validUserId, {
       unreadOnly: unreadOnly === true || unreadOnly === 'true',
       limit: safeLimit,
       offset,
@@ -50,14 +51,16 @@ export class NotificationsService {
   }
 
   async markRead(userId, notificationId) {
-    const existing = await this.repo.findById(notificationId);
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
+    const validNotificationId = parsePositiveBigIntId(notificationId, 'notificationId');
+    const existing = await this.repo.findById(validNotificationId);
     if (!existing) {
       throw new AppError(404, 'NOTIFICATION_NOT_FOUND', 'Không tìm thấy thông báo.');
     }
-    if (String(existing.user_id) !== String(userId)) {
+    if (String(existing.user_id) !== validUserId) {
       throw new AppError(403, 'NOT_OWNER', 'Bạn không có quyền cập nhật thông báo này.');
     }
-    const updated = await this.repo.markAsRead(notificationId);
+    const updated = await this.repo.markAsRead(validNotificationId);
     return {
       id: String(updated.id),
       isRead: Boolean(updated.is_read),
