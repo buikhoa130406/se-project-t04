@@ -10,21 +10,23 @@ Thư mục này chứa migration DDL, dữ liệu mẫu (`demo` / `test`) và qu
   - `DATABASE_URL`: kết nối DB phát triển / demo (ví dụ `postgres://postgres:postgres@localhost:5432/courtconnect_dev`).
   - `TEST_DATABASE_URL`: kết nối DB kiểm thử riêng (ví dụ `postgres://postgres:postgres@localhost:5432/courtconnect_test`). **Bắt buộc cấu hình riêng cho chế độ `--test` và test suite** — script sẽ báo lỗi ngay nếu thiếu `TEST_DATABASE_URL` hoặc nếu `TEST_DATABASE_URL === DATABASE_URL` (không bao giờ fallback sang `DATABASE_URL`). Tên DB test phải chứa `test`.
 
-## 2. Lệnh NPM (đã khai báo trong `src/api/package.json`)
+## 2. Lệnh NPM (đã khai báo trong `src/api/package.json`, đồng bộ với `#75`)
 
 ```json
 {
   "type": "module",
   "scripts": {
-    "db:migrate": "node scripts/db-migrate.js",
-    "db:migrate:test": "node scripts/db-migrate.js --test",
-    "db:seed": "node scripts/db-seed.js --seed=demo",
-    "db:seed:test": "node scripts/db-seed.js --seed=test --test",
-    "db:reset:test": "node scripts/db-reset.js --test --seed=test",
-    "test:db": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js test/integration/schedule-constraints.test.js --runInBand"
+    "db:migrate": "node --env-file-if-exists=../../.env scripts/db-migrate.js",
+    "db:migrate:test": "node --env-file-if-exists=../../.env scripts/db-migrate.js --test",
+    "db:seed": "node --env-file-if-exists=../../.env scripts/db-seed.js --seed=demo",
+    "db:seed:test": "node --env-file-if-exists=../../.env scripts/db-seed.js --seed=test --test",
+    "db:reset:test": "node --env-file-if-exists=../../.env scripts/db-reset.js --test --seed=test",
+    "test:db": "node --env-file-if-exists=../../.env --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --testPathPatterns=test/integration/schedule-constraints.test.js"
   }
 }
 ```
+
+> Lưu ý: Chạy `npm ci` (hoặc `npm install`) từ thư mục gốc repo (npm workspaces), sau đó chạy các lệnh bên dưới trong `src/api` (hoặc dùng `npm --workspace @courtconnect/api run ...`).
 
 ### Quy trình chạy từ DB trống
 
