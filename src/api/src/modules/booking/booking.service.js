@@ -7,6 +7,8 @@ export const PLAYER_CANCEL_LIMIT_MS = 3 * 60 * 60 * 1000;
 export const RELEASE_SLA_MS = 5 * 1000;
 export const HEARTBEAT_STALE_MS = 30 * 1000;
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+const MAX_PG_BIGINT = 9223372036854775807n;
+const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export class AppError extends Error {
   constructor(httpStatus, code, message, details = undefined) {
@@ -16,6 +18,42 @@ export class AppError extends Error {
     this.code = code;
     this.details = details;
   }
+}
+
+/**
+ * Validates that an identifier is a positive PostgreSQL bigint (1 .. 9223372036854775807)
+ * before hitting the database so out-of-range or malformed IDs return 400 VALIDATION_ERROR.
+ */
+export function parsePositiveBigIntId(raw, fieldName = 'id') {
+  if (raw === null || raw === undefined || typeof raw === 'boolean') {
+    throw new AppError(400, 'VALIDATION_ERROR', `${fieldName} không hợp lệ.`, { field: fieldName });
+  }
+  const str = String(raw).trim();
+  if (!/^[1-9]\d*$/.test(str)) {
+    throw new AppError(400, 'VALIDATION_ERROR', `${fieldName} phải là số nguyên dương.`, { field: fieldName });
+  }
+  if (BigInt(str) > MAX_PG_BIGINT) {
+    throw new AppError(400, 'VALIDATION_ERROR', `${fieldName} vượt quá giới hạn kiểu bigint PostgreSQL.`, {
+      field: fieldName,
+    });
+  }
+  return str;
+}
+
+/**
+ * Validates a required UUID v4 Idempotency-Key header (API-01).
+ */
+export function validateIdempotencyKey(rawKey) {
+  const key = typeof rawKey === 'string' ? rawKey.trim() : '';
+  if (!key || !UUID_V4_RE.test(key)) {
+    throw new AppError(
+      400,
+      'VALIDATION_ERROR',
+      'Header Idempotency-Key là bắt buộc và phải đúng định dạng UUID v4.',
+      { field: 'Idempotency-Key' }
+    );
+  }
+  return key;
 }
 
 export function stableHash(payload) {
@@ -349,16 +387,13 @@ export class BookingService {
   }
 
   async _executeWithIdempotency(client, { userId, method, path, idempotencyKey, payload }, actionFn) {
-    if (!idempotencyKey) {
-      const { httpStatus, body } = await actionFn();
-      return { httpStatus, body, replayed: false };
-    }
+    const validatedKey = validateIdempotencyKey(idempotencyKey);
 
     const acquired = await this.repo.tryAcquireIdempotencyLock(client, {
       userId,
       method,
       path,
-      key: idempotencyKey,
+      key: validatedKey,
     });
     if (!acquired) {
       throw new AppError(
@@ -369,7 +404,7 @@ export class BookingService {
     }
 
     if (typeof this.testHooks.afterIdempotencyLock === 'function') {
-      await this.testHooks.afterIdempotencyLock({ userId, method, path, idempotencyKey, client });
+      await this.testHooks.afterIdempotencyLock({ userId, method, path, idempotencyKey: validatedKey, client });
     }
 
     const requestHash = stableHash(payload);
@@ -377,7 +412,7 @@ export class BookingService {
       userId,
       method,
       path,
-      key: idempotencyKey,
+      key: validatedKey,
     });
 
     if (existing) {
@@ -401,7 +436,7 @@ export class BookingService {
       userId,
       method,
       path,
-      key: idempotencyKey,
+      key: validatedKey,
       requestHash,
     });
 
@@ -411,7 +446,7 @@ export class BookingService {
       userId,
       method,
       path,
-      key: idempotencyKey,
+      key: validatedKey,
       httpStatus,
       responseBody: body,
     });
@@ -420,19 +455,27 @@ export class BookingService {
   }
 
   async createHold(userId, actorRole, facilityId, selections, isDirect = false, opts = {}) {
-    const path = opts.path || (isDirect ? `/owner/facilities/${facilityId}/direct-holds` : '/holds');
-    const idempotencyKey = opts.idempotencyKey || null;
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
+    const validFacilityId = parsePositiveBigIntId(facilityId, 'facilityId');
+    const validatedKey = validateIdempotencyKey(opts.idempotencyKey);
+    if (Array.isArray(selections)) {
+      for (const sel of selections) {
+        parsePositiveBigIntId(sel?.courtId, 'courtId');
+      }
+    }
+
+    const path = opts.path || (isDirect ? `/owner/facilities/${validFacilityId}/direct-holds` : '/holds');
 
     return this.repo.withTransaction(async (client) => {
       const now = this.getNow();
       return this._executeWithIdempotency(
         client,
         {
-          userId,
+          userId: validUserId,
           method: 'POST',
           path,
-          idempotencyKey,
-          payload: { facilityId: String(facilityId), selections, isDirect },
+          idempotencyKey: validatedKey,
+          payload: { facilityId: validFacilityId, selections, isDirect },
         },
         async () => {
           const courtIds = Array.isArray(selections)
@@ -441,11 +484,11 @@ export class BookingService {
           const courts = courtIds.length ? await this.repo.getCourtsByIds(client, courtIds) : [];
           const courtsById = new Map(courts.map((c) => [String(c.id), c]));
 
-          const hoursRows = facilityId ? await this.repo.getOperatingHours(client, facilityId) : [];
+          const hoursRows = await this.repo.getOperatingHours(client, validFacilityId);
           const operatingHoursByDow = new Map(hoursRows.map((h) => [Number(h.day_of_week), h]));
 
           const normalizedSlots = validateSelectionInput({
-            facilityId,
+            facilityId: validFacilityId,
             selections,
             courtsById,
             operatingHoursByDow,
@@ -472,8 +515,8 @@ export class BookingService {
           let hold;
           try {
             hold = await this.repo.createHoldWithEntries(client, {
-              userId,
-              facilityId,
+              userId: validUserId,
+              facilityId: validFacilityId,
               source,
               createdAt,
               expiresAt,
@@ -518,14 +561,19 @@ export class BookingService {
   }
 
   async getActiveHold(userId, { holdId } = {}) {
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
+    const validHoldId = holdId !== undefined && holdId !== null && holdId !== ''
+      ? parsePositiveBigIntId(holdId, 'holdId')
+      : undefined;
+
     return this.repo.withTransaction(async (client) => {
       const now = this.getNow();
-      if (holdId) {
-        const hold = await this.repo.getHoldById(client, holdId);
+      if (validHoldId) {
+        const hold = await this.repo.getHoldById(client, validHoldId);
         if (!hold) {
           throw new AppError(404, 'HOLD_NOT_FOUND', 'Không tìm thấy lượt giữ chỗ.');
         }
-        if (String(hold.user_id) !== String(userId)) {
+        if (String(hold.user_id) !== validUserId) {
           throw new AppError(403, 'NOT_OWNER', 'Bạn không có quyền truy cập lượt giữ chỗ này.');
         }
         const entries = await this.repo.getHoldEntries(client, hold.id);
@@ -535,7 +583,7 @@ export class BookingService {
         };
       }
 
-      const hold = await this.repo.getActiveHoldByUser(client, userId);
+      const hold = await this.repo.getActiveHoldByUser(client, validUserId);
       if (!hold) {
         return { activeHold: null, serverNow: now.toISOString() };
       }
@@ -549,13 +597,16 @@ export class BookingService {
   }
 
   async getHoldById(userId, holdId) {
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
+    const validHoldId = parsePositiveBigIntId(holdId, 'holdId');
+
     return this.repo.withTransaction(async (client) => {
       const now = this.getNow();
-      const hold = await this.repo.getHoldById(client, holdId);
+      const hold = await this.repo.getHoldById(client, validHoldId);
       if (!hold) {
         throw new AppError(404, 'HOLD_NOT_FOUND', 'Không tìm thấy lượt giữ chỗ.');
       }
-      if (String(hold.user_id) !== String(userId)) {
+      if (String(hold.user_id) !== validUserId) {
         throw new AppError(403, 'NOT_OWNER', 'Bạn không có quyền truy cập lượt giữ chỗ này.');
       }
       const entries = await this.repo.getHoldEntries(client, hold.id);
@@ -564,13 +615,16 @@ export class BookingService {
   }
 
   async recordHeartbeat(userId, holdId) {
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
+    const validHoldId = parsePositiveBigIntId(holdId, 'holdId');
+
     return this.repo.withTransaction(async (client) => {
       const now = this.getNow();
-      const hold = await this.repo.getHoldById(client, holdId);
+      const hold = await this.repo.getHoldById(client, validHoldId);
       if (!hold) {
         throw new AppError(404, 'HOLD_NOT_FOUND', 'Không tìm thấy lượt giữ chỗ.');
       }
-      if (String(hold.user_id) !== String(userId)) {
+      if (String(hold.user_id) !== validUserId) {
         throw new AppError(403, 'NOT_OWNER', 'Bạn không có quyền gửi heartbeat cho lượt giữ chỗ này.');
       }
       if (hold.status === 'ACTIVE' && now.getTime() < new Date(hold.expires_at).getTime()) {
@@ -590,18 +644,24 @@ export class BookingService {
   }
 
   async releaseHold(userId, holdId) {
-    return this.repo.withTransaction(async (client) => {
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
+    const validHoldId = parsePositiveBigIntId(holdId, 'holdId');
+
+    // Commit EXPIRED / release_failed_at BEFORE throwing 503 RELEASE_FAILED so subsequent
+    // GET /holds/:holdId polls observe EXPIRED / ReleaseFailed (TC-139 / TC-314).
+    const outcome = await this.repo.withTransaction(async (client) => {
       const now = this.getNow();
-      const hold = await this.repo.getHoldById(client, holdId, { forUpdate: true });
+      const hold = await this.repo.getHoldById(client, validHoldId, { forUpdate: true });
       if (!hold) {
         throw new AppError(404, 'HOLD_NOT_FOUND', 'Không tìm thấy lượt giữ chỗ.');
       }
-      if (String(hold.user_id) !== String(userId)) {
+      if (String(hold.user_id) !== validUserId) {
         throw new AppError(403, 'NOT_OWNER', 'Bạn không có quyền giải phóng lượt giữ chỗ này.');
       }
       if (hold.status === 'RELEASED') {
         this.presenceMap.delete(String(hold.id));
         return {
+          failed: false,
           httpStatus: 200,
           body: {
             holdId: String(hold.id),
@@ -617,18 +677,22 @@ export class BookingService {
       }
 
       if (typeof this.testHooks.shouldFailRelease === 'function' && this.testHooks.shouldFailRelease(hold)) {
-        await this.repo.markHoldReleaseFailed(client, { holdId: hold.id, failedAt: now });
-        throw new AppError(503, 'RELEASE_FAILED', 'Chưa giải phóng được khung giờ.', {
-          holdId: String(hold.id),
-          status: 'EXPIRED',
-          releaseState: 'ReleaseFailed',
-          expiresAt: new Date(hold.expires_at).toISOString(),
-        });
+        const failedHold = await this.repo.markHoldReleaseFailed(client, { holdId: hold.id, failedAt: now });
+        return {
+          failed: true,
+          details: {
+            holdId: String(failedHold.id),
+            status: 'EXPIRED',
+            releaseState: 'ReleaseFailed',
+            expiresAt: new Date(failedHold.expires_at).toISOString(),
+          },
+        };
       }
 
       const released = await this.repo.releaseHold(client, { holdId: hold.id, releasedAt: now });
       this.presenceMap.delete(String(hold.id));
       return {
+        failed: false,
         httpStatus: 200,
         body: {
           holdId: String(released.id),
@@ -639,29 +703,37 @@ export class BookingService {
         },
       };
     });
+
+    if (outcome.failed) {
+      throw new AppError(503, 'RELEASE_FAILED', 'Chưa giải phóng được khung giờ.', outcome.details);
+    }
+
+    return { httpStatus: outcome.httpStatus, body: outcome.body };
   }
 
   async confirmBooking(userId, holdId, isDirect = false, opts = {}) {
-    const path = opts.path || (isDirect ? `/owner/direct-holds/${holdId}/confirm` : `/holds/${holdId}/confirm`);
-    const idempotencyKey = opts.idempotencyKey || null;
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
+    const validHoldId = parsePositiveBigIntId(holdId, 'holdId');
+    const validatedKey = validateIdempotencyKey(opts.idempotencyKey);
+    const path = opts.path || (isDirect ? `/owner/direct-holds/${validHoldId}/confirm` : `/holds/${validHoldId}/confirm`);
 
     return this.repo.withTransaction(async (client) => {
       const now = this.getNow();
       return this._executeWithIdempotency(
         client,
         {
-          userId,
+          userId: validUserId,
           method: 'POST',
           path,
-          idempotencyKey,
-          payload: { holdId: String(holdId), isDirect },
+          idempotencyKey: validatedKey,
+          payload: { holdId: validHoldId, isDirect },
         },
         async () => {
-          const hold = await this.repo.getHoldById(client, holdId, { forUpdate: true });
+          const hold = await this.repo.getHoldById(client, validHoldId, { forUpdate: true });
           if (!hold) {
             throw new AppError(404, 'HOLD_NOT_FOUND', 'Không tìm thấy lượt giữ chỗ.');
           }
-          if (String(hold.user_id) !== String(userId)) {
+          if (String(hold.user_id) !== validUserId) {
             throw new AppError(403, 'NOT_OWNER', 'Bạn không có quyền xác nhận lượt giữ chỗ này.');
           }
           if (isDirect && hold.source !== 'IN_PERSON') {
@@ -723,9 +795,10 @@ export class BookingService {
   }
 
   async listMyBookings(userId) {
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
     return this.repo.withTransaction(async (client) => {
       const now = this.getNow();
-      const rows = await this.repo.listBookingsByUser(client, userId);
+      const rows = await this.repo.listBookingsByUser(client, validUserId);
       const items = [];
       for (const b of rows) {
         const entries = await this.repo.getBookingEntries(client, b.id);
@@ -753,13 +826,16 @@ export class BookingService {
   }
 
   async getBookingDetail(userId, bookingId) {
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
+    const validBookingId = parsePositiveBigIntId(bookingId, 'bookingId');
+
     return this.repo.withTransaction(async (client) => {
       const now = this.getNow();
-      const b = await this.repo.getBookingById(client, bookingId);
+      const b = await this.repo.getBookingById(client, validBookingId);
       if (!b) {
         throw new AppError(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy đơn đặt sân.');
       }
-      if (String(b.user_id) !== String(userId)) {
+      if (String(b.user_id) !== validUserId) {
         throw new AppError(403, 'NOT_OWNER', 'Bạn không có quyền xem đơn đặt sân này.');
       }
       const entries = await this.repo.getBookingEntries(client, b.id);
@@ -786,13 +862,16 @@ export class BookingService {
   }
 
   async cancelBookingByPlayer(userId, bookingId, reason = null) {
+    const validUserId = parsePositiveBigIntId(userId, 'userId');
+    const validBookingId = parsePositiveBigIntId(bookingId, 'bookingId');
+
     return this.repo.withTransaction(async (client) => {
       const now = this.getNow();
-      const booking = await this.repo.getBookingById(client, bookingId, { forUpdate: true });
+      const booking = await this.repo.getBookingById(client, validBookingId, { forUpdate: true });
       const entries = booking ? await this.repo.getBookingEntries(client, booking.id) : [];
       const { earliestStartTime, latestEndTime } = expandEntriesToSlotItems(entries);
 
-      validatePlayerCancel({ booking, userId, earliestStartTime, latestEndTime, now });
+      validatePlayerCancel({ booking, userId: validUserId, earliestStartTime, latestEndTime, now });
 
       const cancelled = await this.repo.cancelBookingByPlayer(client, {
         bookingId: booking.id,
