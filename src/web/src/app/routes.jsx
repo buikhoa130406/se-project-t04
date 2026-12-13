@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createBrowserRouter, Link } from 'react-router-dom';
 import { apiRequest } from '../lib/api-client.js';
+import { OwnerSchedulePage } from '../features/owner/OwnerSchedulePage.jsx';
+import { DirectBookingPage } from '../features/owner/DirectBookingPage.jsx';
 
 function FoundationPage() {
   const [status, setStatus] = useState('Đang kiểm tra kết nối…');
@@ -33,6 +35,8 @@ function NotFound() {
 }
 
 export const router = createBrowserRouter([
+  { path: '/owner/schedule', element: <OwnerSchedulePage /> },
+  { path: '/owner/direct-booking', element: <DirectBookingPage /> },
   { path: '/', element: <FoundationPage /> },
   { path: '*', element: <NotFound /> },
 ]);
