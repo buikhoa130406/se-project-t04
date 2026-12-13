@@ -458,6 +458,13 @@ export class BookingService {
     const validUserId = parsePositiveBigIntId(userId, 'userId');
     const validFacilityId = parsePositiveBigIntId(facilityId, 'facilityId');
     const validatedKey = validateIdempotencyKey(opts.idempotencyKey);
+    if (isDirect && actorRole !== 'FACILITY_OWNER') {
+      throw new AppError(
+        403,
+        'NOT_FACILITY_OWNER',
+        'Chỉ chủ cơ sở (FACILITY_OWNER) mới được thực hiện đặt trực tiếp tại quầy.'
+      );
+    }
     if (Array.isArray(selections)) {
       for (const sel of selections) {
         parsePositiveBigIntId(sel?.courtId, 'courtId');
@@ -478,6 +485,20 @@ export class BookingService {
           payload: { facilityId: validFacilityId, selections, isDirect },
         },
         async () => {
+          // Enforce facility ownership inside transaction before granting 60-min direct-booking exemption (BR-10 / AC-25 / TC-254)
+          if (isDirect) {
+            const ownerId = await this.repo.getFacilityOwnerId(client, validFacilityId);
+            if (!ownerId) {
+              throw new AppError(404, 'FACILITY_NOT_FOUND', 'Không tìm thấy cơ sở.');
+            }
+            if (ownerId !== validUserId) {
+              throw new AppError(
+                403,
+                'NOT_FACILITY_OWNER',
+                'Bạn không phải chủ sở hữu của cơ sở này để đặt trực tiếp tại quầy.'
+              );
+            }
+          }
           const courtIds = Array.isArray(selections)
             ? [...new Set(selections.map((s) => String(s.courtId)))]
             : [];
@@ -736,8 +757,15 @@ export class BookingService {
           if (String(hold.user_id) !== validUserId) {
             throw new AppError(403, 'NOT_OWNER', 'Bạn không có quyền xác nhận lượt giữ chỗ này.');
           }
-          if (isDirect && hold.source !== 'IN_PERSON') {
-            throw new AppError(403, 'NOT_OWNER', 'Lượt giữ chỗ không thuộc luồng đặt tại quầy.');
+          const expectedSource = isDirect ? 'IN_PERSON' : 'APP';
+          if (hold.source !== expectedSource) {
+            throw new AppError(
+              403,
+              'NOT_OWNER',
+              isDirect
+                ? 'Lượt giữ chỗ không thuộc luồng đặt tại quầy (IN_PERSON).'
+                : 'Không thể xác nhận lượt giữ chỗ tại quầy (IN_PERSON) qua luồng ứng dụng (APP).'
+            );
           }
 
           const expiresMs = new Date(hold.expires_at).getTime();

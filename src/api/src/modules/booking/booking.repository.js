@@ -86,6 +86,14 @@ export class BookingRepository {
 
   // ---------- Courts, Operating Hours & Effective Prices ----------
 
+  async getFacilityOwnerId(client, facilityId) {
+    const res = await client.query(
+      'SELECT owner_id FROM facility WHERE id = $1 FOR SHARE',
+      [String(facilityId)]
+    );
+    return res.rowCount > 0 ? String(res.rows[0].owner_id) : null;
+  }
+
   async getCourtsByIds(client, courtIds) {
     const res = await client.query(
       `SELECT id, facility_id, name, status, deleted_at
