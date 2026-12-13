@@ -493,6 +493,26 @@ describe('BookingService — Hold Recovery, Heartbeat, Release, Confirm & Cancel
       code: 'NOT_OWNER',
     });
 
+    // APP confirm on IN_PERSON hold -> 403 (bidirectional source guard)
+    const svcInPersonHold = new BookingService({
+      repository: makeRepo({ ...baseHold, source: 'IN_PERSON' }),
+      clock: () => new Date('2026-12-20T08:02:00.000Z'),
+    });
+    await expect(svcInPersonHold.confirmBooking('3', '10', false, { idempotencyKey: validKey })).rejects.toMatchObject({
+      httpStatus: 403,
+      code: 'NOT_OWNER',
+    });
+
+    // Direct createHold with non-FACILITY_OWNER actorRole -> 403 NOT_FACILITY_OWNER
+    await expect(
+      svcOk.createHold('3', 'PLAYER', '1', [{ courtId: '1', slotStartTimes: ['2026-12-20T11:00:00.000Z'] }], true, {
+        idempotencyKey: validKey,
+      })
+    ).rejects.toMatchObject({
+      httpStatus: 403,
+      code: 'NOT_FACILITY_OWNER',
+    });
+
     // Released hold -> 409 HOLD_INVALID_STATE (TC-130)
     const svcRel = new BookingService({
       repository: makeRepo({ ...baseHold, status: 'RELEASED' }),
