@@ -1,25 +1,25 @@
 # PA5 Code Coverage Report (`PA5-10` · Issue #72)
 
 - **Owner:** Nguyễn Minh Trí (`@nmt1206`)
-- **Tool:** Jest 30.2.0 (`node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --coverage`) on Node.js v24.19.0 + PostgreSQL 16.16
+- **Tool:** Jest 30.2.0 (`node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --coverage`) on Node.js v24.19.0 + PostgreSQL 16.16 (`btree_gist v1.7`)
+- **Measured Run:** PR `#84` (`pa5/05-booking-api`, post-`3914aa9` bidirectional source & owner guard fixes) on base `#75` (`pa5/01-app-ci`) + `#64` (`pa5/02-db-fixtures`) — **4/4 suites, 35/35 tests passed**
 - **Target (PA4 Test Plan §2.4):** ≥ 80% statement and branch coverage on core business logic modules (proposed target).
 
 ---
 
-## 1. Coverage Summary by Module (Round-1 Booking/DB API — 2026-12-12)
+## 1. Coverage Summary by Module (2026-12-13)
 
-| Module / File | Statements % | Branches % | Functions % | Lines % | Build / Branch | Evidence |
+| Module / File | Statements % | Branches % | Functions % | Lines % | Measured Run / PR | Evidence |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| `src/api/src/modules/booking/booking.service.js` | **96.19%** | **83.14%** | **97.95%** | **96.35%** | `pa5/05-booking-api` | PR `#67` (36/36 passed) |
-| `src/api/src/modules/booking/booking.repository.js` | **86.56%** | 50.00% | 82.60% | **87.87%** | `pa5/05-booking-api` | PR `#67` |
-| `src/api/src/modules/booking/release-job.js` | 77.27% | 40.00% | 80.00% | **85.00%** | `pa5/05-booking-api` | PR `#67` |
-| `src/api/src/modules/notifications/notifications.service.js` | **83.33%** | 68.75% | 80.00% | **88.00%** | `pa5/05-booking-api` | PR `#67` |
-| `src/api/src/modules/notifications/notifications.repository.js` | 64.28% | 25.00% | 80.00% | 64.28% | `pa5/05-booking-api` | PR `#67` |
-| `src/api/src/app.js` | **100.00%** | **100.00%** | **100.00%** | **100.00%** | `pa5/01-app-ci` | PR `#75` |
-| `src/api/src/modules/auth/*` | Pending | Pending | Pending | Pending | `pa5/03-auth` | Awaiting `#65` |
-| `src/api/src/modules/discovery/*` | Pending | Pending | Pending | Pending | `pa5/04-discovery` | Awaiting `#66` |
-| `src/api/src/modules/owner/*` | Pending | Pending | Pending | Pending | `pa5/07-owner-*` | Awaiting `#69` |
-| **Current Measured Total (Booking + DB + App)** | **87.18%** | **72.34%** | **82.45%** | **88.30%** | `pa5/05-booking-api` | 5/5 suites, 36/36 tests |
+| `src/api/src/modules/booking/booking.service.js` | **96.11%** | **84.12%** | **98.03%** | **96.24%** | PR `#84` (35/35 passed) | Local PG 16.16 run |
+| `src/api/src/modules/booking/booking.repository.js` | **89.85%** | 62.50% | **87.50%** | **91.17%** | PR `#84` (35/35 passed) | Local PG 16.16 run |
+| `src/api/src/modules/booking/release-job.js` | 77.27% | 40.00% | 80.00% | **85.00%** | PR `#84` (35/35 passed) | Local PG 16.16 run |
+| `src/api/src/modules/notifications/notifications.service.js` | **84.84%** | 68.75% | 80.00% | **89.28%** | PR `#84` (35/35 passed) | Local PG 16.16 run |
+| `src/api/src/modules/notifications/notifications.repository.js` | 64.28% | 25.00% | 80.00% | 64.28% | PR `#84` (35/35 passed) | Local PG 16.16 run |
+| `src/api/src/modules/auth/*` | Pending | Pending | Pending | Pending | `#65` | Awaiting `#65` |
+| `src/api/src/modules/discovery/*` | Pending | Pending | Pending | Pending | `#66` | Awaiting `#66` |
+| `src/api/src/modules/owner/*` | Pending | Pending | Pending | Pending | `#69` | Awaiting `#69` |
+| **Current Measured Total (Booking + Notifications + DB scripts)** | **88.28%** | **74.41%** | **83.03%** | **89.42%** | PR `#84` (4/4 suites, 35/35 tests) | Local PG 16.16 run |
 
 ---
 
@@ -28,7 +28,8 @@
 ```powershell
 cd src/api
 $env:TEST_DATABASE_URL = "postgres://postgres:postgres@127.0.0.1:5432/courtconnect_test"
+npm run db:reset:test
 node --env-file-if-exists=../../.env --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --coverage
 ```
 
-Update the remaining module rows (`auth`, `discovery`, `owner`) after integration checkpoints (`15/12` and `18/12`).
+Update the remaining module rows (`auth`, `discovery`, `owner`) and final `main` commit SHA after integration checkpoints (`15/12` and `18/12`).
