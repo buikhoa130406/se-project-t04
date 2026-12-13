@@ -9,7 +9,7 @@ export function createOwnerRouter({ database, authenticate, booking, clock }) {
   const owner = Router();
   const facilities = createFacilityManagement(database);
   const changes = createScheduleChangeService(database, clock);
-  const direct = createDirectBookingService(database, booking, clock);
+  const direct = createDirectBookingService(database, booking);
 
   if (typeof authenticate !== 'function') throw new TypeError('Owner routes require authentication middleware.');
   owner.use('/owner', authenticate, (request, _response, next) => {

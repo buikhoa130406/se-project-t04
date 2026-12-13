@@ -17,7 +17,7 @@ describe('owner schedule against PostgreSQL', () => {
   beforeAll(async () => {
     fixture = await openOwnerFixture();
     const { database, identities } = fixture;
-    booking = { createHoldInTransaction: jest.fn(), confirmBookingInTransaction: jest.fn() };
+    booking = { createHold: jest.fn(), confirmBooking: jest.fn(), getHoldById: jest.fn() };
     app = createApp({ database, routers: [createOwnerRouter({
       database, authenticate: fixtureAuthentication(identities), booking, clock,
     })] });
@@ -156,33 +156,55 @@ describe('owner schedule against PostgreSQL', () => {
     expect((await fixture.database.query('SELECT status FROM court WHERE id = $1', [courtId])).rows[0].status).toBe('DELETED');
   });
 
-  test('passes direct booking to the shared transaction port for the owned facility', async () => {
+  test('delegates direct booking and replay to the shared booking service', async () => {
     const data = await facility();
-    booking.createHoldInTransaction.mockImplementationOnce(async (transaction, values) => {
-      const { rows: [hold] } = await transaction.query(
-        "INSERT INTO hold (user_id, facility_id, source) VALUES ($1, $2, 'IN_PERSON') RETURNING id, expires_at",
-        [values.userId, values.facilityId],
-      );
-      return { holdId: hold.id, source: 'IN_PERSON', status: 'ACTIVE', expiresAt: hold.expires_at, isDirect: true };
-    });
-    const path = `${root}/${data.id}/direct-holds`;
-    const idempotencyKey = randomUUID();
-    const body = { selections: [{ courtId: data.courts[0].id, slotStartTimes: ['2026-12-09T03:30:00Z'] }] };
-    const first = await request(app).post(path).set('Authorization', 'Bearer first').set('Idempotency-Key', idempotencyKey).send(body);
-    const replay = await request(app).post(path).set('Authorization', 'Bearer first').set('Idempotency-Key', idempotencyKey).send(body);
-    expect(first.status).toBe(201);
-    expect(replay.body.holdId).toBe(first.body.holdId);
-    expect(booking.createHoldInTransaction).toHaveBeenCalledTimes(1);
-    expect(booking.createHoldInTransaction).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      facilityId: data.id, userId: fixture.identities.first.id, actorRole: 'FACILITY_OWNER', isDirect: true,
-    }));
+    const ownerId = fixture.identities.first.id;
+    const { rows: [hold] } = await fixture.database.query(
+      "INSERT INTO hold (user_id, facility_id, source) VALUES ($1, $2, 'IN_PERSON') RETURNING id, expires_at",
+      [ownerId, data.id],
+    );
+    const body = { holdId: hold.id, source: 'IN_PERSON', status: 'ACTIVE', expiresAt: hold.expires_at, isDirect: true };
+    booking.createHold.mockResolvedValueOnce({ httpStatus: 201, body })
+      .mockResolvedValueOnce({ httpStatus: 201, body, replayed: true });
+    booking.getHoldById.mockResolvedValueOnce({ ...body, status: 'CONFIRMED' });
 
-    booking.confirmBookingInTransaction.mockResolvedValueOnce({ holdId: first.body.holdId, source: 'IN_PERSON' });
-    const confirm = await request(app).post(`${path}/${first.body.holdId}/confirm`)
-      .set('Authorization', 'Bearer first').set('Idempotency-Key', randomUUID());
-    expect(confirm.status).toBe(201);
-    expect(booking.confirmBookingInTransaction).toHaveBeenCalledWith(expect.anything(), {
-      userId: fixture.identities.first.id, holdId: first.body.holdId, isDirect: true,
-    });
+    const path = `${root}/${data.id}/direct-holds`;
+    const key = randomUUID();
+    const selections = [{ courtId: data.courts[0].id, slotStartTimes: ['2026-12-09T03:30:00Z'] }];
+    const send = (user) => request(app).post(path).set('Authorization', 'Bearer ' + user)
+      .set('Idempotency-Key', key).send({ selections });
+    await send('second').expect(403);
+    expect(booking.createHold).not.toHaveBeenCalled();
+    await send('first').expect(201);
+    expect(booking.createHold).toHaveBeenCalledWith(ownerId, 'FACILITY_OWNER', data.id, selections, true,
+      { idempotencyKey: key, path });
+
+    const confirmPath = path + '/' + hold.id + '/confirm';
+    const confirmKey = randomUUID();
+    booking.confirmBooking.mockResolvedValueOnce({ httpStatus: 201, body: { bookingId: '42' } });
+    await request(app).post(confirmPath).set('Authorization', 'Bearer first')
+      .set('Idempotency-Key', confirmKey).expect(201, { bookingId: '42' });
+    expect(booking.confirmBooking).toHaveBeenCalledWith(ownerId, hold.id, true,
+      { idempotencyKey: confirmKey, path: confirmPath });
+
+    const replay = await send('first').expect(201);
+    expect(booking.getHoldById).toHaveBeenCalledWith(ownerId, hold.id);
+    expect(replay.body.status).toBe('CONFIRMED');
+    const other = await facility();
+    await request(app).post(`${root}/${other.id}/direct-holds/${hold.id}/confirm`)
+      .set('Authorization', 'Bearer first').set('Idempotency-Key', randomUUID()).expect(404);
+    expect(booking.confirmBooking).toHaveBeenCalledTimes(1);
+  });
+
+  test('preserves booking errors and conflict details', async () => {
+    const data = await facility();
+    const details = { conflictedSlots: [{ courtId: data.courts[0].id, startTime: '2026-12-09T03:30:00Z' }] };
+    booking.createHold.mockRejectedValueOnce(Object.assign(new Error('Conflict'), {
+      name: 'AppError', httpStatus: 409, code: 'SLOT_CONFLICT', details,
+    }));
+    const response = await request(app).post(`${root}/${data.id}/direct-holds`)
+      .set('Authorization', 'Bearer first').set('Idempotency-Key', randomUUID())
+      .send({ selections: [{ courtId: data.courts[0].id, slotStartTimes: ['2026-12-09T03:30:00Z'] }] }).expect(409);
+    expect(response.body.error).toMatchObject({ code: 'SLOT_CONFLICT', details });
   });
 });
