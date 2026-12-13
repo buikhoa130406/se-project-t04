@@ -249,4 +249,66 @@ describe('Booking & Notifications API Integration (PostgreSQL 16 — PA5-05)', (
     expect(polled.status).toBe('EXPIRED');
     expect(polled.releaseState).toBe('ReleaseFailed');
   });
+
+  test('Bidirectional hold source guard & direct-hold owner verification keep DB state unchanged on rejection', async () => {
+    // 1. Cross-owner direct hold (O2 userId=2 on F1 owned by O1 userId=1) -> 403 NOT_FACILITY_OWNER, 0 holds written
+    await expect(
+      bookingService.createHold(
+        '2',
+        'FACILITY_OWNER',
+        '1',
+        [{ courtId: '1', slotStartTimes: ['2026-12-20T11:00:00.000Z'] }],
+        true,
+        { idempotencyKey: crypto.randomUUID(), path: '/api/v1/owner/facilities/1/direct-holds' }
+      )
+    ).rejects.toMatchObject({ httpStatus: 403, code: 'NOT_FACILITY_OWNER' });
+
+    // 2. O1 creates valid IN_PERSON direct hold on F1 (even 30 min ahead -> exempt from 60-min cutoff)
+    currentNow = new Date('2026-12-20T10:30:00.000Z'); // 17:30+07 for 18:00+07 slot
+    const directHold = await bookingService.createHold(
+      '1',
+      'FACILITY_OWNER',
+      '1',
+      [{ courtId: '1', slotStartTimes: ['2026-12-20T11:00:00.000Z'] }],
+      true,
+      { idempotencyKey: crypto.randomUUID(), path: '/api/v1/owner/facilities/1/direct-holds' }
+    );
+    expect(directHold.httpStatus).toBe(201);
+    expect(directHold.body.source).toBe('IN_PERSON');
+
+    // 3. Attempting to confirm IN_PERSON hold via APP flow (isDirect=false) -> 403 NOT_OWNER; hold stays ACTIVE, 0 bookings
+    await expect(
+      bookingService.confirmBooking('1', directHold.body.holdId, false, {
+        idempotencyKey: crypto.randomUUID(),
+        path: `/api/v1/holds/${directHold.body.holdId}/confirm`,
+      })
+    ).rejects.toMatchObject({ httpStatus: 403, code: 'NOT_OWNER' });
+
+    const holdAfterReject = await pool.query('SELECT status FROM hold WHERE id = $1', [directHold.body.holdId]);
+    expect(holdAfterReject.rows[0].status).toBe('ACTIVE');
+    const bookingAfterReject = await pool.query('SELECT id FROM booking WHERE hold_id = $1', [directHold.body.holdId]);
+    expect(bookingAfterReject.rowCount).toBe(0);
+
+    // 4. Attempting to confirm APP hold via direct flow (isDirect=true) -> 403 NOT_OWNER; hold stays ACTIVE, 0 bookings
+    currentNow = new Date('2026-12-20T08:00:00.000Z');
+    const appHold = await bookingService.createHold(
+      '3',
+      'PLAYER',
+      '1',
+      [{ courtId: '2', slotStartTimes: ['2026-12-20T11:00:00.000Z'] }],
+      false,
+      { idempotencyKey: crypto.randomUUID(), path: '/api/v1/holds' }
+    );
+    await expect(
+      bookingService.confirmBooking('3', appHold.body.holdId, true, {
+        idempotencyKey: crypto.randomUUID(),
+        path: `/api/v1/owner/facilities/1/direct-holds/${appHold.body.holdId}/confirm`,
+      })
+    ).rejects.toMatchObject({ httpStatus: 403, code: 'NOT_OWNER' });
+
+    const appHoldAfterReject = await pool.query('SELECT status FROM hold WHERE id = $1', [appHold.body.holdId]);
+    expect(appHoldAfterReject.rows[0].status).toBe('ACTIVE');
+    const appBookingAfterReject = await pool.query('SELECT id FROM booking WHERE hold_id = $1', [appHold.body.holdId]);
+    expect(appBookingAfterReject.rowCount).toBe(0);
+  });
 });
