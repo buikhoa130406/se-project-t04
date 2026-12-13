@@ -26,7 +26,7 @@ export function SlotGrid({ courts, selected, onPick, direct = false, serverNow }
 
 export function OwnerCalendar({ direct = false, children }) {
   const [params, setParams] = useSearchParams();
-  const facilityId = params.get('facilityId') || '1';
+  const facilityId = params.get('facilityId') || '';
   const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
   const date = params.get('date') || today;
   const [revision, setRevision] = useState(0);
@@ -34,6 +34,7 @@ export function OwnerCalendar({ direct = false, children }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [locked, setLocked] = useState(false);
+  const [editing, setEditing] = useState(false);
   const key = [facilityId, date, revision].join('/');
   const reload = useCallback((result = '') => {
     setLocked(false);
@@ -47,6 +48,8 @@ export function OwnerCalendar({ direct = false, children }) {
     async function load() {
       setError('');
       setLocked(false);
+      setEditing(false);
+      if (!facilityId) return;
       if (!/^[1-9]\d*$/.test(facilityId)) throw new Error('Mã cơ sở không hợp lệ.');
       const user = await get('/auth/me');
       if (user.role !== 'FACILITY_OWNER') throw new Error('Vui lòng đăng nhập bằng tài khoản chủ sân.');
@@ -64,11 +67,11 @@ export function OwnerCalendar({ direct = false, children }) {
 
   const query = '?' + new URLSearchParams({ facilityId, date });
   return <main className="owner-calendar">
-    <nav>{!locked && <Link to={(direct ? '/owner/schedule' : '/owner/direct-booking') + query}>
+    <nav>{!locked && !editing && <Link to={(direct ? '/owner/schedule' : '/owner/direct-booking') + query}>
       {direct ? 'Lịch sân' : 'Đặt tại quầy'} →
     </Link>}</nav>
     <h1>{direct ? 'Đặt tại quầy' : 'Lịch sân'}</h1>
-    <form key={key} onSubmit={event => {
+    <form key={key} onChange={() => setEditing(true)} onSubmit={event => {
       event.preventDefault();
       setParams(new URLSearchParams(new FormData(event.currentTarget)));
       reload();
@@ -79,8 +82,9 @@ export function OwnerCalendar({ direct = false, children }) {
         <button>Tải lịch</button>
       </fieldset>
     </form>
-    {notice && <p role="status">{notice}</p>}
-    {error ? <p role="alert">{error}</p> : data?.key !== key ? <p>Đang tải lịch…</p> :
+    {!editing && notice && <p role="status">{notice}</p>}
+    {editing || !facilityId ? <p>Nhập mã cơ sở, chọn ngày rồi nhấn Tải lịch.</p> :
+      error ? <p role="alert">{error}</p> : data?.key !== key ? <p>Đang tải lịch…</p> :
       <section key={key}>
         <h2>{data.facility.name} <small>{date.split('-').reverse().join('/')}</small></h2>
         {children({ ...data, facilityId, reload, setLocked })}
