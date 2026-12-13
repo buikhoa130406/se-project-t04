@@ -2,7 +2,7 @@
 
 - **Owner:** Nguyễn Minh Trí (`@nmt1206`)
 - **Tool:** Jest 30.2.0 (`node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --coverage`) on Node.js v24.19.0 + PostgreSQL 16.16 (`btree_gist v1.7`)
-- **Measured Run:** PR `#84` (`pa5/05-booking-api`, post-`3914aa9` bidirectional source & owner guard fixes) on base `#75` (`pa5/01-app-ci`) + `#64` (`pa5/02-db-fixtures`) — **4/4 suites, 35/35 tests passed**
+- **Measured Run:** Commit `a011af1` (PR `#84`, `pa5/05-booking-api`) on base `#75` (`pa5/01-app-ci`) + `#64` (`pa5/02-db-fixtures`) — **4/4 suites, 35/35 tests passed**
 - **Target (PA4 Test Plan §2.4):** ≥ 80% statement and branch coverage on core business logic modules (proposed target).
 
 ---

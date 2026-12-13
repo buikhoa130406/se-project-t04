@@ -2,7 +2,7 @@
 
 - **Coordinator:** Nguyễn Minh Trí (`@nmt1206`)
 - **Reviewer:** Bùi Nguyễn Đăng Khoa (`@buikhoa130406`)
-- **Verified Build Reference:** PR `#84` (`pa5/05-booking-api`, verified after commit `3914aa9` + bidirectional source & owner guard fixes) on base `#75` (`pa5/01-app-ci`) + `#64` (`pa5/02-db-fixtures`) — update to final merged `main` SHA at 15/12 & 18/12 checkpoints
+- **Verified Build Reference:** Commit `a011af1` (PR `#84`, `pa5/05-booking-api`) on base `#75` (`pa5/01-app-ci`) + `#64` (`pa5/02-db-fixtures`) — update to final merged `main` SHA at 15/12 & 18/12 checkpoints
 - **Environment:** PostgreSQL 16.16 (`btree_gist v1.7`), Node.js v24.19.0 (`"type": "module"`), Jest 30.2.0
 - **Status:** **Round-1 Framework & API-only Booking/DB results recorded** — only pure-API TCs with full evidence (`40/72`) are counted as `Pass`; E2E-only (`6` TCs) and dual `API, E2E` (`2` TCs) cases remain `Not run` until browser evidence is merged.
 
