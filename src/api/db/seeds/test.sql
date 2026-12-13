@@ -38,10 +38,10 @@ RESTART IDENTITY CASCADE;
 --   3 = P1 (player1@test.courtconnect.local, phone 0900000001)
 --   4 = P2 (player2@test.courtconnect.local, phone 0900000004)
 INSERT INTO app_user (id, name, email, phone, password_hash, role) OVERRIDING SYSTEM VALUE VALUES
-  (1, 'Owner One',  'owner1@test.courtconnect.local',  '0900000002', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'FACILITY_OWNER'),
-  (2, 'Owner Two',  'owner2@test.courtconnect.local',  '0900000003', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'FACILITY_OWNER'),
-  (3, 'Player One', 'player1@test.courtconnect.local', '0900000001', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'PLAYER'),
-  (4, 'Player Two', 'player2@test.courtconnect.local', '0900000004', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'PLAYER');
+  (1, 'Owner One',  'owner1@test.courtconnect.local',  '0900000002', '$2b$10$YSlZW76dLsbN5mMlvTnDGOmHs0ysMX97aoxVyUGkAobbf6XqUeGSC', 'FACILITY_OWNER'),
+  (2, 'Owner Two',  'owner2@test.courtconnect.local',  '0900000003', '$2b$10$dS5Fr18Eib.orI5imKcleunISMStuh2TdtTqhOOehPyL5g9DG81Di', 'FACILITY_OWNER'),
+  (3, 'Player One', 'player1@test.courtconnect.local', '0900000001', '$2b$10$/GghxRQe0KQYE4vgu1aMIeB9niCGeo1tCZc6.GgsTq5Sq/5hcIeKC', 'PLAYER'),
+  (4, 'Player Two', 'player2@test.courtconnect.local', '0900000004', '$2b$10$qNCzMfNAOzSSB2U60Yr58OLji0r5lF4fst6RWxotrmlVKztKihpN6', 'PLAYER');
 
 -- ---------- 2. Sports ----------
 INSERT INTO sport (id, name) OVERRIDING SYSTEM VALUE VALUES

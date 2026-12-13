@@ -26,10 +26,10 @@ RESTART IDENTITY CASCADE;
 -- 1. Users (2 Facility Owners + 2 Players)
 -- Password plaintext (for demo login only): DemoPass123!
 INSERT INTO app_user (id, name, email, phone, password_hash, role) OVERRIDING SYSTEM VALUE VALUES
-  (1, 'Nguyễn Văn Chủ 1', 'owner1@demo.courtconnect.local', '0911000001', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'FACILITY_OWNER'),
-  (2, 'Trần Thị Chủ 2',   'owner2@demo.courtconnect.local', '0911000002', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'FACILITY_OWNER'),
-  (3, 'Lê Minh Người Chơi 1', 'player1@demo.courtconnect.local', '0911000003', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'PLAYER'),
-  (4, 'Phạm Thu Người Chơi 2', 'player2@demo.courtconnect.local', '0911000004', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'PLAYER');
+  (1, 'Nguyễn Văn Chủ 1', 'owner1@demo.courtconnect.local', '0911000001', '$2b$10$Ekp055QIhUVs.SbHxoJ1ZuZfXl4pu2fNOa2dQOQEYMCNm.xOXDZDi', 'FACILITY_OWNER'),
+  (2, 'Trần Thị Chủ 2',   'owner2@demo.courtconnect.local', '0911000002', '$2b$10$8.fOroaEcfQ8XpeazZ7kh.q5.eVnPK/f/cHpVL9bW8Rqf6iCmjJ/.', 'FACILITY_OWNER'),
+  (3, 'Lê Minh Người Chơi 1', 'player1@demo.courtconnect.local', '0911000003', '$2b$10$aIGoNdp9zKJMjeTrUoy29eyidyuIEy/C9ldNJ3J6S7ZKnVHTSdSx2', 'PLAYER'),
+  (4, 'Phạm Thu Người Chơi 2', 'player2@demo.courtconnect.local', '0911000004', '$2b$10$Pu8n8AofIMUf/Q5Wh1HdY.GhaRFPdAm01HNT6rRDPPRLfQa9xwZ/G', 'PLAYER');
 
 -- 2. Sports
 INSERT INTO sport (id, name) OVERRIDING SYSTEM VALUE VALUES
@@ -76,7 +76,6 @@ INSERT INTO court (id, facility_id, name, status, deleted_at) OVERRIDING SYSTEM 
   (4, 2, 'Sân 5A', 'ACTIVE', NULL),
   (5, 2, 'Sân 5B', 'ACTIVE', NULL),
   (6, 3, 'Sân B1', 'ACTIVE', NULL);
-  (7, 3,  'Sân B2', 'ACTIVE', )
 
 -- 8. Historical Court Prices (30-min slot)
 -- Court 1 demonstrates price change: 100,000 before 18:30 -> 120,000 from 18:30 on demo date
