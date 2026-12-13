@@ -13,6 +13,7 @@
  *  - api_request_result idempotency table & advisory lock helper
  */
 
+import bcrypt from 'bcryptjs';
 import pg from 'pg';
 import { resolveDatabaseUrl } from '../../scripts/db-migrate.js';
 import { resetDatabase } from '../../scripts/db-reset.js';
@@ -274,4 +275,36 @@ describe('PostgreSQL schedule_entry GiST constraints & transaction atomicity (PA
       client.release();
     }
   });
+
+  test(
+    'verifies bcrypt.compare passes for seeded FACILITY_OWNER and PLAYER accounts in test.sql and demo.sql (NFR-05)',
+    async () => {
+      const expectedRoles = [
+        { id: 1, role: 'FACILITY_OWNER' },
+        { id: 2, role: 'FACILITY_OWNER' },
+        { id: 3, role: 'PLAYER' },
+        { id: 4, role: 'PLAYER' },
+      ];
+
+      const verifySeededUsers = async (expectedPassword) => {
+        const res = await pool.query(
+          'SELECT id, email, role, password_hash FROM app_user ORDER BY id ASC'
+        );
+        expect(res.rows.map((r) => ({ id: Number(r.id), role: r.role }))).toEqual(expectedRoles);
+
+        for (const row of res.rows) {
+          expect(row.password_hash).toMatch(/^\$2[ab]\$10\$/);
+          expect(await bcrypt.compare(expectedPassword, row.password_hash)).toBe(true);
+          expect(await bcrypt.compare('WrongPassword123!', row.password_hash)).toBe(false);
+        }
+      };
+
+      // beforeEach already ran resetDatabase({ seedName: 'test' })
+      await verifySeededUsers('TestPass123!');
+
+      await resetDatabase({ useTest: true, seedName: 'demo', logger: { log: () => {} } });
+      await verifySeededUsers('DemoPass123!');
+    },
+    15000
+  );
 });
