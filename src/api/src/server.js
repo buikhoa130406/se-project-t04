@@ -1,5 +1,6 @@
 import { createApp } from './app.js';
 import { createPool } from './db/pool.js';
+import { createAuth } from './modules/auth/auth.routes.js';
 
 const database = createPool();
 const port = Number(process.env.API_PORT ?? 3001);
@@ -7,7 +8,8 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('API_PORT must be an integer between 1 and 65535.');
 }
 
-const app = createApp({ database });
+const auth = createAuth({ database });
+const app = createApp({ database, routers: [auth.router] });
 const server = app.listen(port, () => {
   console.log(`CourtConnect API listening on port ${port}`);
 });
