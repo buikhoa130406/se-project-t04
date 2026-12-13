@@ -9,8 +9,12 @@ import {
 
 export const ALLOWED_ROLES = ['PLAYER', 'FACILITY_OWNER'];
 export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_BYTES = 72;
 export const MIN_PHONE_LENGTH = 8;
 export const MOCK_MODE_STORAGE_KEY = 'courtconnect.authMode';
+
+const EMAIL_FORMAT_PATTERN = /^[^\s@]+@[^\s@]+$/;
+const utf8Encoder = new TextEncoder();
 
 const INITIAL_SAMPLE_USERS = [
   {
@@ -37,6 +41,14 @@ let nextSampleId = 100;
 export function resetSampleAuthStore() {
   sampleUsers = INITIAL_SAMPLE_USERS.map((item) => ({ ...item }));
   nextSampleId = 100;
+}
+
+export function normalizeEmail(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+export function utf8ByteLength(value) {
+  return utf8Encoder.encode(String(value ?? '')).length;
 }
 
 export function isMockAuthEnabled() {
@@ -66,19 +78,30 @@ export function setMockAuthEnabled(enabled) {
 
 export function validateRegisterInput({ name, email, phone, password, role }) {
   const errors = {};
-  if (!String(name ?? '').trim()) errors.name = 'Vui lòng nhập họ tên.';
-  if (!String(email ?? '').trim()) errors.email = 'Vui lòng nhập email.';
-  const rawPhone = String(phone ?? '').trim();
-  if (!rawPhone) {
+  const trimmedName = typeof name === 'string' ? name.trim() : '';
+  const normalizedEmail = normalizeEmail(email);
+  const trimmedPhone = typeof phone === 'string' ? phone.trim() : '';
+  const rawPassword = typeof password === 'string' ? password : '';
+
+  if (!trimmedName || trimmedName.includes('\0')) {
+    errors.name = 'Vui lòng nhập họ tên hợp lệ.';
+  }
+  if (!normalizedEmail) {
+    errors.email = 'Vui lòng nhập email.';
+  } else if (!EMAIL_FORMAT_PATTERN.test(normalizedEmail) || normalizedEmail.includes('\0')) {
+    errors.email = 'Địa chỉ email không đúng định dạng.';
+  }
+  if (!trimmedPhone || trimmedPhone.includes('\0')) {
     errors.phone = 'Vui lòng nhập số điện thoại.';
-  } else if (rawPhone.length < MIN_PHONE_LENGTH) {
+  } else if ([...trimmedPhone].length < MIN_PHONE_LENGTH) {
     errors.phone = `Số điện thoại phải có ít nhất ${MIN_PHONE_LENGTH} ký tự.`;
   }
-  const rawPassword = String(password ?? '');
   if (!rawPassword.trim()) {
     errors.password = 'Vui lòng nhập mật khẩu.';
-  } else if (rawPassword.length < MIN_PASSWORD_LENGTH) {
+  } else if ([...rawPassword].length < MIN_PASSWORD_LENGTH) {
     errors.password = `Mật khẩu phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự.`;
+  } else if (utf8ByteLength(rawPassword) > MAX_PASSWORD_BYTES) {
+    errors.password = `Mật khẩu không được vượt quá ${MAX_PASSWORD_BYTES} byte UTF-8.`;
   }
   if (!ALLOWED_ROLES.includes(role)) {
     errors.role = 'Vai trò phải là Người chơi (PLAYER) hoặc Chủ sân (FACILITY_OWNER).';
@@ -88,8 +111,10 @@ export function validateRegisterInput({ name, email, phone, password, role }) {
 
 export function validateLoginInput({ email, password }) {
   const errors = {};
-  if (!String(email ?? '').trim()) errors.email = 'Vui lòng nhập email.';
-  if (!String(password ?? '').trim()) errors.password = 'Vui lòng nhập mật khẩu.';
+  if (!normalizeEmail(email)) errors.email = 'Vui lòng nhập email.';
+  if (typeof password !== 'string' || !password.trim()) {
+    errors.password = 'Vui lòng nhập mật khẩu.';
+  }
   return errors;
 }
 
@@ -114,9 +139,10 @@ function mockRegister(payload) {
     const firstMsg = Object.values(errors)[0];
     throw new ApiRequestError(400, { code: 'VALIDATION_ERROR', message: firstMsg });
   }
-  const email = String(payload.email).trim();
+  const name = String(payload.name).trim();
+  const email = normalizeEmail(payload.email);
   const phone = String(payload.phone).trim();
-  if (sampleUsers.some((item) => item.email === email || item.phone === phone)) {
+  if (sampleUsers.some((item) => item.email.toLowerCase() === email || item.phone === phone)) {
     throw new ApiRequestError(409, {
       code: 'EMAIL_OR_PHONE_EXISTS',
       message: 'Email hoặc số điện thoại đã tồn tại.',
@@ -124,7 +150,7 @@ function mockRegister(payload) {
   }
   const created = {
     id: String(nextSampleId++),
-    name: String(payload.name).trim(),
+    name,
     email,
     phone,
     password: String(payload.password),
@@ -142,13 +168,21 @@ function mockLogin(payload) {
       message: Object.values(errors)[0],
     });
   }
-  const email = String(payload.email).trim();
+  const email = normalizeEmail(payload.email);
   const password = String(payload.password);
-  const found = sampleUsers.find((item) => item.email === email && item.password === password);
+  if (email.includes('\0') || utf8ByteLength(password) > MAX_PASSWORD_BYTES) {
+    throw new ApiRequestError(401, {
+      code: 'INVALID_CREDENTIALS',
+      message: 'Email hoặc mật khẩu không đúng.',
+    });
+  }
+  const found = sampleUsers.find(
+    (item) => item.email.toLowerCase() === email && item.password === password,
+  );
   if (!found) {
     throw new ApiRequestError(401, {
       code: 'INVALID_CREDENTIALS',
-      message: 'Invalid email or password.',
+      message: 'Email hoặc mật khẩu không đúng.',
     });
   }
   return {
@@ -177,11 +211,11 @@ export async function registerAccount(payload, options = {}) {
     ...options,
     method: 'POST',
     body: {
-      name: String(payload.name ?? '').trim(),
-      email: String(payload.email ?? '').trim(),
-      phone: String(payload.phone ?? '').trim(),
-      password: String(payload.password ?? ''),
-      role: payload.role,
+      name: typeof payload?.name === 'string' ? payload.name.trim() : '',
+      email: normalizeEmail(payload?.email),
+      phone: typeof payload?.phone === 'string' ? payload.phone.trim() : '',
+      password: typeof payload?.password === 'string' ? payload.password : '',
+      role: payload?.role,
     },
   });
   return { user: sanitizePublicUser(data?.user) };
@@ -195,8 +229,8 @@ export async function loginAccount(payload, options = {}) {
         ...options,
         method: 'POST',
         body: {
-          email: String(payload.email ?? '').trim(),
-          password: String(payload.password ?? ''),
+          email: normalizeEmail(payload?.email),
+          password: typeof payload?.password === 'string' ? payload.password : '',
         },
       });
 

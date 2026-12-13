@@ -138,12 +138,12 @@ export function RegisterPage() {
             </label>
 
             <label className="cc-field">
-              <span>Mật khẩu (tối thiểu 8 ký tự)</span>
+              <span>Mật khẩu (từ 8 ký tự, tối đa 72 byte UTF-8)</span>
               <input
                 type="password"
                 name="password"
                 autoComplete="new-password"
-                placeholder="Tối thiểu 8 ký tự"
+                placeholder="Từ 8 ký tự, tối đa 72 byte"
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
