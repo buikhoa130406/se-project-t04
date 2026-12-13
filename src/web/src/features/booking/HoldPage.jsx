@@ -6,8 +6,10 @@ import {
   describeApiError,
   fetchHold,
   forgetConfirmKey,
+  isDirectHold,
   isSignedIn,
   releaseHold,
+  resolveHoldScreenMode,
   sendHoldHeartbeat,
 } from './booking-api.js';
 import { BookingHeader, formatDateVn, SignInRequired, toVietnamDateKey } from './BookingHeader.jsx';
@@ -46,6 +48,8 @@ export function HoldPage() {
 
   const { remaining, overdue } = useHoldTiming(hold?.expiresAt, offsetMs);
   const phase = deriveHoldPhase(hold, remaining, overdue);
+  const screenMode = resolveHoldScreenMode(hold);
+  const direct = isDirectHold(hold);
 
   const applyHoldResponse = useCallback((data, startedAt, receivedAt) => {
     if (!data) return;
@@ -82,17 +86,25 @@ export function HoldPage() {
     };
   }, [holdId, signedIn, location.state, applyHoldResponse]);
 
+  // Redirect owner IN_PERSON counter holds (including on F5 or direct URL in another tab) to UI-15 (#89)
+  // so APP confirmHold/releaseHold is never invoked on a counter hold (TC-262/TC-263).
   useEffect(() => {
-    if (!hold?.facilityId) return undefined;
+    if (screenMode.mode === 'REDIRECT_DIRECT_BOOKING' && screenMode.redirectUrl) {
+      navigate(screenMode.redirectUrl, { replace: true });
+    }
+  }, [screenMode.mode, screenMode.redirectUrl, navigate]);
+
+  useEffect(() => {
+    if (direct || !hold?.facilityId) return undefined;
     const controller = new AbortController();
     fetchFacilityDetail(hold.facilityId, { signal: controller.signal })
       .then(setFacility)
       .catch(() => {});
     return () => controller.abort();
-  }, [hold?.facilityId]);
+  }, [direct, hold?.facilityId]);
 
   // Presence heartbeat every 10 s and immediately after restore (FR-26). It never extends expiry.
-  const isActive = phase === 'active';
+  const isActive = !direct && phase === 'active';
   useEffect(() => {
     if (!isActive) return undefined;
     let stopped = false;
@@ -114,7 +126,7 @@ export function HoldPage() {
   }, [isActive, holdId, applyHoldResponse]);
 
   // After expiry or a release request, poll the same hold ID until Released (never another tab's hold).
-  const shouldPoll = phase === 'expired' || phase === 'releasing' || phase === 'releaseFailed';
+  const shouldPoll = !direct && (phase === 'expired' || phase === 'releasing' || phase === 'releaseFailed');
   useEffect(() => {
     if (!shouldPoll) return undefined;
     pollTimer.current = setInterval(() => {
@@ -130,7 +142,7 @@ export function HoldPage() {
     : '/facilities';
 
   async function handleConfirm() {
-    if (phase !== 'active' || busy) return;
+    if (direct || phase !== 'active' || busy) return;
     setBusy('confirm');
     setActionError('');
     try {
@@ -151,7 +163,7 @@ export function HoldPage() {
   }
 
   async function handleRelease() {
-    if (busy) return;
+    if (direct || busy) return;
     setBusy('release');
     setActionError('');
     const startedAt = Date.now();
@@ -200,6 +212,20 @@ export function HoldPage() {
           <p role="status" className="cc-empty">
             Đang tải lượt giữ chỗ…
           </p>
+        ) : direct ? (
+          <section className="cc-card" role="status" data-testid="direct-hold-redirect">
+            <span className="cc-badge">Đặt tại quầy (IN_PERSON)</span>
+            <h1 className="cc-title">Lượt giữ chỗ thuộc luồng đặt tại quầy</h1>
+            <p className="cc-card-meta">
+              Lượt giữ chỗ #{hold.holdId} được tạo tại quầy nên phải xác nhận tại màn Đặt tại quầy
+              của chủ sân (không dùng xác nhận luồng người chơi).
+            </p>
+            <div className="cc-form-actions">
+              <Link to={screenMode.redirectUrl} className="cc-btn-primary">
+                Mở màn đặt tại quầy (cơ sở #{hold.facilityId})
+              </Link>
+            </div>
+          </section>
         ) : (
           <section className="cc-card" aria-labelledby="hold-heading">
             <div className="cc-card-top">

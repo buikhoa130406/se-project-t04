@@ -6,6 +6,11 @@ import {
   createHold,
   deriveBookingStatus,
   describeApiError,
+  directBookingUrlForHold,
+  executePlayerProceed,
+  isDirectHold,
+  resolveActiveHoldTarget,
+  resolveHoldScreenMode,
 } from '../../src/features/booking/booking-api.js';
 import {
   computeClockOffset,
@@ -166,5 +171,134 @@ describe('PA5-06 hold-timer regression suite (API-HOLD, TC-124, TC-138, TC-139, 
     await assert.rejects(createHold(payload));
     assert.equal(seenKeys[2], seenKeys[0]);
     assert.notEqual(seenKeys[3], seenKeys[2]);
+  });
+
+  test('TC-262 & TC-263: preserves IN_PERSON direct holds across other tabs and F5 reload, redirects to /owner/direct-booking?facilityId=..., and keeps normal APP hold release/create flow', async () => {
+    const directHold = {
+      holdId: '88',
+      facilityId: '12',
+      source: 'IN_PERSON',
+      isDirect: true,
+      status: 'ACTIVE',
+      releaseState: 'None',
+      items: [{ courtId: '1', startTime: '2026-12-20T11:00:00.000Z', endTime: '2026-12-20T11:30:00.000Z', price: 100000 }],
+    };
+    const appHold = {
+      holdId: '55',
+      facilityId: '12',
+      source: 'APP',
+      isDirect: false,
+      status: 'ACTIVE',
+      releaseState: 'None',
+      items: [{ courtId: '1', startTime: '2026-12-20T12:00:00.000Z', endTime: '2026-12-20T12:30:00.000Z', price: 100000 }],
+    };
+    const selection = [{ courtId: '2', startTime: '2026-12-20T13:00:00.000Z' }];
+
+    assert.equal(isDirectHold(directHold), true);
+    assert.equal(isDirectHold({ source: 'IN_PERSON', isDirect: false }), true);
+    assert.equal(isDirectHold(appHold), false);
+    assert.equal(
+      directBookingUrlForHold(directHold),
+      '/owner/direct-booking?facilityId=12&date=2026-12-20',
+    );
+
+    // Banner target separates DIRECT (#89 UI-15) vs APP (UI-07)
+    assert.deepEqual(resolveActiveHoldTarget(directHold), {
+      kind: 'DIRECT',
+      url: '/owner/direct-booking?facilityId=12&date=2026-12-20',
+    });
+    assert.deepEqual(resolveActiveHoldTarget(appHold), {
+      kind: 'APP',
+      url: '/holds/55',
+    });
+
+    // F5 reload on /holds/:id redirects IN_PERSON holds to UI-15 (#89) while keeping APP holds on UI-07
+    assert.deepEqual(resolveHoldScreenMode(directHold), {
+      mode: 'REDIRECT_DIRECT_BOOKING',
+      redirectUrl: '/owner/direct-booking?facilityId=12&date=2026-12-20',
+    });
+    assert.deepEqual(resolveHoldScreenMode(appHold), {
+      mode: 'APP_HOLD',
+      redirectUrl: null,
+    });
+
+    // 1. Same-tab Proceed while owner has an IN_PERSON counter hold: NEVER calls releaseHold or createHold
+    let releaseCalls = 0;
+    let createCalls = 0;
+    const preserved = await executePlayerProceed({
+      facilityId: '12',
+      selectedSlots: selection,
+      activeHold: directHold,
+      releaseFn: async () => {
+        releaseCalls += 1;
+        return { status: 'RELEASED', releaseState: 'Released' };
+      },
+      createFn: async () => {
+        createCalls += 1;
+        return { holdId: '99' };
+      },
+    });
+    assert.equal(preserved.outcome, 'DIRECT_HOLD_PRESERVED');
+    assert.equal(preserved.redirectUrl, '/owner/direct-booking?facilityId=12&date=2026-12-20');
+    assert.equal(releaseCalls, 0);
+    assert.equal(createCalls, 0);
+
+    // 2. Multi-tab Proceed (activeHold was null in Tab 2, Tab 1 holds an IN_PERSON counter hold -> 409 ACTIVE_HOLD_EXISTS)
+    const multiTabDirect = await executePlayerProceed({
+      facilityId: '12',
+      selectedSlots: selection,
+      activeHold: null,
+      releaseFn: async () => {
+        releaseCalls += 1;
+        return { status: 'RELEASED' };
+      },
+      createFn: async () => {
+        const err = new Error('Active hold exists');
+        err.code = 'ACTIVE_HOLD_EXISTS';
+        err.status = 409;
+        throw err;
+      },
+      fetchActiveFn: async () => ({ activeHold: directHold }),
+    });
+    assert.equal(multiTabDirect.outcome, 'DIRECT_HOLD_DISCOVERED');
+    assert.equal(multiTabDirect.redirectUrl, '/owner/direct-booking?facilityId=12&date=2026-12-20');
+    assert.equal(releaseCalls, 0);
+
+    // 3. Multi-tab Proceed when Tab 1 holds an ordinary APP hold -> discovers /holds/55
+    const multiTabApp = await executePlayerProceed({
+      facilityId: '12',
+      selectedSlots: selection,
+      activeHold: null,
+      createFn: async () => {
+        const err = new Error('Active hold exists');
+        err.code = 'ACTIVE_HOLD_EXISTS';
+        err.status = 409;
+        throw err;
+      },
+      fetchActiveFn: async () => ({ activeHold: appHold }),
+    });
+    assert.equal(multiTabApp.outcome, 'APP_HOLD_DISCOVERED');
+    assert.equal(multiTabApp.redirectUrl, '/holds/55');
+
+    // 4. Ordinary APP hold reselection (TC-143): releases previous APP hold first, then creates new APP hold
+    const releasedIds = [];
+    const createdPayloads = [];
+    const normalProceed = await executePlayerProceed({
+      facilityId: '12',
+      selectedSlots: selection,
+      activeHold: appHold,
+      releaseFn: async (id) => {
+        releasedIds.push(id);
+        return { status: 'RELEASED', releaseState: 'Released' };
+      },
+      createFn: async (body) => {
+        createdPayloads.push(body);
+        return { holdId: '101', status: 'ACTIVE', source: 'APP', isDirect: false };
+      },
+    });
+    assert.equal(normalProceed.outcome, 'APP_HOLD_CREATED');
+    assert.deepEqual(releasedIds, ['55']);
+    assert.equal(createdPayloads.length, 1);
+    assert.equal(normalProceed.hold.holdId, '101');
   });
 });

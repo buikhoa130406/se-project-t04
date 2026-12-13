@@ -195,6 +195,111 @@ export function bookingIdOf(booking) {
   return String(booking?.bookingId ?? booking?.id ?? '');
 }
 
+export function isDirectHold(hold) {
+  return Boolean(hold && (hold.isDirect === true || hold.source === 'IN_PERSON'));
+}
+
+export function toVietnamDateString(isoString) {
+  const ms = Date.parse(isoString);
+  if (Number.isNaN(ms)) return '';
+  return new Date(ms + 7 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+export function directBookingUrlForHold(hold) {
+  const facilityId = String(hold?.facilityId ?? '').trim();
+  if (!facilityId) return '/owner/direct-booking';
+  const params = new URLSearchParams({ facilityId });
+  const firstStart = hold?.items?.[0]?.startTime;
+  const dateKey = firstStart ? toVietnamDateString(firstStart) : '';
+  if (dateKey) params.set('date', dateKey);
+  return `/owner/direct-booking?${params.toString()}`;
+}
+
+export function resolveActiveHoldTarget(hold) {
+  if (!hold) return null;
+  if (isDirectHold(hold)) {
+    return {
+      kind: 'DIRECT',
+      url: directBookingUrlForHold(hold),
+    };
+  }
+  return {
+    kind: 'APP',
+    url: `/holds/${encodeURIComponent(hold.holdId)}`,
+  };
+}
+
+export function resolveHoldScreenMode(hold) {
+  if (!hold) return { mode: 'LOADING', redirectUrl: null };
+  if (isDirectHold(hold)) {
+    return {
+      mode: 'REDIRECT_DIRECT_BOOKING',
+      redirectUrl: directBookingUrlForHold(hold),
+    };
+  }
+  return { mode: 'APP_HOLD', redirectUrl: null };
+}
+
+/**
+ * Coordinates Proceed-to-booking on player UI-06 while preserving owner IN_PERSON counter holds (TC-262/TC-263).
+ * - Never auto-releases an active IN_PERSON hold from player UI.
+ * - Releases an active APP hold first (AC-21 / TC-143) before creating the new APP hold.
+ * - On multi-tab 409 ACTIVE_HOLD_EXISTS, fetches the active hold and separates DIRECT vs APP recovery.
+ */
+export async function executePlayerProceed({
+  facilityId,
+  selectedSlots,
+  activeHold,
+  releaseFn = releaseHold,
+  createFn = createHold,
+  fetchActiveFn = fetchActiveHold,
+}) {
+  if (activeHold && activeHold.status === 'ACTIVE') {
+    if (isDirectHold(activeHold)) {
+      return {
+        outcome: 'DIRECT_HOLD_PRESERVED',
+        activeHold,
+        redirectUrl: directBookingUrlForHold(activeHold),
+      };
+    }
+    const released = await releaseFn(activeHold.holdId);
+    if (released?.status !== 'RELEASED' && released?.releaseState !== 'Released') {
+      return { outcome: 'PREVIOUS_APP_RELEASE_PENDING' };
+    }
+  }
+
+  const requestStartedAt = Date.now();
+  try {
+    const hold = await createFn(buildHoldPayload(facilityId, selectedSlots));
+    return {
+      outcome: 'APP_HOLD_CREATED',
+      hold,
+      requestStartedAt,
+      responseReceivedAt: Date.now(),
+    };
+  } catch (error) {
+    if (error?.code === 'ACTIVE_HOLD_EXISTS') {
+      const latest = await fetchActiveFn().catch(() => null);
+      const discovered = latest?.activeHold ?? null;
+      if (discovered && isDirectHold(discovered)) {
+        return {
+          outcome: 'DIRECT_HOLD_DISCOVERED',
+          activeHold: discovered,
+          redirectUrl: directBookingUrlForHold(discovered),
+          error,
+        };
+      }
+      return {
+        outcome: 'APP_HOLD_DISCOVERED',
+        activeHold: discovered,
+        redirectUrl: discovered ? `/holds/${encodeURIComponent(discovered.holdId)}` : null,
+        error,
+      };
+    }
+    throw error;
+  }
+}
+
 /** UI derives Completed for a CONFIRMED booking whose latestEndTime has passed (STM-03); it is never stored. */
 export function deriveBookingStatus(booking, serverNow) {
   if (!booking) return 'UNKNOWN';

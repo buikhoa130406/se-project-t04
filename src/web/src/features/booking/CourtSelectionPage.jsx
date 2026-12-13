@@ -9,13 +9,13 @@ import {
   getTodayVietnamDate,
 } from '../discovery/discovery-api.js';
 import {
-  buildHoldPayload,
-  createHold,
   describeApiError,
+  executePlayerProceed,
   fetchActiveHold,
+  isDirectHold,
   isSignedIn,
   PLAYER_BOOKING_CUTOFF_MS,
-  releaseHold,
+  resolveActiveHoldTarget,
 } from './booking-api.js';
 import { BookingHeader } from './BookingHeader.jsx';
 
@@ -198,28 +198,41 @@ export function CourtSelectionPage() {
 
     setSubmitting(true);
     try {
-      // AC-21 / TC-143: changing the selection first releases the previous hold, and the new hold is
-      // requested only after that release has completed.
-      if (activeHold && activeHold.status === 'ACTIVE') {
-        const released = await releaseHold(activeHold.holdId);
-        if (released?.status !== 'RELEASED' && released?.releaseState !== 'Released') {
-          setNotice('Lượt giữ chỗ trước đang được giải phóng. Vui lòng thử lại sau giây lát.');
-          setSubmitting(false);
-          return;
-        }
-        setActiveHold(null);
-      }
-    } catch (err) {
-      setNotice(describeApiError(err));
-      setSubmitting(false);
-      return;
-    }
+      const result = await executePlayerProceed({
+        facilityId,
+        selectedSlots: selected,
+        activeHold,
+      });
 
-    const requestStartedAt = Date.now();
-    try {
-      const hold = await createHold(buildHoldPayload(facilityId, selected));
-      navigate(`/holds/${encodeURIComponent(hold.holdId)}`, {
-        state: { hold, requestStartedAt, responseReceivedAt: Date.now() },
+      if (result.outcome === 'PREVIOUS_APP_RELEASE_PENDING') {
+        setNotice('Lượt giữ chỗ trước đang được giải phóng. Vui lòng thử lại sau giây lát.');
+        return;
+      }
+
+      if (
+        result.outcome === 'DIRECT_HOLD_PRESERVED' ||
+        result.outcome === 'DIRECT_HOLD_DISCOVERED'
+      ) {
+        setActiveHold(result.activeHold);
+        setNotice(
+          'Bạn đang có lượt giữ chỗ đặt tại quầy (IN_PERSON) chưa hoàn tất. Giao diện người chơi không tự giải phóng lượt giữ này; vui lòng mở màn Đặt tại quầy để xác nhận.',
+        );
+        return;
+      }
+
+      if (result.outcome === 'APP_HOLD_DISCOVERED') {
+        setActiveHold(result.activeHold);
+        setNotice(describeApiError(result.error));
+        return;
+      }
+
+      setActiveHold(null);
+      navigate(`/holds/${encodeURIComponent(result.hold.holdId)}`, {
+        state: {
+          hold: result.hold,
+          requestStartedAt: result.requestStartedAt,
+          responseReceivedAt: result.responseReceivedAt,
+        },
       });
     } catch (err) {
       if (err.code === 'UNAUTHORIZED' || err.status === 401) {
@@ -231,16 +244,14 @@ export function CourtSelectionPage() {
         setConflicts(err.details?.conflictedSlots ?? []);
         setSelected([]);
         reloadSchedule();
-      } else if (err.code === 'ACTIVE_HOLD_EXISTS') {
-        fetchActiveHold()
-          .then((data) => setActiveHold(data?.activeHold ?? null))
-          .catch(() => {});
       }
       setNotice(describeApiError(err));
     } finally {
       setSubmitting(false);
     }
   }
+
+  const activeHoldTarget = resolveActiveHoldTarget(activeHold);
 
   return (
     <div className="cc-shell">
@@ -279,11 +290,23 @@ export function CourtSelectionPage() {
             </div>
           </div>
 
-          {activeHold && (
-            <div role="status" className="cc-alert-info">
-              Bạn đang có một lượt giữ chỗ còn hiệu lực.{' '}
-              <Link to={`/holds/${encodeURIComponent(activeHold.holdId)}`}>Mở lại màn giữ chỗ</Link>. Nếu tiến hành
-              đặt lựa chọn mới, lượt giữ cũ sẽ được giải phóng trước.
+          {activeHold && activeHoldTarget && (
+            <div role="status" className="cc-alert-info" data-testid="active-hold-banner">
+              {isDirectHold(activeHold) ? (
+                <>
+                  Bạn đang có một lượt giữ chỗ đặt tại quầy (<code>IN_PERSON</code>) còn hiệu lực.{' '}
+                  <Link to={activeHoldTarget.url}>
+                    Mở màn đặt tại quầy (cơ sở #{activeHold.facilityId})
+                  </Link>{' '}
+                  để xác nhận; luồng đặt sân người chơi sẽ không tự giải phóng lượt giữ này.
+                </>
+              ) : (
+                <>
+                  Bạn đang có một lượt giữ chỗ còn hiệu lực.{' '}
+                  <Link to={activeHoldTarget.url}>Mở lại màn giữ chỗ</Link>. Nếu tiến hành đặt lựa
+                  chọn mới, lượt giữ cũ sẽ được giải phóng trước.
+                </>
+              )}
             </div>
           )}
 
