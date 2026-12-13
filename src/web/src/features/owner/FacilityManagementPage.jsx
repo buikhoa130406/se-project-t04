@@ -2,12 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   addOwnerCourt,
+  buildOwnerToolPath,
+  clearRealSessionFacilities,
   createOwnerFacility,
   describeOwnerError,
   formatVnd,
   getEffectiveCurrentPrice,
+  getOwnerAccountScopeKey,
   isSampleOwnerMode,
-  listSampleFacilities,
+  listOwnerFacilitiesForMode,
+  loadRealOwnerFacility,
   renameOwnerCourt,
   SAMPLE_AMENITIES,
   SAMPLE_SPORTS,
@@ -32,17 +36,33 @@ function createEmptyHours() {
 
 export function FacilityManagementPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [accountKey, setAccountKey] = useState(getOwnerAccountScopeKey);
   const [sampleMode, setSampleMode] = useState(isSampleOwnerMode);
-  const [facilities, setFacilities] = useState(listSampleFacilities);
+  const [facilities, setFacilities] = useState(() =>
+    listOwnerFacilitiesForMode({ sample: isSampleOwnerMode() }),
+  );
 
   const initialMode = searchParams.get('mode') === 'create' ? 'create' : 'manage';
   const [viewMode, setViewMode] = useState(initialMode);
-  const selectedId = searchParams.get('facilityId') || facilities[0]?.id || '';
-  const selectedFacility = useMemo(
-    () => facilities.find((item) => item.id === selectedId) ?? facilities[0] ?? null,
-    [facilities, selectedId],
-  );
+  const requestedFacilityId = searchParams.get('facilityId') || '';
 
+  const selectedFacility = useMemo(() => {
+    if (facilities.length === 0) return null;
+    if (requestedFacilityId) {
+      const exact = facilities.find((item) => item.id === requestedFacilityId);
+      if (exact) return exact;
+      // In Real API mode, never fall back to an unrelated facility when a specific ID was requested.
+      if (!sampleMode) return null;
+    }
+    return sampleMode ? facilities[0] : facilities[0] ?? null;
+  }, [facilities, requestedFacilityId, sampleMode]);
+
+  const canWriteSelectedFacility = Boolean(
+    selectedFacility && (sampleMode ? selectedFacility.source === 'sample' : selectedFacility.source === 'real'),
+  );
+  const activeFacilityId = canWriteSelectedFacility ? selectedFacility.id : '';
+
+  const [lookupId, setLookupId] = useState(requestedFacilityId);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -79,7 +99,39 @@ export function FacilityManagementPage() {
   const [priceEffectiveFrom, setPriceEffectiveFrom] = useState(defaultLocalDatetime);
 
   useEffect(() => {
-    if (!selectedFacility) return;
+    const onStorageOrAuth = () => {
+      const nextKey = getOwnerAccountScopeKey();
+      if (nextKey !== accountKey) {
+        clearRealSessionFacilities();
+        setAccountKey(nextKey);
+        const nextSample = isSampleOwnerMode();
+        setSampleMode(nextSample);
+        setFacilities(listOwnerFacilitiesForMode({ sample: nextSample }));
+        setSearchParams({});
+        setLookupId('');
+        setStatusMessage('');
+        setErrorMessage('');
+      }
+    };
+    window.addEventListener('storage', onStorageOrAuth);
+    window.addEventListener('courtconnect:auth-changed', onStorageOrAuth);
+    return () => {
+      window.removeEventListener('storage', onStorageOrAuth);
+      window.removeEventListener('courtconnect:auth-changed', onStorageOrAuth);
+    };
+  }, [accountKey, setSearchParams]);
+
+  useEffect(() => {
+    if (!selectedFacility) {
+      setEditName('');
+      setEditAddress('');
+      setEditDistrict('');
+      setEditDescription('');
+      setEditAmenityIds([]);
+      setRenamingCourtId('');
+      setEditingPriceCourtId('');
+      return;
+    }
     setEditName(selectedFacility.name);
     setEditAddress(selectedFacility.address);
     setEditDistrict(selectedFacility.district);
@@ -89,12 +141,44 @@ export function FacilityManagementPage() {
     setEditingPriceCourtId('');
   }, [selectedFacility]);
 
-  function refreshFromSample(selectFacilityId) {
-    const nextList = listSampleFacilities();
+  function reloadModeList(nextSampleMode, selectFacilityId = '') {
+    const nextList = listOwnerFacilitiesForMode({ sample: nextSampleMode });
     setFacilities(nextList);
     if (selectFacilityId) {
-      setSearchParams({ facilityId: selectFacilityId });
+      setSearchParams({ facilityId: String(selectFacilityId) });
       setViewMode('manage');
+    } else if (nextSampleMode && nextList[0]?.id) {
+      setSearchParams({ facilityId: nextList[0].id });
+    } else {
+      setSearchParams({});
+    }
+  }
+
+  function handleToggleMode(checked) {
+    setSampleOwnerMode(checked);
+    setSampleMode(checked);
+    setLookupId('');
+    setStatusMessage('');
+    setErrorMessage('');
+    setRenamingCourtId('');
+    setEditingPriceCourtId('');
+    reloadModeList(checked, '');
+  }
+
+  async function handleLoadRealFacility(event) {
+    event.preventDefault();
+    setErrorMessage('');
+    setStatusMessage('');
+    setBusy(true);
+    try {
+      const loaded = await loadRealOwnerFacility(lookupId);
+      reloadModeList(false, loaded.id);
+      setLookupId('');
+      setStatusMessage(`Đã tải cơ sở thật "${loaded.name}" (#${loaded.id}) từ API.`);
+    } catch (error) {
+      setErrorMessage(describeOwnerError(error, 'Không tải được chi tiết cơ sở từ API.'));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -130,33 +214,7 @@ export function FacilityManagementPage() {
         { sample: sampleMode },
       );
 
-      if (!sampleMode) {
-        setFacilities((prev) => [
-          ...prev,
-          {
-            id: created.id,
-            name: created.name,
-            address: created.address,
-            district: created.district,
-            description: created.description ?? '',
-            sportId: created.sportId,
-            sportName:
-              SAMPLE_SPORTS.find((s) => s.id === String(created.sportId))?.name ?? 'Sport',
-            amenityIds: created.amenityIds ?? [],
-            operatingHours: created.operatingHours ?? [],
-            courts: (created.courts ?? []).map((c) => ({
-              id: c.id,
-              name: c.name,
-              status: 'ACTIVE',
-              prices: c.initialPrice ? [c.initialPrice] : [],
-            })),
-          },
-        ]);
-        setSearchParams({ facilityId: created.id });
-        setViewMode('manage');
-      } else {
-        refreshFromSample(created.id);
-      }
+      reloadModeList(sampleMode, created.id);
       setStatusMessage(`Đã tạo cơ sở "${created.name}" (#${created.id}) thành công.`);
       setNewName('');
       setNewAddress('');
@@ -171,7 +229,7 @@ export function FacilityManagementPage() {
 
   async function handleUpdateProfile(event) {
     event.preventDefault();
-    if (!selectedFacility) return;
+    if (!canWriteSelectedFacility) return;
     setErrorMessage('');
     setStatusMessage('');
     setBusy(true);
@@ -185,26 +243,9 @@ export function FacilityManagementPage() {
           description: editDescription.trim() === '' ? null : editDescription,
           amenityIds: editAmenityIds,
         },
-        { sample: sampleMode },
+        { sample: sampleMode, facilitySource: selectedFacility.source },
       );
-      if (sampleMode) {
-        refreshFromSample(selectedFacility.id);
-      } else {
-        setFacilities((prev) =>
-          prev.map((item) =>
-            item.id === selectedFacility.id
-              ? {
-                  ...item,
-                  name: editName.trim(),
-                  address: editAddress.trim(),
-                  district: editDistrict.trim(),
-                  description: editDescription.trim(),
-                  amenityIds: [...editAmenityIds],
-                }
-              : item,
-          ),
-        );
-      }
+      reloadModeList(sampleMode, selectedFacility.id);
       setStatusMessage(`Đã cập nhật thông tin cơ sở "${editName.trim()}".`);
     } catch (error) {
       setErrorMessage(describeOwnerError(error));
@@ -215,7 +256,7 @@ export function FacilityManagementPage() {
 
   async function handleAddCourt(event) {
     event.preventDefault();
-    if (!selectedFacility) return;
+    if (!canWriteSelectedFacility) return;
     setErrorMessage('');
     setStatusMessage('');
     setBusy(true);
@@ -229,30 +270,9 @@ export function FacilityManagementPage() {
             effectiveFrom: addCourtEffective,
           },
         },
-        { sample: sampleMode },
+        { sample: sampleMode, facilitySource: selectedFacility.source },
       );
-      if (sampleMode) {
-        refreshFromSample(selectedFacility.id);
-      } else {
-        setFacilities((prev) =>
-          prev.map((item) =>
-            item.id === selectedFacility.id
-              ? {
-                  ...item,
-                  courts: [
-                    ...item.courts,
-                    {
-                      id: created.id,
-                      name: created.name,
-                      status: 'ACTIVE',
-                      prices: created.initialPrice ? [created.initialPrice] : [],
-                    },
-                  ],
-                }
-              : item,
-          ),
-        );
-      }
+      reloadModeList(sampleMode, selectedFacility.id);
       setStatusMessage(`Đã thêm sân "${created.name}".`);
       setAddCourtName('');
     } catch (error) {
@@ -263,30 +283,16 @@ export function FacilityManagementPage() {
   }
 
   async function handleConfirmRename(courtId) {
-    if (!selectedFacility) return;
+    if (!canWriteSelectedFacility) return;
     setErrorMessage('');
     setStatusMessage('');
     setBusy(true);
     try {
       const updated = await renameOwnerCourt(selectedFacility.id, courtId, renameValue, {
         sample: sampleMode,
+        facilitySource: selectedFacility.source,
       });
-      if (sampleMode) {
-        refreshFromSample(selectedFacility.id);
-      } else {
-        setFacilities((prev) =>
-          prev.map((item) =>
-            item.id === selectedFacility.id
-              ? {
-                  ...item,
-                  courts: item.courts.map((c) =>
-                    c.id === courtId ? { ...c, name: updated.name } : c,
-                  ),
-                }
-              : item,
-          ),
-        );
-      }
+      reloadModeList(sampleMode, selectedFacility.id);
       setRenamingCourtId('');
       setStatusMessage(`Đã đổi tên sân thành "${updated.name}".`);
     } catch (error) {
@@ -298,7 +304,7 @@ export function FacilityManagementPage() {
 
   async function handleSubmitPrice(event) {
     event.preventDefault();
-    if (!selectedFacility || !editingPriceCourtId) return;
+    if (!canWriteSelectedFacility || !editingPriceCourtId) return;
     setErrorMessage('');
     setStatusMessage('');
     setBusy(true);
@@ -307,35 +313,9 @@ export function FacilityManagementPage() {
         selectedFacility.id,
         editingPriceCourtId,
         { amountPerSlot: priceAmount, effectiveFrom: priceEffectiveFrom },
-        { sample: sampleMode },
+        { sample: sampleMode, facilitySource: selectedFacility.source },
       );
-      if (sampleMode) {
-        refreshFromSample(selectedFacility.id);
-      } else {
-        setFacilities((prev) =>
-          prev.map((item) =>
-            item.id === selectedFacility.id
-              ? {
-                  ...item,
-                  courts: item.courts.map((c) =>
-                    c.id === editingPriceCourtId
-                      ? {
-                          ...c,
-                          prices: [
-                            ...c.prices,
-                            {
-                              amountPerSlot: updated.amountPerSlot,
-                              effectiveFrom: updated.effectiveFrom,
-                            },
-                          ],
-                        }
-                      : c,
-                  ),
-                }
-              : item,
-          ),
-        );
-      }
+      reloadModeList(sampleMode, selectedFacility.id);
       setEditingPriceCourtId('');
       setStatusMessage(
         `Đã lưu mức giá ${formatVnd(updated.amountPerSlot)} hiệu lực từ ${updated.effectiveFrom}.`,
@@ -346,6 +326,9 @@ export function FacilityManagementPage() {
       setBusy(false);
     }
   }
+
+  const schedulePath = buildOwnerToolPath('/owner/schedule', activeFacilityId);
+  const directBookingPath = buildOwnerToolPath('/owner/direct-booking', activeFacilityId);
 
   return (
     <div className="cc-shell">
@@ -358,13 +341,13 @@ export function FacilityManagementPage() {
             <Link to="/owner" className="cc-nav-link">
               Tổng quan (UI-12)
             </Link>
-            <Link to="/owner/facilities" className="cc-nav-link">
+            <Link to={buildOwnerToolPath('/owner/facilities', activeFacilityId)} className="cc-nav-link">
               Cơ sở, sân & giá (UI-13)
             </Link>
-            <Link to="/owner/schedule" className="cc-nav-link">
+            <Link to={schedulePath} className="cc-nav-link">
               Lịch sân (UI-14)
             </Link>
-            <Link to="/owner/direct-booking" className="cc-nav-link">
+            <Link to={directBookingPath} className="cc-nav-link">
               Đặt tại quầy (UI-15)
             </Link>
           </nav>
@@ -384,10 +367,7 @@ export function FacilityManagementPage() {
                 <input
                   type="checkbox"
                   checked={sampleMode}
-                  onChange={(event) => {
-                    setSampleMode(event.target.checked);
-                    setSampleOwnerMode(event.target.checked);
-                  }}
+                  onChange={(event) => handleToggleMode(event.target.checked)}
                 />
                 Dữ liệu mẫu cục bộ
               </label>
@@ -408,6 +388,22 @@ export function FacilityManagementPage() {
               </button>
             </div>
           </div>
+
+          {!sampleMode && viewMode === 'manage' && (
+            <form className="cc-toolbar-actions" onSubmit={handleLoadRealFacility} noValidate>
+              <label className="cc-field">
+                <span>Nhập mã cơ sở thật để tải chi tiết (`GET /api/v1/facilities/:id`)</span>
+                <input
+                  value={lookupId}
+                  onChange={(event) => setLookupId(event.target.value)}
+                  placeholder="Ví dụ: 1"
+                />
+              </label>
+              <button type="submit" className="cc-btn-secondary" disabled={busy}>
+                {busy ? 'Đang tải…' : 'Tải chi tiết cơ sở'}
+              </button>
+            </form>
+          )}
 
           {statusMessage && (
             <div role="status" className="cc-alert-success" data-testid="owner-status">
@@ -640,256 +636,286 @@ export function FacilityManagementPage() {
               </div>
             </form>
           </section>
+        ) : !canWriteSelectedFacility ? (
+          <section className="cc-card" data-testid="no-real-facility-selected">
+            <h2 className="cc-section-title">Chưa chọn cơ sở thật để chỉnh sửa</h2>
+            <p className="cc-card-meta">
+              Dữ liệu mẫu đã được xóa khi tắt chế độ mẫu để tránh gửi nhầm ID cơ sở mẫu sang API
+              thật. Hãy nhập mã cơ sở của bạn ở thanh phía trên để tải chi tiết hoặc bấm{' '}
+              <strong>+ Tạo cơ sở mới</strong>.
+            </p>
+          </section>
         ) : (
-          selectedFacility && (
-            <>
-              <section className="cc-card">
-                <div className="cc-schedule-toolbar">
+          <>
+            <section className="cc-card">
+              <div className="cc-schedule-toolbar">
+                <label className="cc-field">
+                  <span>Chọn chi nhánh đang quản lý (TC-208)</span>
+                  <select
+                    value={selectedFacility.id}
+                    onChange={(event) => setSearchParams({ facilityId: event.target.value })}
+                  >
+                    {facilities.map((facility) => (
+                      <option key={facility.id} value={facility.id}>
+                        #{facility.id} — {facility.name} ({facility.district})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="cc-toolbar-actions">
+                  <Link to={schedulePath} className="cc-btn-secondary">
+                    Lịch sân #{selectedFacility.id} (UI-14)
+                  </Link>
+                  <Link to={directBookingPath} className="cc-btn-secondary">
+                    Đặt tại quầy #{selectedFacility.id} (UI-15)
+                  </Link>
+                </div>
+              </div>
+
+              <form className="cc-auth-form" onSubmit={handleUpdateProfile} noValidate>
+                <h2 className="cc-section-title">
+                  Thông tin cơ sở (PATCH /owner/facilities/{selectedFacility.id})
+                </h2>
+                <div className="cc-filter-grid">
                   <label className="cc-field">
-                    <span>Chọn chi nhánh đang quản lý (TC-208)</span>
-                    <select
-                      value={selectedFacility.id}
-                      onChange={(event) => setSearchParams({ facilityId: event.target.value })}
-                    >
-                      {facilities.map((facility) => (
-                        <option key={facility.id} value={facility.id}>
-                          #{facility.id} — {facility.name} ({facility.district})
-                        </option>
-                      ))}
-                    </select>
+                    <span>Tên cơ sở *</span>
+                    <input
+                      value={editName}
+                      onChange={(event) => setEditName(event.target.value)}
+                    />
+                  </label>
+                  <label className="cc-field">
+                    <span>Quận / khu vực *</span>
+                    <input
+                      value={editDistrict}
+                      onChange={(event) => setEditDistrict(event.target.value)}
+                    />
+                  </label>
+                  <label className="cc-field">
+                    <span>Địa chỉ *</span>
+                    <input
+                      value={editAddress}
+                      onChange={(event) => setEditAddress(event.target.value)}
+                    />
+                  </label>
+                  <label className="cc-field">
+                    <span>Mô tả (để trống để xóa)</span>
+                    <input
+                      value={editDescription}
+                      onChange={(event) => setEditDescription(event.target.value)}
+                    />
                   </label>
                 </div>
 
-                <form className="cc-auth-form" onSubmit={handleUpdateProfile} noValidate>
-                  <h2 className="cc-section-title">
-                    Thông tin cơ sở (PATCH /owner/facilities/{selectedFacility.id})
-                  </h2>
-                  <div className="cc-filter-grid">
-                    <label className="cc-field">
-                      <span>Tên cơ sở *</span>
-                      <input
-                        value={editName}
-                        onChange={(event) => setEditName(event.target.value)}
-                      />
-                    </label>
-                    <label className="cc-field">
-                      <span>Quận / khu vực *</span>
-                      <input
-                        value={editDistrict}
-                        onChange={(event) => setEditDistrict(event.target.value)}
-                      />
-                    </label>
-                    <label className="cc-field">
-                      <span>Địa chỉ *</span>
-                      <input
-                        value={editAddress}
-                        onChange={(event) => setEditAddress(event.target.value)}
-                      />
-                    </label>
-                    <label className="cc-field">
-                      <span>Mô tả (để trống để xóa)</span>
-                      <input
-                        value={editDescription}
-                        onChange={(event) => setEditDescription(event.target.value)}
-                      />
-                    </label>
-                  </div>
-
-                  <div className="cc-amenity-row" role="group" aria-label="Cập nhật tiện ích">
-                    <span className="cc-amenity-label">Tiện ích:</span>
-                    {SAMPLE_AMENITIES.map((amenity) => {
-                      const active = editAmenityIds.includes(amenity.id);
-                      return (
-                        <button
-                          key={amenity.id}
-                          type="button"
-                          className={`cc-chip ${active ? 'cc-chip-active' : ''}`}
-                          aria-pressed={active}
-                          onClick={() =>
-                            toggleArrayId(editAmenityIds, setEditAmenityIds, amenity.id)
-                          }
-                        >
-                          {amenity.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="cc-form-actions">
-                    <button type="submit" className="cc-btn-primary" disabled={busy}>
-                      Lưu thông tin cơ sở
-                    </button>
-                  </div>
-                </form>
-              </section>
-
-              <section className="cc-card" aria-labelledby="courts-pricing-heading">
-                <h2 id="courts-pricing-heading" className="cc-section-title">
-                  Sân và bảng giá theo thời gian hiệu lực (UC-09, UC-10)
-                </h2>
-
-                <div className="cc-info-list">
-                  {selectedFacility.courts.map((court) => {
-                    const currentPrice = getEffectiveCurrentPrice(court.prices);
-                    const isRenaming = renamingCourtId === court.id;
-                    const isEditingPrice = editingPriceCourtId === court.id;
-
+                <div className="cc-amenity-row" role="group" aria-label="Cập nhật tiện ích">
+                  <span className="cc-amenity-label">Tiện ích:</span>
+                  {SAMPLE_AMENITIES.map((amenity) => {
+                    const active = editAmenityIds.includes(amenity.id);
                     return (
-                      <div key={court.id} className="cc-card">
-                        <div className="cc-card-top">
-                          <div>
-                            <strong>{court.name}</strong>{' '}
-                            <span className="cc-card-meta">(#{court.id})</span>
-                          </div>
-                          <span className="cc-price">
-                            Giá hiện tại: {formatVnd(currentPrice)} / 30p
-                          </span>
-                        </div>
-
-                        <div className="cc-tags">
-                          {court.prices.map((tier) => (
-                            <span key={tier.effectiveFrom} className="cc-tag">
-                              {formatVnd(tier.amountPerSlot)} từ {tier.effectiveFrom}
-                            </span>
-                          ))}
-                        </div>
-
-                        <div className="cc-form-actions">
-                          <button
-                            type="button"
-                            className="cc-btn-secondary"
-                            onClick={() => {
-                              setRenamingCourtId(court.id);
-                              setRenameValue(court.name);
-                            }}
-                          >
-                            Đổi tên sân
-                          </button>
-                          <button
-                            type="button"
-                            className="cc-btn-primary"
-                            onClick={() => {
-                              setEditingPriceCourtId(court.id);
-                              setPriceAmount(
-                                currentPrice !== null ? String(currentPrice) : '100000',
-                              );
-                              setPriceEffectiveFrom(defaultLocalDatetime());
-                            }}
-                          >
-                            Cập nhật giá (UC-10)
-                          </button>
-                        </div>
-
-                        {isRenaming && (
-                          <div className="cc-form-actions">
-                            <input
-                              aria-label={`Tên mới cho ${court.name}`}
-                              value={renameValue}
-                              onChange={(event) => setRenameValue(event.target.value)}
-                            />
-                            <button
-                              type="button"
-                              className="cc-btn-primary"
-                              disabled={busy}
-                              onClick={() => handleConfirmRename(court.id)}
-                            >
-                              Lưu tên
-                            </button>
-                            <button
-                              type="button"
-                              className="cc-btn-secondary"
-                              onClick={() => setRenamingCourtId('')}
-                            >
-                              Hủy
-                            </button>
-                          </div>
-                        )}
-
-                        {isEditingPrice && (
-                          <form
-                            className="cc-auth-form"
-                            onSubmit={handleSubmitPrice}
-                            noValidate
-                            data-testid="price-edit-form"
-                          >
-                            <div className="cc-filter-grid">
-                              <label className="cc-field">
-                                <span>Giá mỗi slot 30p (VND, &ge; 0)</span>
-                                <input
-                                  type="number"
-                                  min="0"
-                                  value={priceAmount}
-                                  onChange={(event) => setPriceAmount(event.target.value)}
-                                />
-                              </label>
-                              <label className="cc-field">
-                                <span>Áp dụng từ thời điểm</span>
-                                <input
-                                  type="datetime-local"
-                                  value={priceEffectiveFrom}
-                                  onChange={(event) => setPriceEffectiveFrom(event.target.value)}
-                                />
-                              </label>
-                            </div>
-                            <div className="cc-form-actions">
-                              <button type="submit" className="cc-btn-primary" disabled={busy}>
-                                Lưu giá mới
-                              </button>
-                              <button
-                                type="button"
-                                className="cc-btn-secondary"
-                                onClick={() => setEditingPriceCourtId('')}
-                              >
-                                Hủy chỉnh sửa
-                              </button>
-                            </div>
-                          </form>
-                        )}
-                      </div>
+                      <button
+                        key={amenity.id}
+                        type="button"
+                        className={`cc-chip ${active ? 'cc-chip-active' : ''}`}
+                        aria-pressed={active}
+                        onClick={() =>
+                          toggleArrayId(editAmenityIds, setEditAmenityIds, amenity.id)
+                        }
+                      >
+                        {amenity.name}
+                      </button>
                     );
                   })}
                 </div>
 
-                <form className="cc-auth-form cc-sample-box" onSubmit={handleAddCourt} noValidate>
-                  <h3 className="cc-subtitle">
-                    Thêm sân mới vào cơ sở (POST .../courts — TC-206/207)
-                  </h3>
-                  <div className="cc-filter-grid">
-                    <label className="cc-field">
-                      <span>Tên sân mới *</span>
-                      <input
-                        value={addCourtName}
-                        onChange={(event) => setAddCourtName(event.target.value)}
-                        placeholder="Ví dụ: Court B"
-                      />
-                    </label>
-                    <label className="cc-field">
-                      <span>Giá khởi điểm (VND)</span>
-                      <input
-                        type="number"
-                        min="0"
-                        value={addCourtPrice}
-                        onChange={(event) => setAddCourtPrice(event.target.value)}
-                      />
-                    </label>
-                    <label className="cc-field">
-                      <span>Hiệu lực từ</span>
-                      <input
-                        type="datetime-local"
-                        value={addCourtEffective}
-                        onChange={(event) => setAddCourtEffective(event.target.value)}
-                      />
-                    </label>
-                  </div>
-                  <div className="cc-form-actions">
-                    <button type="submit" className="cc-btn-primary" disabled={busy}>
-                      + Thêm sân
-                    </button>
-                  </div>
-                </form>
-              </section>
-            </>
-          )
+                <div className="cc-form-actions">
+                  <button
+                    type="submit"
+                    className="cc-btn-primary"
+                    disabled={busy || !canWriteSelectedFacility}
+                  >
+                    Lưu thông tin cơ sở
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section className="cc-card" aria-labelledby="courts-pricing-heading">
+              <h2 id="courts-pricing-heading" className="cc-section-title">
+                Sân và bảng giá theo thời gian hiệu lực (UC-09, UC-10)
+              </h2>
+
+              <div className="cc-info-list">
+                {selectedFacility.courts.map((court) => {
+                  const currentPrice = getEffectiveCurrentPrice(court.prices);
+                  const isRenaming = renamingCourtId === court.id;
+                  const isEditingPrice = editingPriceCourtId === court.id;
+
+                  return (
+                    <div key={court.id} className="cc-card">
+                      <div className="cc-card-top">
+                        <div>
+                          <strong>{court.name}</strong>{' '}
+                          <span className="cc-card-meta">(#{court.id})</span>
+                        </div>
+                        <span className="cc-price">
+                          Giá hiện tại: {formatVnd(currentPrice)} / 30p
+                        </span>
+                      </div>
+
+                      <div className="cc-tags">
+                        {court.prices.map((tier) => (
+                          <span key={tier.effectiveFrom} className="cc-tag">
+                            {formatVnd(tier.amountPerSlot)} từ {tier.effectiveFrom}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="cc-form-actions">
+                        <button
+                          type="button"
+                          className="cc-btn-secondary"
+                          disabled={!canWriteSelectedFacility}
+                          onClick={() => {
+                            setRenamingCourtId(court.id);
+                            setRenameValue(court.name);
+                          }}
+                        >
+                          Đổi tên sân
+                        </button>
+                        <button
+                          type="button"
+                          className="cc-btn-primary"
+                          disabled={!canWriteSelectedFacility}
+                          onClick={() => {
+                            setEditingPriceCourtId(court.id);
+                            setPriceAmount(
+                              currentPrice !== null ? String(currentPrice) : '100000',
+                            );
+                            setPriceEffectiveFrom(defaultLocalDatetime());
+                          }}
+                        >
+                          Cập nhật giá (UC-10)
+                        </button>
+                      </div>
+
+                      {isRenaming && (
+                        <div className="cc-form-actions">
+                          <input
+                            aria-label={`Tên mới cho ${court.name}`}
+                            value={renameValue}
+                            onChange={(event) => setRenameValue(event.target.value)}
+                          />
+                          <button
+                            type="button"
+                            className="cc-btn-primary"
+                            disabled={busy || !canWriteSelectedFacility}
+                            onClick={() => handleConfirmRename(court.id)}
+                          >
+                            Lưu tên
+                          </button>
+                          <button
+                            type="button"
+                            className="cc-btn-secondary"
+                            onClick={() => setRenamingCourtId('')}
+                          >
+                            Hủy
+                          </button>
+                        </div>
+                      )}
+
+                      {isEditingPrice && (
+                        <form
+                          className="cc-auth-form"
+                          onSubmit={handleSubmitPrice}
+                          noValidate
+                          data-testid="price-edit-form"
+                        >
+                          <div className="cc-filter-grid">
+                            <label className="cc-field">
+                              <span>Giá mỗi slot 30p (VND, &ge; 0)</span>
+                              <input
+                                type="number"
+                                min="0"
+                                value={priceAmount}
+                                onChange={(event) => setPriceAmount(event.target.value)}
+                              />
+                            </label>
+                            <label className="cc-field">
+                              <span>Áp dụng từ thời điểm</span>
+                              <input
+                                type="datetime-local"
+                                value={priceEffectiveFrom}
+                                onChange={(event) => setPriceEffectiveFrom(event.target.value)}
+                              />
+                            </label>
+                          </div>
+                          <div className="cc-form-actions">
+                            <button
+                              type="submit"
+                              className="cc-btn-primary"
+                              disabled={busy || !canWriteSelectedFacility}
+                            >
+                              Lưu giá mới
+                            </button>
+                            <button
+                              type="button"
+                              className="cc-btn-secondary"
+                              onClick={() => setEditingPriceCourtId('')}
+                            >
+                              Hủy chỉnh sửa
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <form className="cc-auth-form cc-sample-box" onSubmit={handleAddCourt} noValidate>
+                <h3 className="cc-subtitle">
+                  Thêm sân mới vào cơ sở (POST .../courts — TC-206/207)
+                </h3>
+                <div className="cc-filter-grid">
+                  <label className="cc-field">
+                    <span>Tên sân mới *</span>
+                    <input
+                      value={addCourtName}
+                      onChange={(event) => setAddCourtName(event.target.value)}
+                      placeholder="Ví dụ: Court B"
+                    />
+                  </label>
+                  <label className="cc-field">
+                    <span>Giá khởi điểm (VND)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={addCourtPrice}
+                      onChange={(event) => setAddCourtPrice(event.target.value)}
+                    />
+                  </label>
+                  <label className="cc-field">
+                    <span>Hiệu lực từ</span>
+                    <input
+                      type="datetime-local"
+                      value={addCourtEffective}
+                      onChange={(event) => setAddCourtEffective(event.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="cc-form-actions">
+                  <button
+                    type="submit"
+                    className="cc-btn-primary"
+                    disabled={busy || !canWriteSelectedFacility}
+                  >
+                    + Thêm sân
+                  </button>
+                </div>
+              </form>
+            </section>
+          </>
         )}
       </main>
     </div>

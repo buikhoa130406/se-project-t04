@@ -4,6 +4,8 @@ export const ACCESS_TOKEN_STORAGE_KEY = 'courtconnect.accessToken';
 export const USER_STORAGE_KEY = 'courtconnect.authUser';
 export const OWNER_MODE_STORAGE_KEY = 'courtconnect.ownerMode';
 
+const MAX_PG_BIGINT = 9223372036854775807n;
+
 export const SAMPLE_SPORTS = [
   { id: '1', name: 'Badminton' },
   { id: '2', name: 'Football' },
@@ -32,6 +34,7 @@ function createInitialSampleState() {
     facilities: [
       {
         id: '1',
+        source: 'sample',
         ownerId: '1',
         name: 'CourtConnect Center',
         address: '100 Test St',
@@ -66,6 +69,7 @@ function createInitialSampleState() {
       },
       {
         id: '3',
+        source: 'sample',
         ownerId: '1',
         name: 'North Badminton Club',
         address: '300 Test St',
@@ -93,9 +97,11 @@ function createInitialSampleState() {
 }
 
 let sampleState = createInitialSampleState();
+let realSessionState = { accountKey: '', facilities: [] };
 
 export function resetSampleOwnerStore() {
   sampleState = createInitialSampleState();
+  realSessionState = { accountKey: '', facilities: [] };
 }
 
 export function getAccessToken() {
@@ -116,7 +122,43 @@ export function getStoredOwnerUser() {
   }
 }
 
+export function getOwnerAccountScopeKey() {
+  const token = getAccessToken() ?? '';
+  const userId = getStoredOwnerUser()?.id ?? '';
+  return `${token}|${userId}`;
+}
+
+export function clearRealSessionFacilities() {
+  realSessionState = { accountKey: getOwnerAccountScopeKey(), facilities: [] };
+}
+
+function ensureRealAccountScope() {
+  const currentKey = getOwnerAccountScopeKey();
+  if (realSessionState.accountKey !== currentKey) {
+    realSessionState = { accountKey: currentKey, facilities: [] };
+  }
+}
+
+export function parseOwnerId(value, fieldName = 'facilityId') {
+  const raw = String(value ?? '').trim();
+  if (!/^[1-9]\d{0,18}$/.test(raw) || BigInt(raw) > MAX_PG_BIGINT) {
+    throw new ApiRequestError(400, {
+      code: 'VALIDATION_ERROR',
+      message: `Mã ${fieldName} phải là số nguyên dương hợp lệ.`,
+      details: { field: fieldName },
+    });
+  }
+  return raw;
+}
+
+export function buildOwnerToolPath(basePath, facilityId) {
+  const raw = String(facilityId ?? '').trim();
+  if (!raw) return basePath;
+  return `${basePath}?facilityId=${encodeURIComponent(raw)}`;
+}
+
 export function signInSampleOwner() {
+  clearRealSessionFacilities();
   try {
     globalThis.localStorage?.setItem(ACCESS_TOKEN_STORAGE_KEY, 'sample-jwt.1.FACILITY_OWNER');
     globalThis.localStorage?.setItem(
@@ -146,13 +188,15 @@ export function isSampleOwnerMode() {
     if (mode === 'api') return false;
     if (mode === 'sample') return true;
     const token = getAccessToken();
-    return !token || token.startsWith('sample-jwt.');
+    if (token && !token.startsWith('sample-jwt.')) return false;
+    return true;
   } catch {
     return true;
   }
 }
 
 export function setSampleOwnerMode(enabled) {
+  clearRealSessionFacilities();
   try {
     globalThis.localStorage?.setItem(OWNER_MODE_STORAGE_KEY, enabled ? 'sample' : 'api');
   } catch {
@@ -162,6 +206,135 @@ export function setSampleOwnerMode(enabled) {
 
 function authed(options = {}) {
   return { ...options, token: options.token ?? getAccessToken() ?? undefined };
+}
+
+function cloneFacilityView(facility) {
+  return {
+    ...facility,
+    amenityIds: [...(facility.amenityIds ?? [])],
+    operatingHours: (facility.operatingHours ?? []).map((hour) => ({ ...hour })),
+    courts: (facility.courts ?? []).map((court) => ({
+      ...court,
+      prices: [...(court.prices ?? [])].sort(
+        (a, b) => new Date(a.effectiveFrom).getTime() - new Date(b.effectiveFrom).getTime(),
+      ),
+    })),
+  };
+}
+
+export function listSampleFacilities() {
+  return sampleState.facilities.map((facility) =>
+    cloneFacilityView({ ...facility, source: 'sample' }),
+  );
+}
+
+export function listRealSessionFacilities() {
+  ensureRealAccountScope();
+  return realSessionState.facilities.map((facility) =>
+    cloneFacilityView({ ...facility, source: 'real' }),
+  );
+}
+
+export function listOwnerFacilitiesForMode({ sample = isSampleOwnerMode() } = {}) {
+  return sample ? listSampleFacilities() : listRealSessionFacilities();
+}
+
+function upsertRealFacility(normalized) {
+  ensureRealAccountScope();
+  const clean = { ...normalized, id: String(normalized.id), source: 'real' };
+  const idx = realSessionState.facilities.findIndex((item) => item.id === clean.id);
+  if (idx >= 0) {
+    realSessionState.facilities[idx] = clean;
+  } else {
+    realSessionState.facilities.push(clean);
+  }
+  return cloneFacilityView(clean);
+}
+
+function requireRealSelectedFacility(facilityId, options = {}) {
+  ensureRealAccountScope();
+  if (options.facilitySource === 'sample') {
+    throw new ApiRequestError(400, {
+      code: 'VALIDATION_ERROR',
+      message: 'Không được gửi cơ sở mẫu sang API thật. Hãy tải hoặc tạo cơ sở thật trước.',
+    });
+  }
+  const id = parseOwnerId(facilityId, 'facilityId');
+  const found = realSessionState.facilities.find((item) => item.id === id);
+  if (!found) {
+    throw new ApiRequestError(400, {
+      code: 'VALIDATION_ERROR',
+      message: 'Chưa chọn cơ sở thật đã xác minh. Vui lòng nhập mã cơ sở để tải chi tiết hoặc tạo cơ sở mới.',
+    });
+  }
+  return found;
+}
+
+export function normalizeRealFacilityPayload(raw) {
+  const id = String(raw?.id ?? '');
+  const amenityIds = Array.isArray(raw?.amenityIds)
+    ? raw.amenityIds.map(String)
+    : Array.isArray(raw?.amenities)
+      ? raw.amenities.map((item) => String(typeof item === 'object' ? item.id : item))
+      : [];
+  const sportName =
+    raw?.sportName ||
+    SAMPLE_SPORTS.find((sport) => sport.id === String(raw?.sportId))?.name ||
+    `Môn #${raw?.sportId ?? ''}`;
+
+  const courts = (raw?.courts ?? []).map((court) => {
+    let prices = [];
+    if (Array.isArray(court.prices)) {
+      prices = court.prices;
+    } else if (court.initialPrice) {
+      prices = [
+        {
+          amountPerSlot: Number(court.initialPrice.amountPerSlot),
+          effectiveFrom: court.initialPrice.effectiveFrom || '2026-01-01T00:00:00.000Z',
+        },
+      ];
+    } else if (court.currentPricePerSlot !== null && court.currentPricePerSlot !== undefined) {
+      prices = [
+        {
+          amountPerSlot: Number(court.currentPricePerSlot),
+          effectiveFrom: '2026-01-01T00:00:00.000Z',
+        },
+      ];
+    }
+    return {
+      id: String(court.id),
+      name: court.name,
+      status: court.status ?? 'ACTIVE',
+      prices,
+    };
+  });
+
+  return {
+    id,
+    source: 'real',
+    name: raw?.name ?? '',
+    address: raw?.address ?? '',
+    district: raw?.district ?? '',
+    description: raw?.description ?? '',
+    sportId: String(raw?.sportId ?? ''),
+    sportName,
+    amenityIds,
+    operatingHours: (raw?.operatingHours ?? []).map((row) => ({
+      dayOfWeek: Number(row.dayOfWeek),
+      openTime: String(row.openTime ?? '').slice(0, 5),
+      closeTime: String(row.closeTime ?? '').slice(0, 5),
+    })),
+    courts,
+  };
+}
+
+export async function loadRealOwnerFacility(rawFacilityId, options = {}) {
+  const facilityId = parseOwnerId(rawFacilityId, 'facilityId');
+  const detail = await apiRequest(
+    `/facilities/${encodeURIComponent(facilityId)}`,
+    authed(options),
+  );
+  return upsertRealFacility(normalizeRealFacilityPayload(detail));
 }
 
 export function normalizePriceInput(input) {
@@ -265,13 +438,7 @@ export function validateCreateFacilityInput(input) {
       details: { field: 'district' },
     });
   }
-  if (!/^[1-9]\d{0,18}$/.test(sportId)) {
-    throw new ApiRequestError(400, {
-      code: 'VALIDATION_ERROR',
-      message: 'Vui lòng chọn môn thể thao hợp lệ.',
-      details: { field: 'sportId' },
-    });
-  }
+  parseOwnerId(sportId, 'sportId');
 
   const operatingHours = validateOperatingHours(input?.operatingHours);
   if (!Array.isArray(input?.courts) || input.courts.length === 0) {
@@ -307,7 +474,7 @@ export function validateCreateFacilityInput(input) {
     };
   });
 
-  const amenityIds = [...new Set((input?.amenityIds ?? []).map((item) => String(item)))];
+  const amenityIds = [...new Set((input?.amenityIds ?? []).map((item) => parseOwnerId(item, 'amenityIds')))];
   const payload = {
     name,
     address,
@@ -317,7 +484,11 @@ export function validateCreateFacilityInput(input) {
     operatingHours,
     courts,
   };
-  if (input?.description !== undefined && input.description !== null && String(input.description).trim() !== '') {
+  if (
+    input?.description !== undefined &&
+    input.description !== null &&
+    String(input.description).trim() !== ''
+  ) {
     payload.description = String(input.description).trim();
   }
   return payload;
@@ -340,30 +511,20 @@ export function describeOwnerError(error, fallback = 'Không thể thực hiện
   }
 }
 
-export function listSampleFacilities() {
-  return sampleState.facilities.map((facility) => ({
-    ...facility,
-    amenityIds: [...facility.amenityIds],
-    operatingHours: facility.operatingHours.map((hour) => ({ ...hour })),
-    courts: facility.courts.map((court) => ({
-      ...court,
-      prices: [...court.prices].sort(
-        (a, b) => new Date(a.effectiveFrom).getTime() - new Date(b.effectiveFrom).getTime(),
-      ),
-    })),
-  }));
-}
-
 export async function createOwnerFacility(input, options = {}) {
   const payload = validateCreateFacilityInput(input);
   const useSample = options.sample ?? isSampleOwnerMode();
   if (useSample) {
     const sport = SAMPLE_SPORTS.find((item) => item.id === payload.sportId);
     if (!sport) {
-      throw new ApiRequestError(400, { code: 'VALIDATION_ERROR', message: 'Môn thể thao không tồn tại.' });
+      throw new ApiRequestError(400, {
+        code: 'VALIDATION_ERROR',
+        message: 'Môn thể thao không tồn tại.',
+      });
     }
     const created = {
       id: String(sampleState.nextFacilityId++),
+      source: 'sample',
       ownerId: '1',
       name: payload.name,
       address: payload.address,
@@ -391,44 +552,76 @@ export async function createOwnerFacility(input, options = {}) {
     };
   }
 
-  return apiRequest('/owner/facilities', {
+  const created = await apiRequest('/owner/facilities', {
     ...authed(options),
     method: 'POST',
     body: payload,
   });
+  upsertRealFacility(
+    normalizeRealFacilityPayload({
+      ...payload,
+      ...created,
+      courts: (created?.courts ?? []).map((court, idx) => ({
+        ...court,
+        initialPrice: court.initialPrice ?? payload.courts[idx]?.initialPrice,
+      })),
+    }),
+  );
+  return created;
 }
 
 export async function updateOwnerFacility(facilityId, patch, options = {}) {
   const body = {};
   if ('name' in patch) {
     const name = String(patch.name ?? '').trim();
-    if (!name) throw new ApiRequestError(400, { code: 'VALIDATION_ERROR', message: 'Tên cơ sở không được để trống.' });
+    if (!name) {
+      throw new ApiRequestError(400, {
+        code: 'VALIDATION_ERROR',
+        message: 'Tên cơ sở không được để trống.',
+      });
+    }
     body.name = name;
   }
   if ('address' in patch) {
     const address = String(patch.address ?? '').trim();
-    if (!address) throw new ApiRequestError(400, { code: 'VALIDATION_ERROR', message: 'Địa chỉ không được để trống.' });
+    if (!address) {
+      throw new ApiRequestError(400, {
+        code: 'VALIDATION_ERROR',
+        message: 'Địa chỉ không được để trống.',
+      });
+    }
     body.address = address;
   }
   if ('district' in patch) {
     const district = String(patch.district ?? '').trim();
-    if (!district) throw new ApiRequestError(400, { code: 'VALIDATION_ERROR', message: 'Khu vực không được để trống.' });
+    if (!district) {
+      throw new ApiRequestError(400, {
+        code: 'VALIDATION_ERROR',
+        message: 'Khu vực không được để trống.',
+      });
+    }
     body.district = district;
   }
   if ('description' in patch) {
-    body.description = patch.description === null || String(patch.description).trim() === ''
-      ? null
-      : String(patch.description).trim();
+    body.description =
+      patch.description === null || String(patch.description).trim() === ''
+        ? null
+        : String(patch.description).trim();
   }
   if ('amenityIds' in patch) {
-    body.amenityIds = [...new Set((patch.amenityIds ?? []).map((item) => String(item)))];
+    body.amenityIds = [
+      ...new Set((patch.amenityIds ?? []).map((item) => parseOwnerId(item, 'amenityIds'))),
+    ];
   }
 
   const useSample = options.sample ?? isSampleOwnerMode();
   if (useSample) {
     const target = sampleState.facilities.find((item) => item.id === String(facilityId));
     if (!target) {
-      throw new ApiRequestError(404, { code: 'FACILITY_NOT_FOUND', message: 'Không tìm thấy cơ sở.' });
+      throw new ApiRequestError(404, {
+        code: 'FACILITY_NOT_FOUND',
+        message: 'Không tìm thấy cơ sở.',
+      });
     }
     Object.assign(target, {
       ...body,
@@ -437,17 +630,26 @@ export async function updateOwnerFacility(facilityId, patch, options = {}) {
     return { ...target, description: target.description || null };
   }
 
-  return apiRequest(`/owner/facilities/${encodeURIComponent(facilityId)}`, {
+  const realTarget = requireRealSelectedFacility(facilityId, options);
+  const updated = await apiRequest(`/owner/facilities/${encodeURIComponent(realTarget.id)}`, {
     ...authed(options),
     method: 'PATCH',
     body,
   });
+  Object.assign(realTarget, {
+    ...body,
+    description: 'description' in body ? (body.description ?? '') : realTarget.description,
+  });
+  return updated;
 }
 
 export async function addOwnerCourt(facilityId, courtInput, options = {}) {
   const name = String(courtInput?.name ?? '').trim();
   if (!name) {
-    throw new ApiRequestError(400, { code: 'VALIDATION_ERROR', message: 'Tên sân không được để trống.' });
+    throw new ApiRequestError(400, {
+      code: 'VALIDATION_ERROR',
+      message: 'Tên sân không được để trống.',
+    });
   }
   const initialPrice = normalizePriceInput(courtInput?.initialPrice);
   const body = { name, initialPrice };
@@ -456,9 +658,14 @@ export async function addOwnerCourt(facilityId, courtInput, options = {}) {
   if (useSample) {
     const facility = sampleState.facilities.find((item) => item.id === String(facilityId));
     if (!facility) {
-      throw new ApiRequestError(404, { code: 'FACILITY_NOT_FOUND', message: 'Không tìm thấy cơ sở.' });
+      throw new ApiRequestError(404, {
+        code: 'FACILITY_NOT_FOUND',
+        message: 'Không tìm thấy cơ sở.',
+      });
     }
-    if (facility.courts.some((c) => c.status === 'ACTIVE' && c.name.toLowerCase() === name.toLowerCase())) {
+    if (
+      facility.courts.some((c) => c.status === 'ACTIVE' && c.name.toLowerCase() === name.toLowerCase())
+    ) {
       throw new ApiRequestError(400, {
         code: 'VALIDATION_ERROR',
         message: 'Tên sân đã tồn tại trong cơ sở này.',
@@ -474,27 +681,50 @@ export async function addOwnerCourt(facilityId, courtInput, options = {}) {
     return { id: court.id, name: court.name, initialPrice };
   }
 
-  return apiRequest(`/owner/facilities/${encodeURIComponent(facilityId)}/courts`, {
-    ...authed(options),
-    method: 'POST',
-    body,
+  const realTarget = requireRealSelectedFacility(facilityId, options);
+  const created = await apiRequest(
+    `/owner/facilities/${encodeURIComponent(realTarget.id)}/courts`,
+    {
+      ...authed(options),
+      method: 'POST',
+      body,
+    },
+  );
+  realTarget.courts.push({
+    id: String(created.id),
+    name: created.name ?? name,
+    status: 'ACTIVE',
+    prices: [initialPrice],
   });
+  return created;
 }
 
 export async function renameOwnerCourt(facilityId, courtId, rawName, options = {}) {
   const name = String(rawName ?? '').trim();
   if (!name) {
-    throw new ApiRequestError(400, { code: 'VALIDATION_ERROR', message: 'Tên sân mới không được để trống.' });
+    throw new ApiRequestError(400, {
+      code: 'VALIDATION_ERROR',
+      message: 'Tên sân mới không được để trống.',
+    });
   }
+  const cleanCourtId = parseOwnerId(courtId, 'courtId');
   const useSample = options.sample ?? isSampleOwnerMode();
   if (useSample) {
     const facility = sampleState.facilities.find((item) => item.id === String(facilityId));
     if (!facility) {
-      throw new ApiRequestError(404, { code: 'FACILITY_NOT_FOUND', message: 'Không tìm thấy cơ sở.' });
+      throw new ApiRequestError(404, {
+        code: 'FACILITY_NOT_FOUND',
+        message: 'Không tìm thấy cơ sở.',
+      });
     }
-    const court = facility.courts.find((item) => item.id === String(courtId) && item.status === 'ACTIVE');
+    const court = facility.courts.find(
+      (item) => item.id === cleanCourtId && item.status === 'ACTIVE',
+    );
     if (!court) {
-      throw new ApiRequestError(404, { code: 'COURT_NOT_FOUND', message: 'Không tìm thấy sân.' });
+      throw new ApiRequestError(404, {
+        code: 'COURT_NOT_FOUND',
+        message: 'Không tìm thấy sân.',
+      });
     }
     if (
       facility.courts.some(
@@ -510,42 +740,70 @@ export async function renameOwnerCourt(facilityId, courtId, rawName, options = {
     return { id: court.id, name: court.name };
   }
 
-  return apiRequest(
-    `/owner/facilities/${encodeURIComponent(facilityId)}/courts/${encodeURIComponent(courtId)}`,
+  const realTarget = requireRealSelectedFacility(facilityId, options);
+  const updated = await apiRequest(
+    `/owner/facilities/${encodeURIComponent(realTarget.id)}/courts/${encodeURIComponent(cleanCourtId)}`,
     {
       ...authed(options),
       method: 'PATCH',
       body: { name },
     },
   );
+  const targetCourt = realTarget.courts.find((item) => item.id === cleanCourtId);
+  if (targetCourt) targetCourt.name = updated?.name ?? name;
+  return updated;
 }
 
 export async function updateCourtPrice(facilityId, courtId, priceInput, options = {}) {
+  const cleanCourtId = parseOwnerId(courtId, 'courtId');
   const body = normalizePriceInput(priceInput);
   const useSample = options.sample ?? isSampleOwnerMode();
   if (useSample) {
     const facility = sampleState.facilities.find((item) => item.id === String(facilityId));
     if (!facility) {
-      throw new ApiRequestError(404, { code: 'FACILITY_NOT_FOUND', message: 'Không tìm thấy cơ sở.' });
+      throw new ApiRequestError(404, {
+        code: 'FACILITY_NOT_FOUND',
+        message: 'Không tìm thấy cơ sở.',
+      });
     }
-    const court = facility.courts.find((item) => item.id === String(courtId) && item.status === 'ACTIVE');
+    const court = facility.courts.find(
+      (item) => item.id === cleanCourtId && item.status === 'ACTIVE',
+    );
     if (!court) {
-      throw new ApiRequestError(404, { code: 'COURT_NOT_FOUND', message: 'Không tìm thấy sân.' });
+      throw new ApiRequestError(404, {
+        code: 'COURT_NOT_FOUND',
+        message: 'Không tìm thấy sân.',
+      });
     }
     court.prices = court.prices.filter((p) => p.effectiveFrom !== body.effectiveFrom);
     court.prices.push(body);
-    court.prices.sort((a, b) => new Date(a.effectiveFrom).getTime() - new Date(b.effectiveFrom).getTime());
-    return { courtId: court.id, amountPerSlot: body.amountPerSlot, effectiveFrom: body.effectiveFrom };
+    court.prices.sort(
+      (a, b) => new Date(a.effectiveFrom).getTime() - new Date(b.effectiveFrom).getTime(),
+    );
+    return {
+      courtId: court.id,
+      amountPerSlot: body.amountPerSlot,
+      effectiveFrom: body.effectiveFrom,
+    };
   }
 
-  return apiRequest(
-    `/owner/facilities/${encodeURIComponent(facilityId)}/courts/${encodeURIComponent(courtId)}/price`,
+  const realTarget = requireRealSelectedFacility(facilityId, options);
+  const updated = await apiRequest(
+    `/owner/facilities/${encodeURIComponent(realTarget.id)}/courts/${encodeURIComponent(cleanCourtId)}/price`,
     {
       ...authed(options),
       method: 'PUT',
       body,
     },
   );
+  const targetCourt = realTarget.courts.find((item) => item.id === cleanCourtId);
+  if (targetCourt) {
+    targetCourt.prices = (targetCourt.prices ?? []).filter(
+      (p) => p.effectiveFrom !== body.effectiveFrom,
+    );
+    targetCourt.prices.push(body);
+  }
+  return updated;
 }
 
 export function formatVnd(amount) {
