@@ -32,6 +32,9 @@ npm run test:unit
 
 `npm run build` xuất frontend vào `src/web/dist/`. `npm run start:api` chạy backend từ root. Ở môi trường HTTPS, cấu hình reverse proxy để phục vụ frontend và chuyển `/api/v1/` vào API.
 
+- [Hướng dẫn dựng môi trường demo](docs/deployment/PA5-DEPLOYMENT.md)
+- [Hồ sơ bản phát hành PA5](docs/deployment/PA5-RELEASE-NOTES.md)
+
 ### Gắn thêm module
 
 - API nằm ở `src/api/src/modules/<module>/`. Router dùng đường dẫn tương đối, ví dụ `/auth/login`; Express gắn các router dưới `/api/v1` qua `createApp({ database, routers })`. Dùng `ApiError` trong `src/api/src/http/api-error.js` cho phản hồi lỗi nghiệp vụ. Test API import `createApp` và truyền DB/fixture phù hợp.
