@@ -10,8 +10,9 @@
 
 ## 1. Aggregation Rules & CSV Source Registry (PA4 §2.5.3, §2.6 & Issue #74)
 
-- **Unique Must TC count:** Every TC tracing to at least one PA2 `Must` FR/UC is counted **once** by unique `tc_id` (denominator = **218**). Multi-browser runs are tracked separately in `compatibility.md`.
-- **Deduplication across split API/UI CSV files:** When a TC spans both API and UI (e.g., `TC-127`, `TC-140` in `case-results-booking-api.csv` + `case-results-booking-ui.csv`, or Owner TCs across `case-results-owner*.csv` + `case-results-owner-ui.csv`), the unique `tc_id` is marked `Pass` in the summary **only when all required levels (API and E2E) have passed**. Partial verification (API passed, E2E pending) is tracked separately in Section 2.1 and counted as **`Not run`** in the exit criteria formula.
+- **Standardized `#74` CSV Schema:** All `case-results-*.csv` files follow the exact 10-column schema from `#74`: `case_id,level,configuration,build,tested_at,expected,actual,status,defect_url,evidence_url`.
+- **Unique Must TC count:** Every TC tracing to at least one PA2 `Must` FR/UC is counted **once** by unique `case_id` (denominator = **218**). Multi-browser runs are tracked separately in `compatibility.md`.
+- **Deduplication across split API/UI CSV files:** When a TC spans both API and UI (e.g., `TC-127`, `TC-140` in `case-results-booking-api.csv` + `case-results-booking-ui.csv`, or Owner TCs across `case-results-owner*.csv` + `case-results-owner-ui.csv`), the unique `case_id` is marked `Pass` in the summary **only when all required levels (API and E2E) have passed**. Partial verification (API passed, E2E pending) is tracked separately in Section 2.1 and counted as **`Not run`** in the exit criteria formula.
 - **Status definitions:** `Executed = Pass + Fail` (`Blocked` and `Not run` are never counted as Executed); `Pass Rate = Pass / Planned`.
 - **Registered CSV Sources Merged via `main`:**
   - `case-results-account.csv` — Account (`TC-001–022`, 22 TCs) — Owner: Khoa (API) / Vĩ (UI) (`#65`)
