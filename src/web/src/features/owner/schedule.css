@@ -1,0 +1,58 @@
+.owner-calendar {
+  width: min(60rem, calc(100% - 2rem));
+  margin: 2rem auto;
+  color: #163433;
+  font-family: system-ui, sans-serif;
+}
+.owner-calendar h1 { margin: .25rem 0 1.25rem; font-size: 2rem; }
+.owner-calendar nav { float: right; margin: .8rem 0; }
+.owner-calendar fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.owner-calendar .calendar-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  align-items: end;
+  margin-bottom: .6rem;
+}
+.owner-calendar label { display: block; margin-top: .6rem; font-weight: 600; }
+.owner-calendar input:not([type=checkbox]), .owner-calendar select, .owner-calendar button {
+  font: inherit;
+  border: 1px solid #a9c5bf;
+  border-radius: .6rem;
+  color: inherit;
+  background: white;
+  padding: .65rem .8rem;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.owner-calendar label input:not([type=checkbox]) { display: block; margin-top: .25rem; }
+.owner-calendar button { cursor: pointer; font-weight: 600; }
+.owner-calendar button:hover:enabled { border-color: #086c60; box-shadow: 0 0 0 1px #086c60; }
+.owner-calendar button:disabled { cursor: default; opacity: .65; }
+.owner-calendar button.primary, .owner-calendar button[aria-pressed=true] {
+  background: #075e54;
+  color: white;
+  border-color: #075e54;
+}
+.owner-calendar button.primary { margin: .8rem .5rem 0 0; }
+.owner-calendar .slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: .5rem;
+}
+.owner-calendar small { display: block; font-weight: 400; }
+.owner-calendar h2 small { font-size: 1rem; color: #43615f; }
+.owner-calendar .calendar-summary {
+  background: #e1f1ed;
+  padding: 1rem;
+  margin-top: 1rem;
+  border-radius: .8rem;
+}
+.owner-calendar .calendar-summary button { margin-right: .5rem; }
+.owner-calendar [role=alert] { color: #98291c; }
+.owner-calendar [role=status] { color: #075e54; font-weight: 600; }
+@media (max-width: 520px) {
+  .owner-calendar nav { float: none; }
+  .owner-calendar .calendar-fields label { width: 100%; }
+  .owner-calendar .calendar-fields input[type=time] { width: 46%; }
+}

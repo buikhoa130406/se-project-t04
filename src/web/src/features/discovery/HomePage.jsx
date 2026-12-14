@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { clearAuthSession, getCurrentUser, subscribeAuthChange } from '../auth/auth-session.js';
 import {
   fetchFacilityFilters,
   formatVnd,
@@ -9,6 +10,8 @@ import {
 
 export function HomePage() {
   const navigate = useNavigate();
+  const [user, setUser] = useState(getCurrentUser);
+  useEffect(() => subscribeAuthChange(() => setUser(getCurrentUser())), []);
   const [meta, setMeta] = useState({ sports: [], amenities: [], districts: [] });
   const [sportId, setSportId] = useState('');
   const [district, setDistrict] = useState('');
@@ -64,9 +67,21 @@ export function HomePage() {
             <Link to="/facilities" className="cc-nav-link">
               Tìm & lọc sân
             </Link>
-            <Link to="/login" className="cc-btn-outline">
-              Đăng nhập
-            </Link>
+            {user ? (
+              <>
+                {user.role === 'FACILITY_OWNER' ? (
+                  <Link to="/owner" className="cc-nav-link">Quản lý sân</Link>
+                ) : (
+                  <Link to="/bookings" className="cc-nav-link">Đơn đặt của tôi</Link>
+                )}
+                <button type="button" className="cc-btn-outline" onClick={clearAuthSession}>Đăng xuất</button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="cc-btn-outline">Đăng nhập</Link>
+                <Link to="/register" className="cc-nav-link">Đăng ký</Link>
+              </>
+            )}
           </nav>
         </div>
       </header>
