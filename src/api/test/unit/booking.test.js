@@ -1,3 +1,4 @@
+import { describe, expect, test } from '@jest/globals';
 /**
  * Unit Tests — Booking, Hold, ReleaseJob & Notifications Business Logic (PA5-05)
  * ESM-compatible with src/api/package.json ("type": "module").

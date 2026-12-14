@@ -20,7 +20,7 @@ export class BookingRepository {
     } catch (err) {
       try {
         await client.query('ROLLBACK');
-      } catch (_) {
+      } catch {
         // Ignore rollback error if connection already closed
       }
       throw err;

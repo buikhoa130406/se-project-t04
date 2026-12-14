@@ -549,7 +549,7 @@ export class BookingService {
               try {
                 const readClient = this.repo.pool || client;
                 conflictedSlots = await this.repo.findConflictingSlots(readClient, normalizedSlots);
-              } catch (_) {
+              } catch {
                 conflictedSlots = [];
               }
               throw new AppError(
@@ -954,7 +954,7 @@ export class BookingService {
           this.presenceMap.delete(String(locked.id));
           results.released.push(String(locked.id));
         });
-      } catch (_) {
+      } catch {
         results.failed.push(String(candidate.id));
       }
     }

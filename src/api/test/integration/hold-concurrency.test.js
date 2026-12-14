@@ -1,3 +1,4 @@
+import { describe, beforeAll, afterAll, beforeEach, expect, test } from '@jest/globals';
 /**
  * Concurrency & Timing Integration Tests against Real PostgreSQL 16 (PA5-05)
  * ESM-compatible with src/api/package.json ("type": "module").
