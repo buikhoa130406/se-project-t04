@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!src/
+!src/api/
+!src/api/**
+!src/web/
+!src/web/**
+!deploy/
+!deploy/nginx/
+!deploy/nginx/courtconnect.conf
+src/**/node_modules/
+src/**/dist/
+src/**/.env*
+src/**/coverage/
