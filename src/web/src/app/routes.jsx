@@ -1,3 +1,5 @@
+import { FacilityManagementPage } from '../features/owner/FacilityManagementPage.jsx';
+import { OwnerDashboardPage } from '../features/owner/OwnerDashboardPage.jsx';
 import { LoginPage } from '../features/auth/LoginPage.jsx';
 import { RegisterPage } from '../features/auth/RegisterPage.jsx';
 import { createBrowserRouter, Link, useSearchParams } from 'react-router-dom';
@@ -58,5 +60,7 @@ export const router = createBrowserRouter([
   { path: '/owner/direct-booking', element: <OwnerDirectBookingPlaceholderPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/register', element: <RegisterPage /> },
+  { path: '/owner', element: <OwnerDashboardPage /> },
+  { path: '/owner/facilities', element: <FacilityManagementPage /> },
   { path: '*', element: <NotFound /> },
 ]);
