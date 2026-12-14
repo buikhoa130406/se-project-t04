@@ -3,19 +3,30 @@ import crypto from 'node:crypto';
 
 /**
  * Shared E2E Booking Fixture (PA5-09 / #71)
- * Aligned with PA4 Test Plan §2.5.2, PA5-02 (seeds/test.sql), PA5-05 (#67), and PA5-06 (#68).
+ * Aligned with PA4 Test Plan §2.5.2, PA5-02 (seeds/test.sql / #80), PA5-05 (#67), and PA5-06 (#68).
  * Used by both UC-05 (booking-hold.spec.js — @nmt1206) and UC-06 (booking-confirm.spec.js — @Lysivi2005).
  */
 
 export const E2E_API_URL = process.env.E2E_API_URL || 'http://127.0.0.1:3001/api/v1';
 export const ACCESS_TOKEN_STORAGE_KEY = 'courtconnect.accessToken';
 
+/**
+ * Simulated test clock (Asia/Ho_Chi_Minh, UTC+7) kept in sync with API TEST_NOW / BookingService.setClock
+ * so re-runs near or after 2026-12-20 afternoon do not trip the 60-minute player booking cutoff
+ * while still hitting the seeded #80 price transition on 2026-12-20 18:30+07 (100k -> 120k).
+ */
+export const E2E_BOOKING_DATE = process.env.E2E_BOOKING_DATE || '2026-12-20';
+export const E2E_SIMULATED_NOW =
+  process.env.E2E_SIMULATED_NOW || `${E2E_BOOKING_DATE}T09:00:00+07:00`;
+
 export const FIXTURE = {
-  date: '2026-12-20', // Simulated play date D (Asia/Ho_Chi_Minh)
+  date: E2E_BOOKING_DATE,
+  simulatedNow: E2E_SIMULATED_NOW,
   facilityId: '1', // CourtConnect Center (Badminton, Thủ Đức)
   facilityName: 'CourtConnect Center',
-  court1: { id: '1', name: 'Court 1' }, // 100k before 18:30, 120k from 18:30
+  court1: { id: '1', name: 'Court 1' }, // 100k before 18:30, 120k from 18:30 (seeds/test.sql #80)
   court2: { id: '2', name: 'Court 2' }, // 100k flat
+  expectedMultiCourtTotalVnd: '520.000', // C1 (100k + 120k) + C2 (3 x 100k) on anchor date D
   player1: {
     id: '3',
     email: 'player1@test.courtconnect.local',
@@ -31,8 +42,25 @@ export const FIXTURE = {
 };
 
 /**
+ * Derives an ISO-8601 UTC timestamp from a Vietnam date (YYYY-MM-DD) and local slot time (HH:MM, UTC+7).
+ * Avoids hardcoding UTC timestamps in specs when FIXTURE.date changes.
+ */
+export function vnSlotToIsoUtc(dateYmd, hhmmVn) {
+  return new Date(`${dateYmd}T${hhmmVn}:00+07:00`).toISOString();
+}
+
+/**
+ * Installs a deterministic browser clock aligned with E2E_SIMULATED_NOW (and API TEST_NOW)
+ * before navigating to booking pages.
+ */
+export async function installTestClock(page, simulatedNowIso = FIXTURE.simulatedNow) {
+  await page.clock.install({ time: new Date(simulatedNowIso) });
+}
+
+/**
  * Resets the dedicated PostgreSQL test database using PA5-02's npm script.
- * Strictly requires TEST_DATABASE_URL (never touches dev/demo DB).
+ * Strictly requires TEST_DATABASE_URL and strips DATABASE_URL in the child env
+ * so db-migrate's safety guard never rejects an inherited matching DATABASE_URL.
  */
 export function resetTestDatabase() {
   if (!process.env.TEST_DATABASE_URL?.trim()) {
@@ -40,9 +68,11 @@ export function resetTestDatabase() {
       'Missing TEST_DATABASE_URL. Set TEST_DATABASE_URL before running E2E tests against PostgreSQL.'
     );
   }
+  const childEnv = { ...process.env };
+  delete childEnv.DATABASE_URL;
   execSync('npm run db:reset:test -w @courtconnect/api', {
     stdio: 'inherit',
-    env: process.env,
+    env: childEnv,
   });
 }
 
@@ -89,7 +119,10 @@ export async function signInPlayerInBrowser(page, request, player = FIXTURE.play
  * Creates a hold directly via POST /api/v1/holds (used in TC-311 to stage a competing P2 hold
  * and in UC-06 scenarios to prepare an active hold).
  */
-export async function createHoldViaApi(request, { token, facilityId = FIXTURE.facilityId, selections }) {
+export async function createHoldViaApi(
+  request,
+  { token, facilityId = FIXTURE.facilityId, selections }
+) {
   const res = await request.post(`${E2E_API_URL}/holds`, {
     headers: {
       Authorization: `Bearer ${token}`,
