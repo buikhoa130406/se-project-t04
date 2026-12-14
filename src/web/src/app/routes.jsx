@@ -1,3 +1,5 @@
+import { LoginPage } from '../features/auth/LoginPage.jsx';
+import { RegisterPage } from '../features/auth/RegisterPage.jsx';
 import { createBrowserRouter, Link, useSearchParams } from 'react-router-dom';
 import { BookingConfirmedPage } from '../features/booking/BookingConfirmedPage.jsx';
 import { BookingDetailPage } from '../features/booking/BookingDetailPage.jsx';
@@ -8,20 +10,6 @@ import { NotificationsPage } from '../features/booking/NotificationsPage.jsx';
 import { FacilityDetailPage } from '../features/discovery/FacilityDetailPage.jsx';
 import { FacilitySearchPage } from '../features/discovery/FacilitySearchPage.jsx';
 import { HomePage } from '../features/discovery/HomePage.jsx';
-
-function LoginPlaceholderPage() {
-  return (
-    <main className="cc-main">
-      <div className="cc-card">
-        <h1>Đăng nhập (UI-03 — PA5-03)</h1>
-        <p>Luồng xác thực người chơi và chủ sân được tích hợp từ Task PA5-03 (#65).</p>
-        <Link to="/" className="cc-btn-primary">
-          Về trang chủ
-        </Link>
-      </div>
-    </main>
-  );
-}
 
 function OwnerDirectBookingPlaceholderPage() {
   const [searchParams] = useSearchParams();
@@ -68,6 +56,7 @@ export const router = createBrowserRouter([
   { path: '/bookings/:bookingId/confirmed', element: <BookingConfirmedPage /> },
   { path: '/notifications', element: <NotificationsPage /> },
   { path: '/owner/direct-booking', element: <OwnerDirectBookingPlaceholderPage /> },
-  { path: '/login', element: <LoginPlaceholderPage /> },
+  { path: '/login', element: <LoginPage /> },
+  { path: '/register', element: <RegisterPage /> },
   { path: '*', element: <NotFound /> },
 ]);
