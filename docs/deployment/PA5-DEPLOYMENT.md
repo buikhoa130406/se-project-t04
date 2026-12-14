@@ -4,7 +4,28 @@ This runbook prepares the [PA3 deployment topology](../design/architecture/archi
 
 ## Prepare a foundation candidate
 
-1. Check out the commit selected for the demo. Copy `deploy/demo.env.example` to `deploy/.env.demo`; set `POSTGRES_PASSWORD` to a generated hex password and use the same value in the private `DATABASE_URL`. The application connects to the service name `database`.
+1. Check out the candidate. On a new host only, copy `deploy/demo.env.example` to `deploy/.env.demo` with permissions 600. Replace both password placeholders with the same generated hex password. The API connects to the service named `database`. On an existing VM keep the original file and database password so the existing volume stays accessible.
+
+   From the checkout root on Ubuntu, run this once before the first Compose command with this version. This adds an independent signing key to an older file or fills the empty example field. An existing nonempty key is preserved. The generated value contains 32 random bytes encoded as 64 hex characters. The API checks for at least 32 bytes after trimming.
+
+   ```sh
+   (
+     set -eu
+     umask 077
+     file=deploy/.env.demo
+     test -f "$file"
+     chmod 600 "$file"
+     if ! grep -Eq '^[[:space:]]*JWT_SECRET[[:space:]]*=[[:space:]]*[^[:space:]]' "$file"; then
+       key=$(openssl rand -hex 32)
+       test "${#key}" -eq 64
+       sed -i '/^[[:space:]]*JWT_SECRET[[:space:]]*=/d' "$file"
+       printf '\nJWT_SECRET=%s\n' "$key" >> "$file"
+     fi
+   )
+   ```
+
+   Keep the file private and reuse it on restarts and rebuilds. Changing the key invalidates existing sessions. Do not commit or share secrets, shell traces, or expanded Compose output. Leave JWT_SECRET unset in the calling shell so the private file supplies it. Compose rejects a missing or empty value. An existing short key must be replaced before starting the authenticated API.
+
 2. From the repository root, run these commands. The verified foundation checkout uses the Compose project name `courtconnect-smoke`. Use the same name when restarting that checkout so Compose reuses its volume.
 
    ```sh

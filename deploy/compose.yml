@@ -22,6 +22,7 @@ services:
     environment:
       API_PORT: "3001"
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in deploy/.env.demo}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in deploy/.env.demo}
     depends_on:
       database:
         condition: service_healthy
