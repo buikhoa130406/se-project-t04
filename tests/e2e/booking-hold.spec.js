@@ -2,10 +2,12 @@ import { expect, test } from '@playwright/test';
 import {
   createHoldViaApi,
   FIXTURE,
+  installTestClock,
   obtainPlayerToken,
   resetTestDatabase,
   signInPlayerInBrowser,
   slotButton,
+  vnSlotToIsoUtc,
 } from './fixtures/booking-fixture.js';
 
 /**
@@ -16,8 +18,10 @@ import {
  *   2. TC-311 (UC-05 stale selection / slot taken by another player -> All-or-Nothing rejection)
  *
  * Preconditions:
- *   - Integrated API (#65 + #66 + #67) and Web (#68) running at E2E_BASE_URL / E2E_API_URL
- *   - Dedicated TEST_DATABASE_URL configured for repeatable fixture reset
+ *   - Integrated API (#65 + #66 + #67) running against the SAME test DB as TEST_DATABASE_URL,
+ *     with TEST_NOW aligned to FIXTURE.simulatedNow (so re-runs near/after 2026-12-20 do not hit
+ *     the 60-minute cutoff)
+ *   - Integrated Web (#68) running at E2E_BASE_URL with /api/v1 proxying to E2E_API_URL
  */
 
 test.describe('UC-05 — Court Selection & Hold (TC-301, TC-311)', () => {
@@ -30,9 +34,13 @@ test.describe('UC-05 — Court Selection & Hold (TC-301, TC-311)', () => {
     page,
     request,
   }) => {
+    await installTestClock(page);
     await signInPlayerInBrowser(page, request, FIXTURE.player1);
 
-    await page.goto(`/facilities/${FIXTURE.facilityId}/select?date=${FIXTURE.date}`);
+    const response = await page.goto(
+      `/facilities/${FIXTURE.facilityId}/select?date=${FIXTURE.date}`
+    );
+    expect(response?.ok()).toBe(true);
     await expect(page.getByRole('heading', { name: /Chọn sân và khung giờ/i })).toBeVisible();
 
     // Select C1 18:00, 18:30 (100k + 120k) and C2 19:00, 19:30, 20:00 (3 x 100k) = 520,000 VND
@@ -46,7 +54,7 @@ test.describe('UC-05 — Court Selection & Hold (TC-301, TC-311)', () => {
     const summaryBar = page.getByRole('region', { name: 'Tóm tắt lựa chọn' });
     await expect(summaryBar).toContainText('5 khung giờ');
     await expect(summaryBar).toContainText('2 sân');
-    await expect(summaryBar).toContainText('520.000');
+    await expect(summaryBar).toContainText(FIXTURE.expectedMultiCourtTotalVnd);
 
     // Proceed to booking -> creates 5-minute hold and navigates to UI-07
     await page.getByRole('button', { name: 'Tiến hành đặt sân' }).click();
@@ -56,15 +64,21 @@ test.describe('UC-05 — Court Selection & Hold (TC-301, TC-311)', () => {
     await expect(page.getByTestId('hold-countdown')).toBeVisible();
     await expect(page.locator('table.cc-table')).toContainText(FIXTURE.court1.name);
     await expect(page.locator('table.cc-table')).toContainText(FIXTURE.court2.name);
-    await expect(page.locator('table.cc-table tfoot')).toContainText('520.000');
+    await expect(page.locator('table.cc-table tfoot')).toContainText(
+      FIXTURE.expectedMultiCourtTotalVnd
+    );
     await expect(page.getByRole('button', { name: 'Xác nhận đặt sân' })).toBeEnabled();
 
     // Second player reloads UI-06 and sees all 5 slots as HELD and disabled (AC-16)
     const p2Context = await browser.newContext();
     const p2Page = await p2Context.newPage();
     try {
+      await installTestClock(p2Page);
       await signInPlayerInBrowser(p2Page, request, FIXTURE.player2);
-      await p2Page.goto(`/facilities/${FIXTURE.facilityId}/select?date=${FIXTURE.date}`);
+      const p2Res = await p2Page.goto(
+        `/facilities/${FIXTURE.facilityId}/select?date=${FIXTURE.date}`
+      );
+      expect(p2Res?.ok()).toBe(true);
 
       for (const [courtName, timeVn] of [
         [FIXTURE.court1.name, '18:00'],
@@ -86,10 +100,14 @@ test.describe('UC-05 — Court Selection & Hold (TC-301, TC-311)', () => {
     page,
     request,
   }) => {
+    await installTestClock(page);
     await signInPlayerInBrowser(page, request, FIXTURE.player1);
     const p2Token = await obtainPlayerToken(request, FIXTURE.player2);
 
-    await page.goto(`/facilities/${FIXTURE.facilityId}/select?date=${FIXTURE.date}`);
+    const response = await page.goto(
+      `/facilities/${FIXTURE.facilityId}/select?date=${FIXTURE.date}`
+    );
+    expect(response?.ok()).toBe(true);
     await expect(page.getByRole('heading', { name: /Chọn sân và khung giờ/i })).toBeVisible();
 
     // P1 selects 3 consecutive slots on C1 while all 3 still look AVAILABLE
@@ -97,14 +115,14 @@ test.describe('UC-05 — Court Selection & Hold (TC-301, TC-311)', () => {
     await slotButton(page, FIXTURE.court1.name, '18:30').click();
     await slotButton(page, FIXTURE.court1.name, '19:00').click();
 
-    // Before P1 proceeds, P2 acquires C1 18:30–19:00+07 (11:30Z) via API
+    // Before P1 proceeds, P2 acquires C1 18:30–19:00+07 derived from FIXTURE.date via API
     await createHoldViaApi(request, {
       token: p2Token,
       facilityId: FIXTURE.facilityId,
       selections: [
         {
           courtId: FIXTURE.court1.id,
-          slotStartTimes: ['2026-12-20T11:30:00.000Z'],
+          slotStartTimes: [vnSlotToIsoUtc(FIXTURE.date, '18:30')],
         },
       ],
     });
@@ -119,9 +137,18 @@ test.describe('UC-05 — Court Selection & Hold (TC-301, TC-311)', () => {
     await expect(page.getByRole('region', { name: 'Tóm tắt lựa chọn' })).toHaveCount(0);
 
     // Refreshed grid: 18:30 is HELD, while 18:00 and 19:00 remain AVAILABLE (AC-17, AC-37)
-    await expect(slotButton(page, FIXTURE.court1.name, '18:30')).toHaveAttribute('data-status', 'HELD');
+    await expect(slotButton(page, FIXTURE.court1.name, '18:30')).toHaveAttribute(
+      'data-status',
+      'HELD'
+    );
     await expect(slotButton(page, FIXTURE.court1.name, '18:30')).toBeDisabled();
-    await expect(slotButton(page, FIXTURE.court1.name, '18:00')).toHaveAttribute('data-status', 'AVAILABLE');
-    await expect(slotButton(page, FIXTURE.court1.name, '19:00')).toHaveAttribute('data-status', 'AVAILABLE');
+    await expect(slotButton(page, FIXTURE.court1.name, '18:00')).toHaveAttribute(
+      'data-status',
+      'AVAILABLE'
+    );
+    await expect(slotButton(page, FIXTURE.court1.name, '19:00')).toHaveAttribute(
+      'data-status',
+      'AVAILABLE'
+    );
   });
 });
