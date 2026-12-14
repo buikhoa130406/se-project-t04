@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ApiError } from '../../http/api-error.js';
+import { BookingRepository } from '../booking/booking.repository.js';
 import { transaction } from './facility-management.repository.js';
 import { invalid } from './owner-validation.js';
 
@@ -15,21 +16,18 @@ export async function runOwnerMutation(database, { userId, path, key, body }, ac
   if (typeof key !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) {
     throw invalid('Idempotency-Key');
   }
-  const scope = [userId, 'POST', path, key.toLowerCase()];
-  const hash = createHash('sha256').update(JSON.stringify(canonical(body))).digest('hex');
+  const scope = { userId, method: 'POST', path, key: key.toLowerCase() };
+  const requestHash = createHash('sha256').update(JSON.stringify(canonical(body))).digest('hex');
+  const repository = new BookingRepository(database);
 
   return transaction(database, async (client) => {
-    const { rows: [lock] } = await client.query(
-      'SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired', [JSON.stringify(scope)],
-    );
-    if (!lock.acquired) throw new ApiError(409, 'IDEMPOTENCY_IN_FLIGHT', 'This request is being processed.');
+    if (!(await repository.tryAcquireIdempotencyLock(client, scope))) {
+      throw new ApiError(409, 'IDEMPOTENCY_IN_FLIGHT', 'This request is being processed.');
+    }
 
-    const identity = 'WHERE user_id = $1 AND method = $2 AND path = $3 AND request_key = $4';
-    const { rows: [previous] } = await client.query(
-      `SELECT request_hash, status, http_status, response_body FROM api_request_result ${identity}`, scope,
-    );
+    const previous = await repository.findIdempotencyRecord(client, scope);
     if (previous) {
-      if (previous.request_hash !== hash) {
+      if (previous.request_hash !== requestHash) {
         throw new ApiError(422, 'IDEMPOTENCY_KEY_REUSED', 'This key was used for a different request.');
       }
       if (previous.status !== 'COMPLETED') {
@@ -39,10 +37,7 @@ export async function runOwnerMutation(database, { userId, path, key, body }, ac
       return replay ? replay(client, response) : response;
     }
 
-    await client.query(
-      'INSERT INTO api_request_result (user_id, method, path, request_key, request_hash) VALUES ($1, $2, $3, $4, $5)',
-      [...scope, hash],
-    );
+    await repository.upsertIdempotencyInProgress(client, { ...scope, requestHash });
     await client.query('SAVEPOINT owner_action');
     let response;
     try {
@@ -60,11 +55,9 @@ export async function runOwnerMutation(database, { userId, path, key, body }, ac
         } },
       };
     }
-    await client.query(
-      `UPDATE api_request_result SET status = 'COMPLETED', http_status = $5, response_body = $6,
-         retain_until = clock_timestamp() + interval '24 hours' ${identity}`,
-      [...scope, response.status, JSON.stringify(response.body)],
-    );
+    await repository.completeIdempotencyRecord(client, {
+      ...scope, httpStatus: response.status, responseBody: response.body,
+    });
     return response;
   });
 }

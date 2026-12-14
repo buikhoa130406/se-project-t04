@@ -16,8 +16,8 @@ export async function openOwnerFixture() {
   try {
     await admin.query(`CREATE SCHEMA ${schema}`);
     schemaCreated = true;
-    const schemaSql = await readFile(new URL('../../../../docs/design/data/schema.sql', import.meta.url), 'utf8');
-    const idempotencySql = await readFile(new URL('../../../../docs/design/data/api-request-result.sql', import.meta.url), 'utf8');
+    const schemaSql = await readFile(new URL('../../db/migrations/001-initial-schema.sql', import.meta.url), 'utf8');
+    const idempotencySql = await readFile(new URL('../../db/migrations/002-api-request-result.sql', import.meta.url), 'utf8');
     await database.query(schemaSql);
     await database.query(idempotencySql);
     const { rows } = await database.query(`

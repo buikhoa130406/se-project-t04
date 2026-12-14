@@ -78,7 +78,8 @@ export class BookingRepository {
        SET status = 'COMPLETED',
            http_status = $5,
            response_body = $6::jsonb,
-           updated_at = clock_timestamp()
+           updated_at = clock_timestamp(),
+           expires_at = GREATEST(expires_at, clock_timestamp() + interval '24 hours')
        WHERE user_id = $1 AND method = $2 AND path = $3 AND idempotency_key = $4`,
       [String(userId), method.toUpperCase(), path, key, httpStatus, JSON.stringify(responseBody)]
     );
