@@ -144,3 +144,80 @@ export async function createHoldViaApi(
 export function slotButton(page, courtName, startTimeVn) {
   return page.locator(`button.cc-slot-btn[aria-label^="${courtName} ${startTimeVn}"]`);
 }
+
+/**
+ * Safely expires an ACTIVE hold in TEST_DATABASE_URL for TC-313 without violating
+ * PA5-02 (#80) CHECK (expires_at = created_at + interval '5 minutes').
+ * Shifts both created_at and expires_at backward together relative to the hold's
+ * own created_at so it works under both TEST_NOW and real wall-clock runs.
+ */
+export async function expireHoldSafelyInDb(holdId) {
+  const connectionString = process.env.TEST_DATABASE_URL?.trim();
+  if (!connectionString) {
+    throw new Error(
+      'Missing TEST_DATABASE_URL. Set TEST_DATABASE_URL before running expireHoldSafelyInDb.'
+    );
+  }
+  const id = String(holdId ?? '').trim();
+  if (!/^[1-9]\d*$/.test(id)) {
+    throw new Error(`Invalid holdId for expireHoldSafelyInDb: "${holdId}"`);
+  }
+
+  const { Client } = await import('pg');
+  const client = new Client({ connectionString });
+  await client.connect();
+  try {
+    const res = await client.query(
+      `UPDATE hold
+       SET created_at = created_at - interval '6 minutes',
+           expires_at = created_at - interval '1 minute'
+       WHERE id = $1 AND status = 'ACTIVE'
+       RETURNING id, created_at, expires_at, status`,
+      [id]
+    );
+    if (res.rowCount !== 1) {
+      throw new Error(`expireHoldSafelyInDb did not find an ACTIVE hold with id=${id}`);
+    }
+    return res.rows[0];
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Calls POST /api/v1/holds/:holdId/confirm directly (returns { status, body })
+ * to assert API-level rejection (e.g. 409 HOLD_EXPIRED in TC-313).
+ */
+export async function confirmHoldViaApi(request, { token, holdId }) {
+  const res = await request.post(
+    `${E2E_API_URL}/holds/${encodeURIComponent(String(holdId))}/confirm`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Idempotency-Key': crypto.randomUUID(),
+      },
+      data: {},
+    }
+  );
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+  return { status: res.status(), body };
+}
+
+/**
+ * Lists the signed-in player's bookings via GET /api/v1/bookings.
+ */
+export async function listMyBookingsViaApi(request, { token }) {
+  const res = await request.get(`${E2E_API_URL}/bookings`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok()) {
+    const body = await res.text();
+    throw new Error(`listMyBookingsViaApi failed (${res.status()}): ${body}`);
+  }
+  return res.json();
+}

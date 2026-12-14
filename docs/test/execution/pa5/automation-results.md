@@ -2,7 +2,7 @@
 
 - **Owners:** Nguyễn Minh Trí (`@nmt1206` — Playwright config, shared fixture, smoke & 2 UC-05 scenarios), Lý Sĩ Vĩ (`@Lysivi2005` — 2 UC-06 scenarios)
 - **Branch / PR:** `pa5/09-system-automation` (PR `#90`)
-- **Status:** **Pre-integration Draft** — smoke negative test verified (0 false positives), UC-05 scripts hardened with deterministic clock & derived timestamps; full end-to-end execution pending merge of `#65`, `#66`, `#67`, `#68` and Vĩ's `booking-confirm.spec.js`.
+- **Status:** **Pre-integration Draft** — smoke negative test verified (0 false positives), all 4 system E2E scenarios (`UC-05`: `booking-hold.spec.js` by `@nmt1206` & `UC-06`: `booking-confirm.spec.js` by `@Lysivi2005`) implemented with deterministic clock, derived timestamps, and DB-constraint-safe expiry; full end-to-end execution pending merge of `#65`, `#66`, `#67`, `#68`.
 
 ---
 
@@ -14,8 +14,8 @@
 | Smoke (`#75` shell) | Bare `#75` app shell (before `#66`/`#68` merge) | App shell smoke | `tests/e2e/smoke.spec.js` | Trí (`@nmt1206`) | PR `#90` on `#75` | **`SMOKE-01` Pass; `SMOKE-02` Fail (expected)** | `SMOKE-02` correctly catches `/facilities` returning `NotFound` before `#66`/`#68` merge; `SMOKE-03` requires live API (`status=ok, database=ready`) |
 | UC-05 | Valid multi-court hold (C1 18:00–19:00 + C2 19:00–20:30, 520,000 VND) & P2 sees HELD | `TC-301`, `TC-102`, `AC-13`, `AC-15`, `AC-16` | `tests/e2e/booking-hold.spec.js` | Trí (`@nmt1206`) | TBD | Not run | Pending integrated `#65` + `#66` + `#67` + `#68` |
 | UC-05 | Stale selection rejected atomically when P2 takes 18:30 before Proceed | `TC-311`, `TC-115`, `AC-17`, `AC-37` | `tests/e2e/booking-hold.spec.js` | Trí (`@nmt1206`) | TBD | Not run | Timestamp derived via `vnSlotToIsoUtc(FIXTURE.date, '18:30')` |
-| UC-06 | Confirm valid owned hold before expiry → Booking Confirmed (`UI-08`) | `TC-301`, `TC-125`, `AC-19` | `tests/e2e/booking-confirm.spec.js` | Vĩ (`@Lysivi2005`) | TBD | Pending (`#71` Vĩ) | — |
-| UC-06 | Hold expiry disables Confirm, rejects late confirm, releases & allows reselection (controlled clock; real-clock NFR-03 in `hold-timing.md`) | `TC-313`, `TC-127`, `TC-137`, `AC-20`, `AC-35` | `tests/e2e/booking-confirm.spec.js` | Vĩ (`@Lysivi2005`) | TBD | Pending (`#71` Vĩ) | — |
+| UC-06 | Confirm valid owned hold before expiry → Booking Confirmed (`UI-08`) | `TC-301`, `TC-125`, `TC-170`, `AC-19` | `tests/e2e/booking-confirm.spec.js` | Vĩ (`@Lysivi2005`) | TBD | Not run | Script implemented (multi-court 520,000 VND + P2 sees `BOOKED`); pending integrated `#65` + `#66` + `#67` + `#68` |
+| UC-06 | Hold expiry disables Confirm, rejects late confirm, releases & allows reselection (controlled clock; real-clock NFR-03 in `hold-timing.md`) | `TC-313`, `TC-127`, `TC-137`, `TC-141`, `AC-20`, `AC-35` | `tests/e2e/booking-confirm.spec.js` | Vĩ (`@Lysivi2005`) | TBD | Not run | Script implemented using `expireHoldSafelyInDb` (shifts `created_at` & `expires_at` together); pending integrated `#65` + `#66` + `#67` + `#68` |
 
 ---
 
@@ -48,6 +48,7 @@ $env:E2E_CHECK_API = "1"
 
 npm run test:e2e:smoke
 npm run test:e2e:uc05
+npm run test:e2e:uc06
 npm run test:e2e
 ```
 
@@ -62,6 +63,8 @@ npm run test:e2e
   - `signInPlayerInBrowser(page, request, FIXTURE.player1)` — signs in via `POST /api/v1/auth/login` (`#65`) or `E2E_PLAYER1_TOKEN` fallback and writes `localStorage['courtconnect.accessToken']`.
   - `createHoldViaApi(request, { token, selections })` — stages an active hold directly via `POST /api/v1/holds`.
   - `slotButton(page, courtName, startTimeVn)` — matches `CourtSelectionPage.jsx` `aria-label` format (`Court 1 18:00...`).
+  - `expireHoldSafelyInDb(holdId)` — shifts both `created_at` (`-6 min`) and `expires_at` (`-1 min` from original `created_at`) together in `TEST_DATABASE_URL` so `#80`'s `CHECK (expires_at = created_at + interval '5 minutes')` is always preserved.
+  - `confirmHoldViaApi(request, { token, holdId })` & `listMyBookingsViaApi(request, { token })` — verify API-level `409 HOLD_EXPIRED` / `CONFIRMED` persistence in `booking-confirm.spec.js`.
 - **Controlled expiry for `TC-313` (DB constraint safe):** Do **NOT** update `expires_at` alone because `#80` enforces `CHECK (expires_at = created_at + interval '5 minutes')`. Instead, either:
   1. Advance `#67`'s injectable clock (`BookingService.setClock`) past `expires_at` (preferred), **or**
   2. Shift **both** timestamps together in a test helper (`created_at = now() - interval '6 minutes', expires_at = now() - interval '1 minute'`), preserving the 5-minute invariant.
