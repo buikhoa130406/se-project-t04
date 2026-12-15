@@ -83,18 +83,24 @@ test.describe('UC-06 — Hold Confirmation & Expiry (TC-301, TC-313)', () => {
 
     await expect(page).toHaveURL(/\/bookings\/\d+\/confirmed$/);
     await expect(page.getByRole('heading', { name: /Đặt sân thành công/i })).toBeVisible();
-    await expect(page.getByTestId('booking-id')).toHaveText(/^#\d+$/);
+    const bookingIdLocator = page.getByTestId('booking-id');
+    await expect(bookingIdLocator).toHaveText(/^#\d+$/);
+    const createdBookingId = (await bookingIdLocator.textContent()).replace(/^#/, '').trim();
     await expect(page.locator('.cc-summary')).toContainText(FIXTURE.expectedMultiCourtTotalVnd);
     await expect(page.locator('.cc-info-list')).toContainText(FIXTURE.court1.name);
     await expect(page.locator('.cc-info-list')).toContainText(FIXTURE.court2.name);
     await expect(page.getByText(/Thanh toán được xác nhận thủ công tại cơ sở/i)).toBeVisible();
 
-    // Verify booking persisted for Player 1 via API
+    // Verify exact created booking persisted for Player 1 via API (match bookingId or holdId, not seeded bookings)
     const myBookings = await listMyBookingsViaApi(request, { token: p1Token });
     const bookingList = Array.isArray(myBookings) ? myBookings : (myBookings.items ?? []);
-    expect(bookingList.length).toBeGreaterThanOrEqual(1);
-    const confirmed = bookingList.find((b) => String(b.status).toUpperCase() === 'CONFIRMED');
+    const confirmed = bookingList.find(
+      (b) =>
+        String(b.bookingId ?? b.id) === createdBookingId ||
+        (b.holdId !== undefined && String(b.holdId) === String(hold.holdId))
+    );
     expect(confirmed).toBeTruthy();
+    expect(String(confirmed.status).toUpperCase()).toBe('CONFIRMED');
     expect(Number(confirmed.totalPrice)).toBe(520000);
 
     // Second player opens UI-06 and sees all 5 slots as BOOKED and disabled (AC-19, BR-06)
@@ -131,6 +137,11 @@ test.describe('UC-06 — Hold Confirmation & Expiry (TC-301, TC-313)', () => {
     await installTestClock(page);
     const p1Token = await signInPlayerInBrowser(page, request, FIXTURE.player1);
 
+    // Snapshot seeded Player 1 booking IDs before staging hold (seeds/test.sql includes 4 seeded P1 bookings)
+    const bookingsBefore = await listMyBookingsViaApi(request, { token: p1Token });
+    const beforeList = Array.isArray(bookingsBefore) ? bookingsBefore : (bookingsBefore.items ?? []);
+    const beforeIds = beforeList.map((b) => String(b.bookingId ?? b.id)).sort();
+
     // Stage active single-slot hold on Court 1 18:00 (100,000 VND)
     const hold = await createHoldViaApi(request, {
       token: p1Token,
@@ -166,7 +177,9 @@ test.describe('UC-06 — Hold Confirmation & Expiry (TC-301, TC-313)', () => {
     const bookingList = Array.isArray(bookingsAfterExpiry)
       ? bookingsAfterExpiry
       : (bookingsAfterExpiry.items ?? []);
-    expect(bookingList).toHaveLength(0);
+    const afterIds = bookingList.map((b) => String(b.bookingId ?? b.id)).sort();
+    expect(afterIds).toEqual(beforeIds);
+    expect(bookingList.some((b) => String(b.holdId) === String(hold.holdId))).toBe(false);
 
     // Reload UI-07 after expiry: timer must NOT restart and Confirm must never be enabled (TC-127, TC-141)
     const reloadResponse = await page.reload();
