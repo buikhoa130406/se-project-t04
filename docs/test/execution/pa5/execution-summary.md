@@ -12,14 +12,14 @@
 
 - **Standardized `#74` CSV Schema:** All `case-results-*.csv` files follow the exact 10-column schema from `#74`: `case_id,level,configuration,build,tested_at,expected,actual,status,defect_url,evidence_url`.
 - **Unique Must TC count:** Every TC tracing to at least one PA2 `Must` FR/UC is counted **once** by unique `case_id` (denominator = **218**). Multi-browser runs are tracked separately in `compatibility.md`.
-- **Deduplication across split API/UI CSV files:** When a TC spans both API and UI (e.g., `TC-127`, `TC-140` in `case-results-booking-api.csv` + `case-results-booking-ui.csv`, or Owner TCs across `case-results-owner*.csv` + `case-results-owner-ui.csv`), the unique `case_id` is marked `Pass` in the summary **only when all required levels (API and E2E) have passed**. Partial verification (API passed, E2E pending) is tracked separately in Section 2.1 and counted as **`Not run`** in the exit criteria formula.
+- **Deduplication across split API/UI CSV files & across runs:** When a TC spans both API and UI (e.g., `TC-127`, `TC-140` in `case-results-booking-api.csv` + `case-results-booking-ui.csv`, or Owner TCs across `case-results-owner-api.csv` + `case-results-owner-ui.csv` + `case-results-owner-boundaries.csv`), the unique `case_id` is marked `Pass` in the summary **only when all required levels (API and E2E) have passed**. Never add raw pass counts across separate runs (e.g., do not add 40 Pass from `a011af1` with 58 Pass from `325fc16` because `case_id` sets overlap); always deduplicate by unique `case_id` and retain the exact commit SHA per evidence row. Partial verification (API passed, E2E pending) is tracked separately in Section 2.1 and counted as **`Not run`** in the exit criteria formula.
 - **Status definitions:** `Executed = Pass + Fail` (`Blocked` and `Not run` are never counted as Executed); `Pass Rate = Pass / Planned`.
-- **Registered CSV Sources Merged via `main`:**
+- **Registered CSV Sources Merged via `main` / `pa5/integration`:**
   - `case-results-account.csv` — Account (`TC-001–022`, 22 TCs) — Owner: Khoa (API) / Vĩ (UI) (`#65`)
   - `case-results-discovery.csv` — Discovery (`TC-040–061`, 22 TCs) — Owner: Vĩ (`#66`)
   - `case-results-booking-api.csv` — Booking & Hold API (`TC-101–172`, 72 TCs) — Owner: Trí (`#67` / PR `#84`)
   - `case-results-booking-ui.csv` — Booking & Hold UI / E2E (`TC-1xx` UI, `TC-301/311/313`) — Owner: Vĩ (`#68` / PR `#82`)
-  - `case-results-owner.csv` (API) & `case-results-owner-ui.csv` (`#86` UI) — Owner Management (`TC-201–277`, 75 TCs) — Owner: Khoa & Vĩ (`#69`, `#70`)
+  - `case-results-owner-api.csv` (API), `case-results-owner-ui.csv` (`#86` UI), & `case-results-owner-boundaries.csv` (`#91` `TC-319/322/323`) — Owner Management (`TC-201–277`, 75 TCs + System boundary cases) — Owner: Khoa & Vĩ (`#69`, `#70`, `#91`)
   - `case-results-system.csv` — System & Acceptance (`TC-301–327`, 27 TCs) — Owner: Trí & Vĩ (`#71` Playwright) / Khoa (acceptance)
 
 ---
@@ -31,7 +31,7 @@
 | Account (`TC-001–022`) | `case-results-account.csv` | 22 | 0 | 0 | 0 | 0 | 22 | 0.0% |
 | Discovery (`TC-040–061`) | `case-results-discovery.csv` | 22 | 0 | 0 | 0 | 0 | 22 | 0.0% |
 | Booking & Hold (`TC-101–172`) | `case-results-booking-api.csv` + `case-results-booking-ui.csv` (`#82`) | 72 | 40 | 40 | 0 | 0 | 32 | 55.6% |
-| Owner Management (`TC-201–277`) | `case-results-owner*.csv` + `case-results-owner-ui.csv` (`#86`) | 75 | 0 | 0 | 0 | 0 | 75 | 0.0% |
+| Owner Management (`TC-201–277`) | `case-results-owner-api.csv` + `case-results-owner-ui.csv` (`#86`) | 75 | 0 | 0 | 0 | 0 | 75 | 0.0% |
 | System & Acceptance (`TC-301–327`) | `case-results-system.csv` | 27 | 0 | 0 | 0 | 0 | 27 | 0.0% |
 | **Total Unique TCs** | — | **218** | **40** | **40** | **0** | **0** | **178** | **18.3%** |
 
