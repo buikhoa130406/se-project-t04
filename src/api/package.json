@@ -12,7 +12,8 @@
     "db:seed:test": "node --env-file-if-exists=../../.env scripts/db-seed.js --seed=test --test",
     "db:reset:test": "node --env-file-if-exists=../../.env scripts/db-reset.js --test --seed=test",
     "test:unit": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --testPathPatterns=test/unit",
-    "test:db": "node --env-file-if-exists=../../.env --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --testPathPatterns=test/integration/schedule-constraints.test.js"
+    "test:db": "node --env-file-if-exists=../../.env --experimental-vm-modules ../../node_modules/jest/bin/jest.js --runInBand --testPathPatterns=test/integration/schedule-constraints.test.js",
+    "start:e2e": "node scripts/start-e2e.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
