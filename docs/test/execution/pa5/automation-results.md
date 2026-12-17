@@ -78,7 +78,7 @@ npm run test:e2e
 
 ---
 
-## 4. Root `package.json` & Lockfile Coordination with `#75`
+## 4. Root `package.json` and Lockfile
 
-- Root `package.json` preserves all workspace scripts from `#75` (`dev`, `lint`, `build`, `test:unit`, `start:api`) and only adds `@playwright/test` + `test:e2e*` scripts.
-- Once `#75` merges into `main`, rebase `pa5/09-system-automation` on `main`, regenerate `package-lock.json` cleanly, and verify `npm ci` from a fresh checkout before marking PR `#90` ready to merge.
+- PR #90 targets `pa5/integration` with the shared test clock from #91. The root manifest keeps the workspace scripts and adds the four Playwright scripts and `@playwright/test`.
+- The lockfile preserves the integration branch dependencies and adds the three Playwright packages. Run `npm ci` from a clean checkout, then `npm run test:e2e` against the isolated database described above before integrating #90.

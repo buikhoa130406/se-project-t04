@@ -2,18 +2,23 @@
   "name": "courtconnect",
   "private": true,
   "type": "module",
-  "workspaces": ["src/api", "src/web"],
-  "engines": { "node": ">=22.12.0" },
+  "workspaces": [
+    "src/api",
+    "src/web"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "concurrently --kill-others-on-fail --names api,web \"npm run dev -w @courtconnect/api\" \"npm run dev -w @courtconnect/web\"",
     "lint": "eslint .",
     "build": "npm run build -w @courtconnect/web",
     "test:unit": "npm run test:unit --workspaces --if-present",
+    "start:api": "npm run start -w @courtconnect/api",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test tests/e2e/smoke.spec.js",
     "test:e2e:uc05": "playwright test tests/e2e/booking-hold.spec.js",
-    "test:e2e:uc06": "playwright test tests/e2e/booking-confirm.spec.js",
-    "start:api": "npm run start -w @courtconnect/api"
+    "test:e2e:uc06": "playwright test tests/e2e/booking-confirm.spec.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.38.0",
