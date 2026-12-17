@@ -1,0 +1,37 @@
+# PA5 evidence handoff · 17 December 2026
+
+Refs [#72](https://github.com/buikhoa130406/se-project-t04/issues/72) and [#85](https://github.com/buikhoa130406/se-project-t04/pull/85). This handoff records observations on the builds below. Match each observation to the PA4 steps, required test level and configuration before updating the Must total.
+
+## 1. Reconcile the booking API and integrated run
+
+Trí's [booking API CSV](https://github.com/buikhoa130406/se-project-t04/blob/1c7175b2740eee59d45281f2f409b24db864b990/docs/test/execution/pa5/case-results-booking-api.csv) records 40 `Pass` rows on `a011af1`. Khoa's local run of `325fc16` on 14 December recorded 58 `Pass`, 6 `Partial` and 154 `Not run` in the 218-case worksheet. Seven case IDs appear as `Pass` in both sources: `TC-101`, `TC-105`, `TC-106`, `TC-107`, `TC-108`, `TC-109` and `TC-153`. Keep the build SHA and observations from both runs when reconciling those IDs. The [integration checks](integration-checks.md) record the environment and flows verified on the integrated build.
+
+| Area | Case IDs marked `Pass` in the local `325fc16` worksheet | Review before updating the summary |
+| --- | --- | --- |
+| Account and discovery (37) | `TC-001–009`, `TC-011–018`, `TC-020`, `TC-022`, `TC-040–045`, `TC-047–050`, `TC-053–057`, `TC-059–061` | Identify the API and Chrome rows separately. For `TC-060/061`, attach per-endpoint load evidence and record the environment before deciding the NFR-06 verdict. |
+| Booking (8) | `TC-101`, `TC-103`, `TC-105–109`, `TC-153` | Reconcile the seven shared IDs with the booking API CSV and preserve each run's SHA. |
+| Owner management (7) | `TC-240–246` | API observations. Record the UI evidence separately where PA4 requires it. |
+| System (6) | `TC-301–304`, `TC-306`, `TC-316` | The run used local desktop Chrome for the browser scenarios. Record this configuration separately from the compatibility matrix. |
+
+The six `Partial` cases on `325fc16` are `TC-310`, `TC-311`, `TC-312`, `TC-319`, `TC-323` and `TC-327`. Later evidence for `TC-311`, `TC-319` and `TC-323` is listed below with its own build. Keep `TC-312` browser concurrency pending until there is browser evidence. Its local API probe completed ten simultaneous races with one active hold in each race.
+
+## 2. Evidence available for system cases
+
+The 16 December independent Playwright run used app build `05cf312` and tests from `3c00f5c` with an isolated PostgreSQL DB. Chromium passed seven tests in 24.0 seconds. The three smoke tests cover the home page, discovery and court selection pages, and API health. The four booking tests cover three primary case IDs. [Review and run details](https://github.com/buikhoa130406/se-project-t04/pull/90#pullrequestreview-6364063268)
+
+| PA4 case | Verified observation | Remaining scope |
+| --- | --- | --- |
+| `TC-301` | UC-05 creates a multi-court hold. UC-06 confirms the same hold, verifies the booking and sees the slots marked booked. | These two tests start with a signed-in player. Match guest discovery, sign-in and reselection to their own evidence before updating the full PA4 case. Count `TC-301` once. |
+| `TC-311` | A competing player hold makes Proceed reject the whole stale selection. | Record evidence for the owner schedule change variant separately if run. |
+| `TC-313` | Controlled expiry rejects confirmation, preserves existing bookings, releases slots and allows reselection. | Record the NFR-03 real-clock measurements separately. |
+| `TC-319` | API and desktop Chrome verified counter booking at the 30-minute boundary and the shared player schedule. | Record the remaining compatibility configurations separately. |
+| `TC-322` | API verified the under-24-hour restriction. Desktop Chrome exercised two block previews and their warnings. | Keep exact API and browser scope when recording delete and operating-hour variants. |
+| `TC-323` | API and desktop Chrome verified retry after release and explicit reconfirmation when the affected booking set changed. | Record the remaining compatibility configurations separately. |
+
+The owner observations use build `84329c4` and are documented with the corresponding API rows and Chrome screenshots in [#91's evidence CSV](https://github.com/buikhoa130406/se-project-t04/blob/05cf312b6d2a3c2ae874b672e52d5fe185b7e36d/docs/test/execution/pa5/case-results-owner-boundaries.csv). The [Azure smoke](https://github.com/buikhoa130406/se-project-t04/issues/73#issuecomment-7729151705) separately verifies the public HTTPS candidate on `325fc16`.
+
+## 3. Remaining evidence for #72
+
+- Trí can update the per-case result in the [consolidation PR](https://github.com/buikhoa130406/se-project-t04/pull/85), using the PA4-required levels and evidence for each build. The published aggregate at review time is `40/218`. Verify each status before replacing that figure.
+- Vĩ can record actual Discovery and Booking UI runs by browser and device in the corresponding CSVs. The green Linux CI on [#82](https://github.com/buikhoa130406/se-project-t04/actions/runs/49869848586), [#86](https://github.com/buikhoa130406/se-project-t04/actions/runs/49869849120) and [#87](https://github.com/buikhoa130406/se-project-t04/actions/runs/49869850936) confirms the unit-test command fix on the PR heads.
+- [Compatibility](compatibility.md), [usability](usability.md), [measurement of hold release](hold-timing.md) and [load testing](performance.md) still need scope and evidence reviewed for the release candidate. Track any missing real Safari configurations, the three first-time users, the real-clock release samples and per-endpoint P95 explicitly in the summary.
