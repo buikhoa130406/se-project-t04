@@ -19,6 +19,8 @@ The six `Partial` cases on `325fc16` are `TC-310`, `TC-311`, `TC-312`, `TC-319`,
 
 The 16 December independent Playwright run used app build `05cf312` and tests from `3c00f5c` with an isolated PostgreSQL DB. Chromium passed seven tests in 24.0 seconds. The three smoke tests cover the home page, discovery and court selection pages, and API health. The four booking tests cover three primary case IDs. [Review and run details](https://github.com/buikhoa130406/se-project-t04/pull/90#pullrequestreview-6364063268)
 
+On 17 December, Khoa reran all seven tests on integration commit [eebe893](https://github.com/buikhoa130406/se-project-t04/commit/eebe89377a887d94bed3d7747004b81780a2ebf2) after #90 merged. Chromium passed 7/7 in 22.9 seconds with an isolated PostgreSQL 16.16 database. Record this run separately from the 16 December run when citing evidence by commit.
+
 | PA4 case | Verified observation | Remaining scope |
 | --- | --- | --- |
 | `TC-301` | UC-05 creates a multi-court hold. UC-06 confirms the same hold, verifies the booking and sees the slots marked booked. | These two tests start with a signed-in player. Match guest discovery, sign-in and reselection to their own evidence before updating the full PA4 case. Count `TC-301` once. |
