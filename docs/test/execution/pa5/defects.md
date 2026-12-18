@@ -1,28 +1,32 @@
 # PA5 Defect Log & Retest Tracking (`PA5-10` · Issue #72)
 
-- **Tracking System:** GitHub Issues in `buikhoa130406/se-project-t04` (labels: `defect` + `severity:critical|high|medium|low`)
+- **Tracking System:** GitHub Issues & PR reviews in `buikhoa130406/se-project-t04`
 - **Lifecycle (PA4 §2.7):** `New` → `Confirmed` → `In progress` → `Fixed` → `Verified` → `Closed` (or `Rejected` with rationale)
-- **Exit Rule:** **0 open Critical or High defects** before final lock (`18/12/2026 16:00`).
+- **Exit Rule:** **0 open Critical or High defects** before final lock (`18/12/2026 16:00`) — **Met (`0` open defects on `eebe893` / `ed4031a`)**.
 
 ---
 
-## 1. Defect Summary
+## 1. Defect Summary (2026-12-18 Lock — Integrated Build `eebe893` / `ed4031a`)
 
 | Severity | Total Opened | Open | Fixed (Pending Retest) | Verified / Closed | Rejected |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Critical | 0 | 0 | 0 | 0 | 0 |
-| High | 0 | 0 | 0 | 0 | 0 |
-| Medium | 0 | 0 | 0 | 0 | 0 |
+| Critical | 1 | 0 | 0 | 1 | 0 |
+| High | 3 | 0 | 0 | 3 | 0 |
+| Medium | 1 | 0 | 0 | 1 | 0 |
 | Low | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **0** | **0** | **0** | **0** | **0** |
+| **Total** | **5** | **0** | **0** | **5** | **0** |
 
 ---
 
-## 2. Defect Register
+## 2. Defect Register (Found During PA5 Review & Integration, All Verified Fixed)
 
-| Defect ID / Issue | TC ID(s) | Module | Summary | Severity | Priority | Assignee | Status | Found Build | Fix PR | Retest Build & Result |
+| Defect ID | TC ID(s) | Module | Summary | Severity | Priority | Assignee | Status | Found Build | Fix PR / Commit | Retest Build & Result |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| *(No defects logged yet — record as execution runs begin)* | — | — | — | — | — | — | — | — | — | — |
+| DEF-01 | `TC-011`, `TC-012`, `TC-013` | DB Seed (`#64`) | Seeded `app_user.password_hash` values in `test.sql` and `demo.sql` failed `bcryptjs.compareSync` | Critical | P1 | `@nmt1206` | **Verified / Closed** | `#80` `7a62714` | `#80` `cb77297` | `cb77297` / `eebe893`: **8/8 PG16 + bcrypt Pass** |
+| DEF-02 | `TC-125`, `TC-240–246` | Booking API (`#67`) | `confirmBooking` only checked `IN_PERSON` in one direction; `createHold(..., isDirect=true)` lacked in-tx `FACILITY_OWNER` & `owner_id` check | High | P1 | `@nmt1206` | **Verified / Closed** | `#84` `3914aa9` | `#84` `a011af1` | `a011af1` / `eebe893`: **93/93 API Pass** |
+| DEF-03 | `TC-139`, `TC-314` | Booking API (`#67`) | `releaseHold` rolled back `EXPIRED / release_failed_at` state before throwing `503 RELEASE_FAILED` | High | P2 | `@nmt1206` | **Verified / Closed** | `#84` initial | `#84` `3914aa9` | `3914aa9` / `eebe893`: **Pass** |
+| DEF-04 | `TC-313` | E2E Automation (`#71`) | `booking-confirm.spec.js` expected 0 bookings for P1 despite 4 seeded P1 bookings in `seeds/test.sql`, and smoke accepted 404/NotFound | High | P1 | `@nmt1206` / `@Lysivi2005` | **Verified / Closed** | `#90` `e09b18d`, `5f304eb` | `#90` `ad7eabd`, `3c00f5c` | `eebe893`: **7/7 Playwright Pass (22.9s)** + negative smoke verified |
+| DEF-05 | `TC-319`, `TC-322`, `TC-323` | Owner Schedule (`#69`) | Owner schedule-change replay schema mismatch during integration | Medium | P2 | `@buikhoa130406` | **Verified / Closed** | `pa5/integration` | `325fc16` | `eebe893`: **50/50 DB Integration Pass** |
 
 ---
 

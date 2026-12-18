@@ -1,7 +1,8 @@
 # PA5 Usability Evaluation — First-Time Players (`TC-326` · `NFR-07`)
 
 - **Requirement:** `NFR-07` — At least **3 first-time external users** (outside Team T04), already signed in with synthetic accounts, complete the booking flow (search → select court/slots → proceed to hold → confirm booking) within **≤ 3 minutes (180 seconds)** without assistance.
-- **Schedule:** Finalize ≥ 3 participants before **12/12/2026**; execute on integrated build before **18/12/2026 16:00**.
+- **Coordinator:** `@buikhoa130406` (per Issue `#72` 17/12–18/12 assignment).
+- **Status at 18/12 Lock:** **Not executed before 18/12 17:00 lock** — no external participant sessions have been submitted yet; recorded honestly as `Pending / Not Executed` per PA4 integrity rules.
 
 ---
 
@@ -19,13 +20,13 @@
 
 | Participant ID | Role / Background (External) | Scheduled Date | Build / Commit | Device & Browser | Elapsed Time (mm:ss) | Assistance Needed? | Completed ≤ 3:00? | Observations / Friction Points |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| U-01 | TBD (External) | TBD | TBD | TBD | — | — | Not run | — |
-| U-02 | TBD (External) | TBD | TBD | TBD | — | — | Not run | — |
-| U-03 | TBD (External) | TBD | TBD | TBD | — | — | Not run | — |
+| U-01 | External (pending) | Pending | — | — | — | — | Not run | Awaiting external session |
+| U-02 | External (pending) | Pending | — | — | — | — | Not run | Awaiting external session |
+| U-03 | External (pending) | Pending | — | — | — | — | Not run | Awaiting external session |
 
 ---
 
 ## 3. NFR-07 Verdict
 
 - **Participants completed ≤ 3 min without assistance:** `0 / 3`
-- **NFR-07 Verdict:** `Pending`
+- **NFR-07 Verdict:** **`Pending / Not Executed` (at 18/12 17:00 lock; update if Khoa completes external sessions before PA5 packaging)**
