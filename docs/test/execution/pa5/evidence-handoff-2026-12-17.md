@@ -37,3 +37,12 @@ The owner observations use build `84329c4` and are documented with the correspon
 - Trí can update the per-case result in the [consolidation PR](https://github.com/buikhoa130406/se-project-t04/pull/85), using the PA4-required levels and evidence for each build. The published aggregate at review time is `40/218`. Verify each status before replacing that figure.
 - Vĩ can record actual Discovery and Booking UI runs by browser and device in the corresponding CSVs. The green Linux CI on [#82](https://github.com/buikhoa130406/se-project-t04/actions/runs/49869848586), [#86](https://github.com/buikhoa130406/se-project-t04/actions/runs/49869849120) and [#87](https://github.com/buikhoa130406/se-project-t04/actions/runs/49869850936) confirms the unit-test command fix on the PR heads.
 - [Compatibility](compatibility.md), [usability](usability.md), [measurement of hold release](hold-timing.md) and [load testing](performance.md) still need scope and evidence reviewed for the release candidate. Track any missing real Safari configurations, the three first-time users, the real-clock release samples and per-endpoint P95 explicitly in the summary.
+
+## 4. Release preparation retest on 18 December
+
+Khoa reran the local PA4 regression driver against eebe893 with the normal API, PostgreSQL 16.16 and desktop Chrome 159.0.8154.112. The result includes 56 Pass observations and six Partial observations. Both local HTTP load probes passed, so 64 distinct cases have observations in [the ten-column CSV](case-results-release-prep-2026-12-18.csv) (58 Pass observations, 6 Not run with partial evidence). Keep the exact levels and configurations. These observations require the same case-level reconciliation as the earlier run when updating the official Must total.
+
+- TC-301 includes guest login and reselection, confirmation of all five slots across two courts at 520,000 VND, and the fixed hold TTL.
+- TC-302 includes the owner UI block preview and confirmation, the booking's cancelled status in PostgreSQL, blocked player availability and the linked in-app cancellation notice.
+- TC-060/061 achieved local P95 of 150.48/114.67 ms respectively, with 100 requests per endpoint, concurrency 50 and zero errors. Azure release performance remains a separate environment.
+- The six partial observations remain separate. Vĩ's device-specific coverage, real Safari configurations and TC-326 with external users still need their recorded evidence.
