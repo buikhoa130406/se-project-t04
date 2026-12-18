@@ -1,0 +1,19 @@
+import { defineConfig, devices } from '@playwright/test';
+import base from './playwright.config.js';
+
+export default defineConfig({
+  ...base,
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  projects: [
+    {
+      name: 'webkit-iphone-13',
+      use: { ...devices['iPhone 13'], browserName: 'webkit' },
+    },
+    {
+      name: 'webkit-ipad-mini',
+      use: { ...devices['iPad Mini'], browserName: 'webkit' },
+    },
+  ],
+});

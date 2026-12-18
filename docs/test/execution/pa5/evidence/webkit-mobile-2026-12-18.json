@@ -1,0 +1,103 @@
+{
+  "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+  "integrationDocumentation": "ed4031a5805815b5acc3095c57f7636c679369cb",
+  "date": "2026-12-18",
+  "platform": "Windows (emulated devices)",
+  "playwright": "1.66.0",
+  "webkit": "27.2, build 2405",
+  "database": "PostgreSQL 16.16 isolated test DB",
+  "stats": {
+    "startTime": "2026-12-18T10:39:05.068Z",
+    "duration": 56634.881,
+    "expected": 14,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "TC-301 (UC-06): signed-in player confirms a valid owned hold before expiry and locks all slots as BOOKED",
+      "project": "webkit-iphone-13",
+      "status": "expected",
+      "duration_ms": 6554
+    },
+    {
+      "title": "TC-301 (UC-06): signed-in player confirms a valid owned hold before expiry and locks all slots as BOOKED",
+      "project": "webkit-ipad-mini",
+      "status": "expected",
+      "duration_ms": 6358
+    },
+    {
+      "title": "TC-313 (UC-06): expired hold blocks Confirm, rejects late confirm API, releases slots, and allows reselection",
+      "project": "webkit-iphone-13",
+      "status": "expected",
+      "duration_ms": 5479
+    },
+    {
+      "title": "TC-313 (UC-06): expired hold blocks Confirm, rejects late confirm API, releases slots, and allows reselection",
+      "project": "webkit-ipad-mini",
+      "status": "expected",
+      "duration_ms": 4364
+    },
+    {
+      "title": "TC-301 (UC-05): signed-in player holds a valid multi-court selection and blocks those slots for another player",
+      "project": "webkit-iphone-13",
+      "status": "expected",
+      "duration_ms": 6623
+    },
+    {
+      "title": "TC-301 (UC-05): signed-in player holds a valid multi-court selection and blocks those slots for another player",
+      "project": "webkit-ipad-mini",
+      "status": "expected",
+      "duration_ms": 7842
+    },
+    {
+      "title": "TC-311 (UC-05): Proceed rejects entire stale selection when one slot is held by another player (All-or-Nothing)",
+      "project": "webkit-iphone-13",
+      "status": "expected",
+      "duration_ms": 4351
+    },
+    {
+      "title": "TC-311 (UC-05): Proceed rejects entire stale selection when one slot is held by another player (All-or-Nothing)",
+      "project": "webkit-ipad-mini",
+      "status": "expected",
+      "duration_ms": 4920
+    },
+    {
+      "title": "SMOKE-01: Home page (UI-01) loads cleanly with CourtConnect content and zero runtime errors",
+      "project": "webkit-iphone-13",
+      "status": "expected",
+      "duration_ms": 1131
+    },
+    {
+      "title": "SMOKE-01: Home page (UI-01) loads cleanly with CourtConnect content and zero runtime errors",
+      "project": "webkit-ipad-mini",
+      "status": "expected",
+      "duration_ms": 1231
+    },
+    {
+      "title": "SMOKE-02: Facility search (UI-02) and court selection (UI-06) render real headings and controls",
+      "project": "webkit-iphone-13",
+      "status": "expected",
+      "duration_ms": 1613
+    },
+    {
+      "title": "SMOKE-02: Facility search (UI-02) and court selection (UI-06) render real headings and controls",
+      "project": "webkit-ipad-mini",
+      "status": "expected",
+      "duration_ms": 1740
+    },
+    {
+      "title": "SMOKE-03: API health endpoint confirms status=ok and database=ready when backend is running",
+      "project": "webkit-iphone-13",
+      "status": "expected",
+      "duration_ms": 18
+    },
+    {
+      "title": "SMOKE-03: API health endpoint confirms status=ok and database=ready when backend is running",
+      "project": "webkit-ipad-mini",
+      "status": "expected",
+      "duration_ms": 18
+    }
+  ]
+}
