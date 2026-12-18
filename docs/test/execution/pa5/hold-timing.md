@@ -34,3 +34,12 @@
 - **Max Client-Observed Latency:** **553 ms (`0.553 s`)**
 - **Late Confirm Rejection:** **10 / 10** returned `409 HOLD_INVALID_STATE` with `0` bookings created and `0` active `schedule_entry` rows remaining.
 - **Verdict (`NFR-03`):** **Pass** (paired with controlled-clock Playwright E2E `TC-313` on `eebe893`, recorded separately in `automation-results.md`).
+
+---
+
+## 3. Additional Hold Lifecycle Verification (`TC-146` & `TC-147` · `ed4031a`, 2026-12-18)
+
+| Case ID | Scenario | Build / DB | Observed Result | Verdict |
+| --- | --- | --- | --- | --- |
+| **`TC-146`** | Confirm expired hold while still `ACTIVE` in DB (before `ReleaseJob` runs), then verify automatic release ≤ 5 s & re-hold | `ed4031a` / PG 16.16 (`courtconnect_test`) | `confirmBooking` rejected with **`409 HOLD_EXPIRED`** (`bookings=0`); starting `ReleaseJob` released hold in **`526 ms` (≤ 5,000 ms)**; P2 re-hold succeeded (`201`, `holdId=7`). | **Pass** |
+| **`TC-147`** | Full server/pool/`ReleaseJob` restart preserves exact `expires_at` and releases expired hold ≤ 5 s | `ed4031a` / PG 16.16 (`courtconnect_test`) | `expiresAt` remained identical across full restart (`2026-12-18T15:12:41.396Z`); restarted `ReleaseJob` released hold `#6` in **`243 ms` (≤ 5,000 ms)** with `active_entries=0`. | **Pass** |
