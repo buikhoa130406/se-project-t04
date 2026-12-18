@@ -54,3 +54,22 @@ Khoa executed 50 additional, distinct PA4 case IDs on the exact application buil
 The [ten-column CSV](case-results-extra-release-2026-12-18.csv) contains 50 Pass observations with the verified case IDs, level, build and configuration. The [run summary](evidence/pa4-additional-2026-12-18-results.json) records individual outcomes and elapsed times. Test sources are preserved as [browser test text](evidence/pa4-additional-browser-2026-12-18.js.txt) and [owner API test text](evidence/pa4-additional-owner-api-2026-12-18.js.txt). To reproduce these additional runs, copy them into tests/e2e and src/api/test/integration respectively with the .js or .spec.js names, use the repository's isolated test DB runbook, and select these files in Playwright or Jest. The API group uses the production API assembly with an injected fixed clock.
 
 Compared with the 97-case audited baseline in PR #85 at 7acc98e, the new candidates are 3 Account, 4 Discovery, 37 Owner and 6 System case IDs. The provisional reconciled count is 147/218 (67.4%), subject to Trí verifying the PA4-level scope and the final case registry. Account and Discovery now each have evidence for all 22 planned case IDs in the combined sources. Real Safari, Chrome Mobile, external-users TC-326, Azure load and remaining cases still require evidence.
+
+## 6. Second supplementary review on 18 December
+
+The second batch includes 46 newly executed cases, all passed (21 owner schedule API, 7 booking API, 14 Chrome booking/owner flow cases and 4 Chrome System cases). Reproduction sources and sanitized results are recorded in [round-two JSON](evidence/pa4-additional-round2-2026-12-18-results.json), [owner API test](evidence/pa4-round2-owner-api-2026-12-18.js.txt), [booking API test](evidence/pa4-round2-booking-api-2026-12-18.js.txt), [booking browser test](evidence/pa4-round2-booking-browser-2026-12-18.js.txt) and [system browser test](evidence/pa4-round2-system-browser-2026-12-18.js.txt).
+
+The [round-two CSV](case-results-extra-round2-2026-12-18.csv) also maps 9 previously uncounted Must IDs to specific direct observations already verified in the earlier sources. These are separate case IDs, with evidence for each expected behavior. This avoids counting either raw test-run totals or overlapping IDs twice.
+
+Together the two new CSVs contain 105 unique additional Pass observations (96 newly executed, 9 supported by previously recorded evidence), compared with the audited 97/218 baseline at 7acc98e. Proposed case-level reconciliation for Trí's review:
+
+| Module | Previous | Additional | Proposed |
+| --- | ---: | ---: | ---: |
+| Account | 19 | 3 | 22/22 |
+| Discovery | 18 | 4 | 22/22 |
+| Booking | 41 | 24 | 65/72 |
+| Owner | 7 | 64 | 71/75 |
+| System | 12 | 10 | 22/27 |
+| Total | 97 | 105 | 202/218 (92.7%) |
+
+The proposed total is pending reviewer confirmation in #85. It would satisfy the 90% pass-rate target, with 16 Must cases still missing full evidence. Record actual execution and exceptions explicitly, including Safari and Chrome Mobile, external first-time users, and Azure load. TC-314 used a controlled browser release-failure response to validate the UI failure handling. All new runs used isolated test data and the application code of eebe893. No application source or deployment configuration was changed.
