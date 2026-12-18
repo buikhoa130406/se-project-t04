@@ -46,3 +46,11 @@ Khoa reran the local PA4 regression driver against eebe893 with the normal API, 
 - TC-302 includes the owner UI block preview and confirmation, the booking's cancelled status in PostgreSQL, blocked player availability and the linked in-app cancellation notice.
 - TC-060/061 achieved local P95 of 150.48/114.67 ms respectively, with 100 requests per endpoint, concurrency 50 and zero errors. Azure release performance remains a separate environment.
 - The six partial observations remain separate. Vĩ's device-specific coverage, real Safari configurations and TC-326 with external users still need their recorded evidence.
+
+## 5. Additional acceptance cases on 18 December
+
+Khoa executed 50 additional, distinct PA4 case IDs on the exact application build eebe893 (ed4031a adds documentation only). The Chrome group passed 12 of 13 in its first run, then TC-308 passed after correcting the test URL expectation to match the login flow. The additional owner API group passed 37/37. No product code was modified.
+
+The [ten-column CSV](case-results-extra-release-2026-12-18.csv) contains 50 Pass observations with the verified case IDs, level, build and configuration. The [run summary](evidence/pa4-additional-2026-12-18-results.json) records individual outcomes and elapsed times. Test sources are preserved as [browser test text](evidence/pa4-additional-browser-2026-12-18.js.txt) and [owner API test text](evidence/pa4-additional-owner-api-2026-12-18.js.txt). To reproduce these additional runs, copy them into tests/e2e and src/api/test/integration respectively with the .js or .spec.js names, use the repository's isolated test DB runbook, and select these files in Playwright or Jest. The API group uses the production API assembly with an injected fixed clock.
+
+Compared with the 97-case audited baseline in PR #85 at 7acc98e, the new candidates are 3 Account, 4 Discovery, 37 Owner and 6 System case IDs. The provisional reconciled count is 147/218 (67.4%), subject to Trí verifying the PA4-level scope and the final case registry. Account and Discovery now each have evidence for all 22 planned case IDs in the combined sources. Real Safari, Chrome Mobile, external-users TC-326, Azure load and remaining cases still require evidence.

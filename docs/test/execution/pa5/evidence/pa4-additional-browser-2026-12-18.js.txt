@@ -1,0 +1,219 @@
+import { test, expect } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+import { FIXTURE, E2E_API_URL, installTestClock, resetTestDatabase, obtainPlayerToken, signInPlayerInBrowser, createHoldViaApi, slotButton, vnSlotToIsoUtc } from './fixtures/booking-fixture.js';
+
+test.use({ channel: 'chrome' });
+test.describe.configure({ timeout: 30_000 });
+
+const date = FIXTURE.date;
+const selection = `/facilities/1/select?date=${date}`;
+const detail = `/facilities/1?date=${date}`;
+const credentials = (user) => ({ email: `${user}@test.courtconnect.local`, password: FIXTURE.player1.password });
+const stamp = (time) => vnSlotToIsoUtc(date, time);
+const auth = (token) => ({ Authorization: `Bearer ${token}` });
+const headers = (token) => ({ ...auth(token), 'Idempotency-Key': randomUUID() });
+const items = (courtId, ...times) => ({ courtId, slotStartTimes: times.map(stamp) });
+
+async function query(sql, params = []) {
+  const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  try { return (await pool.query(sql, params)).rows; }
+  finally { await pool.end(); }
+}
+async function count(table) {
+  return (await query(`SELECT count(*)::int AS n FROM ${table}`))[0].n;
+}
+async function loginUI(page, user) {
+  await page.goto('/login');
+  await page.locator('input[name=email]').fill(credentials(user).email);
+  await page.locator('input[name=password]').fill(credentials(user).password);
+  await page.locator('button[type=submit]').click();
+  await expect(page).toHaveURL(/\/$/);
+  return await page.evaluate(() => localStorage.getItem('courtconnect.accessToken'));
+}
+async function readySlot(page, court = 'Court 1', time = '18:00') {
+  const button = slotButton(page, court, time);
+  await expect(button).toHaveAttribute('data-status', 'AVAILABLE');
+  await expect(button).toBeEnabled();
+  return button;
+}
+
+test.beforeEach(async ({ page }) => {
+  resetTestDatabase();
+  await installTestClock(page);
+});
+
+test('TC-010 registration back to login leaves user table unchanged', async ({ page }) => {
+  const before = await count('app_user');
+  await page.goto('/register');
+  await page.locator('input[name=name]').fill('Synthetic unfinished registration');
+  await page.locator('input[name=email]').fill('pa5-unfinished@example.test');
+  await page.getByRole('link', { name: 'Quay lại đăng nhập' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await count('app_user')).toBe(before);
+});
+
+test('TC-019 failed sign-in after guest Proceed leaves guest signed out and no hold', async ({ page }) => {
+  const before = await count('hold');
+  await page.goto(selection);
+  await (await readySlot(page)).click();
+  await page.getByRole('button', { name: 'Tiến hành đặt sân' }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByTestId('proceed-login-notice')).toBeVisible();
+  await page.locator('input[name=email]').fill(credentials('player1').email);
+  await page.locator('input[name=password]').fill('WrongSynthetic123!');
+  await page.locator('button[type=submit]').click();
+  await expect(page.getByTestId('login-error')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('courtconnect.accessToken'))).toBeFalsy();
+  expect(await count('hold')).toBe(before);
+});
+
+test('TC-021 from login, register a new player and return to login', async ({ page }) => {
+  const before = await count('app_user');
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'Đăng ký', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/register$/);
+  await page.locator('input[name=name]').fill('Synthetic new player');
+  await page.locator('input[name=email]').fill('pa5-new@example.test');
+  await page.locator('input[name=phone]').fill('0998765432');
+  await page.locator('input[name=password]').fill('Synthetic123!');
+  await page.locator('select[name=role]').selectOption('PLAYER');
+  await page.locator('button[type=submit]').click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByTestId('register-success-notice')).toBeVisible();
+  expect(await count('app_user')).toBe(before + 1);
+});
+
+test('TC-046 change sport and district after viewing matching facilities', async ({ page }) => {
+  await page.goto(`/facilities?sportId=1&district=${encodeURIComponent('Thủ Đức')}`);
+  await expect(page.getByText('CourtConnect Center', { exact: true })).toBeVisible();
+  await expect(page.getByText('Eastside Arena', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Môn thể thao').selectOption('2');
+  await page.getByLabel('Khu vực / Quận').selectOption('Quận 7');
+  await expect(page.getByText('Eastside Arena', { exact: true })).toBeVisible();
+  await expect(page.getByText('CourtConnect Center', { exact: true })).toHaveCount(0);
+});
+
+test('TC-051 two courts and four real slot states in selection grid', async ({ page, request }) => {
+  const p2 = await obtainPlayerToken(request, FIXTURE.player2);
+  await createHoldViaApi(request, { token: p2, selections: [items('1', '18:00')] });
+  await page.goto(selection);
+  await expect(page.getByRole('group', { name: 'Khung giờ Court 1' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Khung giờ Court 2' })).toBeVisible();
+  for (const status of ['HELD', 'BOOKED', 'BLOCKED']) {
+    const btn = page.locator(`button[data-status=${status}]`).first();
+    await expect(btn).toBeVisible();
+    await expect(btn).toBeDisabled();
+  }
+  await expect(page.locator('button[data-status=AVAILABLE]').filter({ hasNotText: 'Quá hạn' }).first()).toBeVisible();
+  await expect(slotButton(page, 'Court 1', '18:30')).toBeEnabled();
+});
+
+test('TC-052 changing facility schedule date loads different opening hours', async ({ page }) => {
+  await page.goto(`/facilities/3?date=${date}`);
+  await expect(page.getByText(/Cơ sở đóng cửa vào ngày/)).toBeVisible();
+  await page.getByLabel('Ngày xem lịch').fill('2026-12-21');
+  await expect(page.getByRole('heading', { name: 'North Court 1', exact: true })).toBeVisible();
+  await expect(page.getByText(/Cơ sở đóng cửa vào ngày/)).toHaveCount(0);
+  await expect(page).toHaveURL(/date=2026-12-21/);
+});
+
+test('TC-058 guest browses and leaves facility details without a hold', async ({ page }) => {
+  const before = await count('hold');
+  await page.goto(detail);
+  await expect(page.getByRole('heading', { name: 'Court 1', exact: true })).toBeVisible();
+  await page.locator('.cc-slot-btn.cc-slot-available').first().click();
+  await expect(page.getByRole('region', { name: 'Tóm tắt khung giờ dự kiến' })).toBeVisible();
+  await page.goto('/facilities');
+  await expect(page.getByRole('heading', { name: /Tìm kiếm & lọc/ })).toBeVisible();
+  expect(await count('hold')).toBe(before);
+});
+
+test('TC-305 public facility details show two courts and four observed slot states', async ({ page, request }) => {
+  const token = await obtainPlayerToken(request, FIXTURE.player2);
+  await createHoldViaApi(request, { token, selections: [items('1', '18:00')] });
+  await page.goto(detail);
+  await expect(page.getByRole('heading', { name: 'Court 1', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Court 2', exact: true })).toBeVisible();
+  for (const suffix of ['available', 'held', 'booked', 'blocked']) {
+    await expect(page.locator(`.cc-slot-btn.cc-slot-${suffix}`).first()).toBeVisible();
+  }
+});
+
+test('TC-307 guest/player owner-role notices and every real owner write API denied', async ({ page, request }) => {
+  const methods = [['POST','/owner/facilities'], ['PATCH','/owner/facilities/1'], ['POST','/owner/facilities/1/courts'], ['PATCH','/owner/facilities/1/courts/1'], ['PUT','/owner/facilities/1/courts/1/price'], ['POST','/owner/facilities/1/schedule-changes/preview'], ['POST','/owner/facilities/1/schedule-changes/apply'], ['POST','/owner/facilities/1/direct-holds'], ['POST','/owner/facilities/1/direct-holds/1/confirm']];
+  await page.goto('/owner');
+  await expect(page.getByTestId('owner-role-notice')).toBeVisible();
+  for (const [method, path] of methods) {
+    const res = await request.fetch(E2E_API_URL + path, { method, data: {} });
+    expect(res.status()).toBe(401);
+  }
+  const token = await loginUI(page, 'player1');
+  await page.goto('/owner');
+  await expect(page.getByTestId('owner-role-notice')).toBeVisible();
+  for (const [method, path] of methods) {
+    const res = await request.fetch(E2E_API_URL + path, { method, headers: auth(token), data: {} });
+    expect(res.status()).toBe(403);
+  }
+});
+
+test('TC-308 owner 2 denied modifying owner 1 facility and still sees public detail', async ({ page, request }) => {
+  const token = await loginUI(page, 'owner2');
+  const before = await request.get(`${E2E_API_URL}/facilities/1`);
+  const originalName = (await before.json()).name;
+  const res = await request.patch(`${E2E_API_URL}/owner/facilities/1`, { headers: auth(token), data: { name: 'Unauthorized synthetic rename' } });
+  expect(res.status()).toBe(403);
+  const after = await request.get(`${E2E_API_URL}/facilities/1`);
+  expect((await after.json()).name).toBe(originalName);
+  await page.goto(detail);
+  await expect(page.getByRole('heading', { name: originalName, exact: true })).toBeVisible();
+});
+
+test('TC-312 two independent players race for one slot through UI', async ({ page, browser, request }) => {
+  await signInPlayerInBrowser(page, request, FIXTURE.player1);
+  const opponent = await browser.newPage();
+  try {
+    await installTestClock(opponent);
+    await signInPlayerInBrowser(opponent, request, FIXTURE.player2);
+    await Promise.all([page.goto(selection), opponent.goto(selection)]);
+    await Promise.all([(await readySlot(page)).click(), (await readySlot(opponent)).click()]);
+    await Promise.all([page.getByRole('button', { name: 'Tiến hành đặt sân' }).click(), opponent.getByRole('button', { name: 'Tiến hành đặt sân' }).click()]);
+    await expect.poll(() => [page.url(), opponent.url()].filter(url => /\/holds\/\d+$/.test(url)).length).toBe(1);
+    const loser = /\/holds\/\d+$/.test(page.url()) ? opponent : page;
+    await expect(loser.getByTestId('selection-error')).toBeVisible();
+    const rows = await query('SELECT count(*)::int AS n FROM schedule_entry WHERE is_active AND court_id=1 AND start_time=$1', [stamp('18:00')]);
+    expect(rows[0].n).toBe(1);
+  } finally { await opponent.close(); }
+});
+
+test('TC-321 UI cancels the entire multi-court booking and frees every slot', async ({ page, request }) => {
+  const token = await signInPlayerInBrowser(page, request, FIXTURE.player1);
+  const hold = await createHoldViaApi(request, { token, selections: [items('1', '18:00', '18:30'), items('2', '19:00')] });
+  const res = await request.post(`${E2E_API_URL}/holds/${hold.holdId}/confirm`, { headers: headers(token) });
+  expect(res.status()).toBe(201);
+  const booking = await res.json();
+  await page.goto(`/bookings/${booking.bookingId}`);
+  await expect(page.getByTestId('booking-status')).toBeVisible();
+  await page.getByRole('button', { name: 'Hủy đơn đặt sân', exact: true }).click();
+  await page.getByRole('button', { name: 'Xác nhận hủy toàn bộ đơn', exact: true }).click();
+  await expect(page.getByTestId('booking-status')).toContainText('Đã hủy');
+  const rows = await query('SELECT count(*)::int AS n FROM schedule_entry WHERE booking_id=$1 AND is_active', [booking.bookingId]);
+  expect(rows[0].n).toBe(0);
+  await page.goto(selection);
+  for (const [court, time] of [['Court 1','18:00'],['Court 1','18:30'],['Court 2','19:00']]) await expect(slotButton(page, court, time)).toHaveAttribute('data-status','AVAILABLE');
+});
+
+test('TC-327 another player cannot view or confirm an active hold; owner can confirm', async ({ page, request }) => {
+  const p1 = await obtainPlayerToken(request, FIXTURE.player1);
+  const p2 = await signInPlayerInBrowser(page, request, FIXTURE.player2);
+  const hold = await createHoldViaApi(request, { token: p1, selections: [items('1', '18:00')] });
+  await page.goto(`/holds/${hold.holdId}`);
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xác nhận đặt sân' })).toHaveCount(0);
+  const wrong = await request.post(`${E2E_API_URL}/holds/${hold.holdId}/confirm`, { headers: headers(p2) });
+  expect(wrong.status()).toBe(403);
+  const rows = await query('SELECT status FROM hold WHERE id=$1', [hold.holdId]);
+  expect(rows[0].status).toBe('ACTIVE');
+  const right = await request.post(`${E2E_API_URL}/holds/${hold.holdId}/confirm`, { headers: headers(p1) });
+  expect(right.status()).toBe(201);
+});
