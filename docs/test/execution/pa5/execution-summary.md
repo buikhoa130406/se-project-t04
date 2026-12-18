@@ -55,7 +55,7 @@
 | Automated System E2E (Desktop) | Playwright Chromium (`start:e2e` + PG 16.16) | 7 (3 Smoke + 2 UC-05 + 2 UC-06) | 7 | 0 | `eebe893` (`22.9s`, `automation-results.md`) |
 | Supplementary Mobile WebKit E2E | Playwright WebKit `27.2` (`iPhone 13`, `iPad Mini`) | 14 (7 + 7) | 14 | 0 | `eebe893` (`dee49bf`, `56.6s`, `webkit-mobile-verification.md`) |
 | Real-Clock Hold Release (`NFR-03`) | Live `ReleaseJob` (`500 ms`) + PG 16.16 | 10 real-clock samples | 10 | 0 | `ed4031a` (`hold-timing.md`: min `317 ms`, avg `462 ms`, max **`506 ms` ≤ `5,000 ms`**) |
-| Local HTTP Load (`NFR-06`) | `tests/performance/discovery-load.js` | 2 endpoints × 100 req (50 conc.) | 2 | 0 | `eebe893` (`5483b66`: `TC-060` P95 **`150.48 ms`**, `TC-061` P95 **`114.67 ms`**, 0 errors) |
+| Local & Live Azure HTTP Load (`NFR-06`) | `tests/performance/discovery-load.js` | Local (2×100) + Azure HTTPS 2 rounds (400 req, 50 conc.) | 6 | 0 | Local `eebe893`: `150.48 / 114.67 ms`; Live Azure HTTPS `ed4031a` (`#72`, Vĩ): R1 **`427.63 / 331.06 ms`**, R2 **`393.88 / 330.07 ms`** (0 errors) |
 | Azure HTTPS Candidate Smoke | Deployed Docker Compose + Caddy (`325fc16`) | Foundation + Player + Owner | 3 | 0 | `325fc16` (`release-smoke.md`: HTTP 308 → HTTPS 200, bookings #5 & #6) |
 
 ---
@@ -68,7 +68,7 @@
 | E2 | Overall pass rate (`Pass / Planned`) | ≥ 90% | **`202 / 218 (92.7%)`** (`100%` of executed) | **Pass** | Exceeds ≥ 90% threshold with 0 failures |
 | E3 | Open Critical/High defects | 0 open | **0 open** (`5/5` closed) | **Pass** | See `defects.md` |
 | E4 | Automated CI & Coverage | ≥ 2 UCs × ≥ 2 scenarios, CI unit + ≥ 80% core coverage | **7/7 Playwright E2E** (`eebe893`) + **87.17% API Stmts** (all 4 core modules ≥ 80% Stmts & Branches) | **Pass** | See `automation-results.md`, `coverage.md` |
-| E5 | NFR-01–NFR-09 verified with evidence | All 9 NFRs evaluated | **6/9 Pass** (`NFR-02, 03, 04, 05, 08, 09`); `NFR-06` Local Pass; `NFR-01` Inconclusive (real Safari); `NFR-07` Pending | **Partial (Exceptions Documented)** | See Section 4 |
+| E5 | NFR-01–NFR-09 verified with evidence | All 9 NFRs evaluated | **7/9 Pass** (`NFR-02, 03, 04, 05, 06, 08, 09`); `NFR-01` Inconclusive (real Safari); `NFR-07` Pending (`0/3` external users) | **Partial (2 Exceptions Documented)** | See Section 4 |
 
 ---
 
@@ -81,7 +81,7 @@
 | NFR-03 | Confirm rejected at expiry; released ≤ 5.0 s (10 real samples) | `TC-126`, `TC-127`, `TC-137`, `TC-138`, `TC-313`, `TC-314` | `hold-timing.md` (`ed4031a`): **10/10 real-clock samples**, min `317 ms` / avg `462 ms` / max **`506 ms` ≤ `5,000 ms`**, 10/10 late confirm `409` + `eebe893` E2E `TC-313` & `TC-314` (`a76eafc`) | **Pass** |
 | NFR-04 | 100% unauthorized guest/player/cross-owner calls rejected | `TC-017`, `TC-128`, `TC-153`, `TC-162`, `TC-240–246`, `TC-307`, `TC-308`, `TC-327` | `eebe893` 93/93 API/DB tests + `5483b66` + browser `TC-307`, `TC-308`, `TC-327` (`a6d223f`) Pass | **Pass** |
 | NFR-05 | Passwords stored only as bcrypt/Argon2 hashes | `TC-011`, `TC-022` | `#80` `cb77297` (8/8 bcrypt seed) + `eebe893` `auth.test.js` + `5483b66` (`TC-011, TC-022` Pass) | **Pass** |
-| NFR-06 | P95 ≤ 2.0 s across 100 requests, 50 concurrent users | `TC-060`, `TC-061` | `pa4-release-prep-load-2026-12-18.md` (`eebe893`): `TC-060` P95 **`150.48 ms`**, `TC-061` P95 **`114.67 ms`**, 0 errors (local) | **Partial (Local Pass; Azure release load pending)** |
+| NFR-06 | P95 ≤ 2.0 s across 100 requests, 50 concurrent users | `TC-060`, `TC-061` | Local `eebe893` (`5483b66`): `150.48 / 114.67 ms`; **Live Azure HTTPS `ed4031a`** (`#72`, `@Lysivi2005`, 2 rounds × 100 req / 50 conc., 400/400 HTTP 200, 0 errors): `TC-060` P95 **`427.63 ms` / `393.88 ms`**, `TC-061` P95 **`331.06 ms` / `330.07 ms`** (all ≤ `2,000 ms`) | **Pass** |
 | NFR-07 | ≥ 3 first-time external users complete booking ≤ 3 min | `TC-326` | `usability.md` (`0 / 3` external participants executed by 18/12 lock) | **Pending / Not Executed** |
 | NFR-08 | Owner updates visible to players on next reload | `TC-264`, `TC-270–272`, `TC-324` | `84329c4` (`TC-319`), `5483b66` (`TC-302`), and `a76eafc` (`TC-324` name, hours & price reload in Chrome) Pass | **Pass** |
 | NFR-09 | In-app notifications only; no email/SMS/phone channel | `TC-275`, `TC-276`, `TC-325` | `5483b66` (`TC-302` DB notice + UI display) + `eebe893` source/manifest inspection (`#72`: zero SMTP/email/SMS integration) | **Pass** |
