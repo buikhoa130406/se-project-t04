@@ -71,7 +71,7 @@ export function OwnerCalendar({ direct = false, children }) {
       {direct ? 'Lịch sân' : 'Đặt tại quầy'} →
     </Link>}</nav>
     <h1>{direct ? 'Đặt tại quầy' : 'Lịch sân'}</h1>
-    <form key={key} onChange={() => setEditing(true)} onSubmit={event => {
+    <form key={`filters:${key}`} onChange={() => setEditing(true)} onSubmit={event => {
       event.preventDefault();
       setParams(new URLSearchParams(new FormData(event.currentTarget)));
       reload();
@@ -85,7 +85,7 @@ export function OwnerCalendar({ direct = false, children }) {
     {!editing && notice && <p role="status">{notice}</p>}
     {editing || !facilityId ? <p>Nhập mã cơ sở, chọn ngày rồi nhấn Tải lịch.</p> :
       error ? <p role="alert">{error}</p> : data?.key !== key ? <p>Đang tải lịch…</p> :
-      <section key={key}>
+      <section key={`content:${key}`}>
         <h2>{data.facility.name} <small>{date.split('-').reverse().join('/')}</small></h2>
         {children({ ...data, facilityId, reload, setLocked })}
       </section>}
