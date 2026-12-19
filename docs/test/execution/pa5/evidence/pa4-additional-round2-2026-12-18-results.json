@@ -1,0 +1,436 @@
+{
+  "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+  "owner": {
+    "passed": 21,
+    "failed": 0,
+    "tests": [
+      {
+        "title": "TC-219 soft-delete empty court and preserve its price history",
+        "result": "passed",
+        "duration_ms": 1251
+      },
+      {
+        "title": "TC-223 affected hold expires, release worker clears it, preview and apply succeed",
+        "result": "passed",
+        "duration_ms": 1255
+      },
+      {
+        "title": "TC-224 new hold after preview blocks apply; release and retry",
+        "result": "passed",
+        "duration_ms": 1201
+      },
+      {
+        "title": "TC-225 apply block at exact 24-hour boundary, cancel full affected booking and notify",
+        "result": "passed",
+        "duration_ms": 1178
+      },
+      {
+        "title": "TC-226 reject cancellation of booking at earliest boundary 23h59m",
+        "result": "passed",
+        "duration_ms": 1157
+      },
+      {
+        "title": "TC-227 apply change affecting booking at 24h01m and 48h",
+        "result": "passed",
+        "duration_ms": 2840
+      },
+      {
+        "title": "TC-228 earliest unaffected court controls deadline of same-day multicourt booking",
+        "result": "passed",
+        "duration_ms": 1164
+      },
+      {
+        "title": "TC-229 24-hour boundary passes between preview and apply",
+        "result": "passed",
+        "duration_ms": 1157
+      },
+      {
+        "title": "TC-231 operating-hour change with no affected bookings",
+        "result": "passed",
+        "duration_ms": 1133
+      },
+      {
+        "title": "TC-233 new booking between preview and apply requires reconfirmation and cancels after fresh approval",
+        "result": "passed",
+        "duration_ms": 1178
+      },
+      {
+        "title": "TC-234 already-deleted court is rejected and deletion history retained",
+        "result": "passed",
+        "duration_ms": 1163
+      },
+      {
+        "title": "TC-235 narrower hours cancel affected booking and create notice",
+        "result": "passed",
+        "duration_ms": 1145
+      },
+      {
+        "title": "TC-236 deletion cancels multi-court booking, notice contains affected court only",
+        "result": "passed",
+        "duration_ms": 1182
+      },
+      {
+        "title": "TC-237 booking removed between preview and apply requires fresh confirmation",
+        "result": "passed",
+        "duration_ms": 1185
+      },
+      {
+        "title": "TC-248 changed affected list empty to nonempty requires approval",
+        "result": "passed",
+        "duration_ms": 1218
+      },
+      {
+        "title": "TC-249 changed affected list nonempty to empty requires approval",
+        "result": "passed",
+        "duration_ms": 1279
+      },
+      {
+        "title": "TC-277 affected hold is confirmed, owner retries and cancels updated booking",
+        "result": "passed",
+        "duration_ms": 1240
+      },
+      {
+        "title": "TC-247 other owner denied deleting court",
+        "result": "passed",
+        "duration_ms": 1116
+      },
+      {
+        "title": "TC-278 other owner denied adding court",
+        "result": "passed",
+        "duration_ms": 1132
+      },
+      {
+        "title": "TC-279 other owner denied renaming court",
+        "result": "passed",
+        "duration_ms": 1151
+      },
+      {
+        "title": "TC-263 owner books other owner facility through APP without counter exemption",
+        "result": "passed",
+        "duration_ms": 1156
+      }
+    ]
+  },
+  "booking": {
+    "passed": 7,
+    "failed": 0,
+    "tests": [
+      {
+        "title": "TC-117 owner block after selection causes atomic rejection of stale selection",
+        "result": "passed",
+        "duration_ms": 1371
+      },
+      {
+        "title": "TC-171 changed opening hours and deleted court reject stale player selection",
+        "result": "passed",
+        "duration_ms": 1211
+      },
+      {
+        "title": "TC-136 heartbeat does not extend five-minute hold expiry",
+        "result": "passed",
+        "duration_ms": 1154
+      },
+      {
+        "title": "TC-148 confirmed slots remain booked beyond hold expiry",
+        "result": "passed",
+        "duration_ms": 1202
+      },
+      {
+        "title": "TC-161 no single-court cancellation endpoint; cancellation releases entire booking",
+        "result": "passed",
+        "duration_ms": 1125
+      },
+      {
+        "title": "TC-166 racing player cancellations commit once and all entries become inactive",
+        "result": "passed",
+        "duration_ms": 1115
+      },
+      {
+        "title": "TC-167 concurrent player cancellation and owner block produce a single consistent outcome",
+        "result": "passed",
+        "duration_ms": 1168
+      }
+    ]
+  },
+  "web": {
+    "stats": {
+      "startTime": "2026-12-18T10:27:19.935Z",
+      "duration": 46093.35,
+      "expected": 14,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "tests": [
+      {
+        "title": "TC-124 timer follows server time despite browser clock skew",
+        "result": "expected",
+        "duration_ms": 3494
+      },
+      {
+        "title": "TC-135 confirmation screen shows facility, courts, times and live countdown",
+        "result": "expected",
+        "duration_ms": 2799
+      },
+      {
+        "title": "TC-150 booking list shows confirmed, owner cancelled and derived completed statuses",
+        "result": "expected",
+        "duration_ms": 2572
+      },
+      {
+        "title": "TC-151 historical booking detail shows facility, court, time and snapshot price",
+        "result": "expected",
+        "duration_ms": 2671
+      },
+      {
+        "title": "TC-152 displayed historical booking snapshot survives later owner price update",
+        "result": "expected",
+        "duration_ms": 2875
+      },
+      {
+        "title": "TC-154 guest cannot access booking list API",
+        "result": "expected",
+        "duration_ms": 2051
+      },
+      {
+        "title": "TC-155 freshly registered player sees empty booking and notification lists",
+        "result": "expected",
+        "duration_ms": 2907
+      },
+      {
+        "title": "TC-156 owner-cancelled history status and displayed cancel reason",
+        "result": "expected",
+        "duration_ms": 2714
+      },
+      {
+        "title": "TC-165 slots immediately selectable after entire booking is cancelled",
+        "result": "expected",
+        "duration_ms": 3570
+      },
+      {
+        "title": "TC-264 player reload displays newly confirmed counter booking",
+        "result": "expected",
+        "duration_ms": 3531
+      },
+      {
+        "title": "TC-270 newly blocked slot shown after player reload",
+        "result": "expected",
+        "duration_ms": 3517
+      },
+      {
+        "title": "TC-271 updated price appears in player grid after reload",
+        "result": "expected",
+        "duration_ms": 3656
+      },
+      {
+        "title": "TC-272 removed weekday shown as closed after player reload",
+        "result": "expected",
+        "duration_ms": 3045
+      },
+      {
+        "title": "TC-275 in-app owner cancellation notice opens linked cancelled booking",
+        "result": "expected",
+        "duration_ms": 2616
+      }
+    ]
+  },
+  "system": {
+    "stats": {
+      "startTime": "2026-12-18T10:30:31.016Z",
+      "duration": 17147.617,
+      "expected": 4,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "tests": [
+      {
+        "title": "TC-309 owner loads and operates two branches independently from dashboard",
+        "result": "expected",
+        "duration_ms": 3676
+      },
+      {
+        "title": "TC-310 switching facility cannot combine selections from two facilities",
+        "result": "expected",
+        "duration_ms": 3624
+      },
+      {
+        "title": "TC-314 controlled release failure keeps user on hold screen and blocks reselection",
+        "result": "expected",
+        "duration_ms": 2778
+      },
+      {
+        "title": "TC-324 updates to owned facility name, hours and price appear to player on reload",
+        "result": "expected",
+        "duration_ms": 3155
+      }
+    ]
+  },
+  "mapped": [
+    {
+      "case_id": "TC-102",
+      "level": "System",
+      "configuration": "Local Windows, Node 24.15.0, PostgreSQL 16.16 isolated test DB, seeds/test.sql, desktop Google Chrome 159.0.8154.112, shared advancing E2E clock",
+      "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+      "tested_at": "2026-12-18",
+      "expected": "Proceed creates multi-court hold with different start times and slot counts",
+      "actual": "TC-301 UC-05 on #90 held 2 Court 1 slots and 3 Court 2 slots for 520000 VND, with competitor visibility.",
+      "status": "Pass",
+      "defect_url": "",
+      "evidence_url": "https://github.com/buikhoa130406/se-project-t04/blob/eebe89377a887d94bed3d7747004b81780a2ebf2/docs/test/execution/pa5/automation-results.md"
+    },
+    {
+      "case_id": "TC-104",
+      "level": "System",
+      "configuration": "Local Windows, Node 24.15.0, PostgreSQL 16.16 isolated test DB, seeds/test.sql, desktop Google Chrome 159.0.8154.112, shared advancing E2E clock",
+      "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+      "tested_at": "2026-12-18",
+      "expected": "Held, booked and blocked slots cannot be selected",
+      "actual": "Direct assertions in TC-051 checked disabled status for HELD, BOOKED and BLOCKED and enabled available slot.",
+      "status": "Pass",
+      "defect_url": "",
+      "evidence_url": "https://github.com/buikhoa130406/se-project-t04/blob/a6d223f74b53622c2191161e28b62a4a973bbf2b/docs/test/execution/pa5/evidence/pa4-additional-2026-12-18-results.json"
+    },
+    {
+      "case_id": "TC-114",
+      "level": "System",
+      "configuration": "Local Windows, Node 24.15.0, PostgreSQL 16.16 isolated test DB, seeds/test.sql, desktop Google Chrome 159.0.8154.112, shared advancing E2E clock",
+      "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+      "tested_at": "2026-12-18",
+      "expected": "Guest Proceed prompts login and creates no hold",
+      "actual": "TC-019 verified the Proceed prompt and unchanged hold row count after a failed login. TC-301 also verified the guest reselect flow.",
+      "status": "Pass",
+      "defect_url": "",
+      "evidence_url": "https://github.com/buikhoa130406/se-project-t04/blob/a6d223f74b53622c2191161e28b62a4a973bbf2b/docs/test/execution/pa5/evidence/pa4-additional-2026-12-18-results.json | https://github.com/buikhoa130406/se-project-t04/blob/5483b6678934bd5b59e666775c1bd22f76bb4955/docs/test/execution/pa5/evidence/pa4-release-prep-2026-12-18.json"
+    },
+    {
+      "case_id": "TC-115",
+      "level": "System",
+      "configuration": "Local Windows, Node 24.15.0, PostgreSQL 16.16 isolated test DB, seeds/test.sql, desktop Google Chrome 159.0.8154.112, shared advancing E2E clock",
+      "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+      "tested_at": "2026-12-18",
+      "expected": "Proceed rejects all slots when another player holds one",
+      "actual": "TC-311 in the seven-case #90 integrated run asserted the whole stale selection was rejected.",
+      "status": "Pass",
+      "defect_url": "",
+      "evidence_url": "https://github.com/buikhoa130406/se-project-t04/blob/eebe89377a887d94bed3d7747004b81780a2ebf2/docs/test/execution/pa5/automation-results.md"
+    },
+    {
+      "case_id": "TC-137",
+      "level": "API + System",
+      "configuration": "Local Windows, Node 24.15.0, PostgreSQL 16.16 isolated test DB, seeds/test.sql, desktop Google Chrome 159.0.8154.112, shared advancing E2E clock; real-clock timing also recorded by Trí",
+      "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+      "tested_at": "2026-12-18",
+      "expected": "Expiry disables confirm, release within 5 seconds and reselect",
+      "actual": "TC-313 on eebe893 checked disabled confirmation, released phase, zero countdown and reselection. Ten real-clock samples on ed4031a measured 317–506 ms.",
+      "status": "Pass",
+      "defect_url": "",
+      "evidence_url": "https://github.com/buikhoa130406/se-project-t04/blob/eebe89377a887d94bed3d7747004b81780a2ebf2/docs/test/execution/pa5/automation-results.md | https://github.com/buikhoa130406/se-project-t04/blob/7acc98e5a6390e22c81fdc20173504cee195c30e/docs/test/execution/pa5/hold-timing.md"
+    },
+    {
+      "case_id": "TC-140",
+      "level": "API + System",
+      "configuration": "Local Windows, Node 24.15.0, PostgreSQL 16.16 isolated test DB, seeds/test.sql, desktop Chrome, normal API real clock",
+      "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+      "tested_at": "2026-12-18",
+      "expected": "Reload restores same hold with fixed expiry and remaining time",
+      "actual": "TC-316 in the 18 December run checked identical hold ID, unchanged exact expiresAt and approximately two-minute visible remaining time across reload.",
+      "status": "Pass",
+      "defect_url": "",
+      "evidence_url": "https://github.com/buikhoa130406/se-project-t04/blob/5483b6678934bd5b59e666775c1bd22f76bb4955/docs/test/execution/pa5/evidence/pa4-release-prep-2026-12-18.json"
+    },
+    {
+      "case_id": "TC-141",
+      "level": "System",
+      "configuration": "Local Windows, Node 24.15.0, PostgreSQL 16.16 isolated test DB, seeds/test.sql, desktop Google Chrome 159.0.8154.112, shared advancing E2E clock",
+      "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+      "tested_at": "2026-12-18",
+      "expected": "Reload after expiry shows expiry and does not restart timer",
+      "actual": "TC-313 Playwright reloaded after controlled expiry, asserted expiry/releasing/released phase, disabled Confirm and final 00:00 countdown.",
+      "status": "Pass",
+      "defect_url": "",
+      "evidence_url": "https://github.com/buikhoa130406/se-project-t04/blob/eebe89377a887d94bed3d7747004b81780a2ebf2/docs/test/execution/pa5/automation-results.md"
+    },
+    {
+      "case_id": "TC-149",
+      "level": "System",
+      "configuration": "Local Windows, Node 24.15.0, PostgreSQL 16.16 isolated test DB, seeds/test.sql, desktop Chrome",
+      "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+      "tested_at": "2026-12-18",
+      "expected": "Player sees only own bookings",
+      "actual": "TC-306 on 18 December checked the API result contained only P1 IDs #1, #2, #4 and #5 and exactly four visible booking rows.",
+      "status": "Pass",
+      "defect_url": "",
+      "evidence_url": "https://github.com/buikhoa130406/se-project-t04/blob/5483b6678934bd5b59e666775c1bd22f76bb4955/docs/test/execution/pa5/evidence/pa4-release-prep-2026-12-18.json"
+    },
+    {
+      "case_id": "TC-276",
+      "level": "Manual",
+      "configuration": "Source inspection of eebe893 and local Chrome notification observation",
+      "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+      "tested_at": "2026-12-18",
+      "expected": "No email, SMS or phone notification function",
+      "actual": "Khoa inspected notification/provider paths and manifests, and TC-302 showed a stored and visible in-app cancellation notification.",
+      "status": "Pass",
+      "defect_url": "",
+      "evidence_url": "https://github.com/buikhoa130406/se-project-t04/issues/72#issuecomment-7835825493"
+    }
+  ],
+  "pass_ids": [
+    "TC-219",
+    "TC-223",
+    "TC-224",
+    "TC-225",
+    "TC-226",
+    "TC-227",
+    "TC-228",
+    "TC-229",
+    "TC-231",
+    "TC-233",
+    "TC-234",
+    "TC-235",
+    "TC-236",
+    "TC-237",
+    "TC-248",
+    "TC-249",
+    "TC-277",
+    "TC-247",
+    "TC-278",
+    "TC-279",
+    "TC-263",
+    "TC-117",
+    "TC-171",
+    "TC-136",
+    "TC-148",
+    "TC-161",
+    "TC-166",
+    "TC-167",
+    "TC-124",
+    "TC-135",
+    "TC-150",
+    "TC-151",
+    "TC-152",
+    "TC-154",
+    "TC-155",
+    "TC-156",
+    "TC-165",
+    "TC-264",
+    "TC-270",
+    "TC-271",
+    "TC-272",
+    "TC-275",
+    "TC-309",
+    "TC-310",
+    "TC-314",
+    "TC-324",
+    "TC-102",
+    "TC-104",
+    "TC-114",
+    "TC-115",
+    "TC-137",
+    "TC-140",
+    "TC-141",
+    "TC-149",
+    "TC-276"
+  ]
+}

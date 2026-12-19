@@ -1,0 +1,105 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeEach, expect, jest, test } from '@jest/globals';
+import request from 'supertest';
+import { createApi } from '../../src/api-server.js';
+import { createPool } from '../../src/db/pool.js';
+import { resetDatabase } from '../../scripts/db-reset.js';
+
+let db, api, owner, player, otherOwner;
+const root = '/api/v1/owner/facilities';
+const own = `${root}/1`;
+const start = (day, time) => new Date(`2026-12-${day}T${time}:00+07:00`).toISOString();
+const price = { amountPerSlot: 80000, effectiveFrom: start('20', '09:00') };
+const facility = { name: 'Synthetic PA5 branch', address: '1 Example Street', district: 'District 5', sportId: '1', amenityIds: ['1'], operatingHours: [{ dayOfWeek: 1, openTime: '06:00', closeTime: '22:00' }], courts: [{ name: 'Court A', initialPrice: price }] };
+const slotItems = (courtId, day, ...times) => ({ courtId, slotStartTimes: times.map(time => start(day, time)) });
+const block = (day, from, to, courtId='1') => ({ type: 'BLOCK', courtId, startTime: start(day, from), endTime: start(day, to) });
+
+function auth(method, path, token=owner, data={}, key=randomUUID()) { return api[method](path).set('Authorization', `Bearer ${token}`).set('Idempotency-Key', key).send(data); }
+async function signIn(user) { const res = await api.post('/api/v1/auth/login').send({email:`${user}@test.courtconnect.local`,password:'TestPass123!'}); expect(res.status).toBe(200); return res.body.accessToken; }
+function setClock(day, time) { api = request(createApi({database:db,clock:()=>new Date(start(day,time))}).app); }
+async function getSlot(courtId, day, time, facilityId='1') { const r=await api.get(`/api/v1/facilities/${facilityId}/schedule?date=2026-12-${day}`); expect(r.status).toBe(200); return r.body.courts.find(c=>c.courtId===courtId)?.slots.find(s=>s.startTime===start(day,time)); }
+async function count(table) { return (await db.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n; }
+function denied(res) { expect([400,422]).toContain(res.status); }
+async function createFacility(data=facility) { const res=await auth('post',root,owner,data); expect(res.status).toBe(201); return res.body; }
+async function invalidFacility(data) { const old=await count('facility'); denied(await auth('post',root,owner,data)); expect(await count('facility')).toBe(old); }
+async function change(path, change, expectedBookingIds=[]) { return auth('post',`${path}/schedule-changes/apply`,owner,{change,expectedBookingIds}); }
+async function counter(selections, path=own, token=owner) { return auth('post',`${path}/direct-holds`,token,{selections}); }
+async function playerHold(selections) { return auth('post','/api/v1/holds',player,{facilityId:'1',selections}); }
+async function confirmCounter(hold, key=randomUUID()) { return auth('post',`${own}/direct-holds/${hold.holdId}/confirm`,owner,{},key); }
+
+jest.setTimeout(25_000);
+beforeEach(async()=>{
+  await resetDatabase({useTest:true,seedName:'test',logger:{log(){}}});
+  db ??= createPool(process.env.TEST_DATABASE_URL);
+  setClock('20','09:00');
+  owner=await signIn('owner1'); player=await signIn('player1'); otherOwner=await signIn('owner2');
+});
+afterAll(async()=>{await db?.end();});
+
+test('TC-201 valid facility creates profile, hours, court and price',async()=>{
+  const f=await createFacility(); expect(f.name).toBe(facility.name); expect(f.courts[0].name).toBe('Court A'); expect(f.courts[0].initialPrice.amountPerSlot).toBe(80000);
+  expect((await db.query('SELECT owner_id FROM facility WHERE id=$1',[f.id])).rows[0].owner_id).toBe('1');
+});
+test('TC-202 blank facility name rejected without insert',async()=>{await invalidFacility({...facility,name:' '});});
+test('TC-203 missing address and missing district rejected',async()=>{for(const key of ['address','district']) await invalidFacility({...facility,[key]:undefined});});
+test('TC-204 unknown sport and unknown amenity rejected',async()=>{await invalidFacility({...facility,sportId:'99999'});await invalidFacility({...facility,amenityIds:['99999']});});
+test('TC-205 update owned facility and persist name/address',async()=>{
+  const changed=await auth('patch',own,owner,{name:'Updated synthetic F1',address:'New address'}); expect(changed.status).toBe(200); const r=await api.get('/api/v1/facilities/1');expect(r.body).toMatchObject({name:'Updated synthetic F1',address:'New address'});
+});
+test('TC-206 add unique court and initial price',async()=>{
+  const r=await auth('post',`${own}/courts`,owner,{name:'Unique extra court',initialPrice:price});expect(r.status).toBe(201);const data=(await db.query('SELECT name FROM court WHERE id=$1 AND facility_id=1',[r.body.id])).rows;expect(data[0].name).toBe('Unique extra court');
+});
+test('TC-207 duplicate court name rejected and original remains',async()=>{
+  const before=await count('court'); denied(await auth('post',`${own}/courts`,owner,{name:'Court 1',initialPrice:price}));expect(await count('court')).toBe(before);
+});
+test('TC-208 create two separate branches and manage them independently',async()=>{
+  const a=await createFacility({...facility,name:'Synthetic Branch A'});const b=await createFacility({...facility,name:'Synthetic Branch B'});expect(a.id).not.toBe(b.id);
+  expect((await auth('patch',`${root}/${a.id}`,owner,{name:'Branch A updated'})).status).toBe(200);
+  expect((await api.get(`/api/v1/facilities/${b.id}`)).body.name).toBe('Synthetic Branch B');
+  const both=(await db.query('SELECT owner_id FROM facility WHERE id IN ($1,$2)',[a.id,b.id])).rows;expect(both.map(x=>x.owner_id)).toEqual(['1','1']);
+});
+test('TC-239 rename active court and verify stored name',async()=>{
+  const r=await auth('patch',`${own}/courts/1`,owner,{name:'Court One Renamed'});expect(r.status).toBe(200);expect((await db.query('SELECT name FROM court WHERE id=1')).rows[0].name).toBe('Court One Renamed');
+});
+const pricePath=`${own}/courts/1/price`;
+const effective=start('20','17:00');
+test('TC-210 set zero price and verify zero public slot price',async()=>{
+  expect((await auth('put',pricePath,owner,{amountPerSlot:0,effectiveFrom:effective})).status).toBe(200);expect(Number((await getSlot('1','20','18:00')).price)).toBe(0);
+});
+test('TC-211 reject negative price',async()=>{const before=await count('court_price');denied(await auth('put',pricePath,owner,{amountPerSlot:-1,effectiveFrom:effective}));expect(await count('court_price')).toBe(before);});
+test('TC-212 reject nonnumeric and missing price',async()=>{const before=await count('court_price'); for(const amountPerSlot of ['abc',undefined]) denied(await auth('put',pricePath,owner,{amountPerSlot,effectiveFrom:effective})); expect(await count('court_price')).toBe(before);});
+test('TC-213 reject malformed and missing effective time',async()=>{const before=await count('court_price');for(const effectiveFrom of ['invalid',undefined]) denied(await auth('put',pricePath,owner,{amountPerSlot:100000,effectiveFrom}));expect(await count('court_price')).toBe(before);});
+test('TC-214 public price switches exactly at effective time',async()=>{expect(Number((await getSlot('1','20','18:00')).price)).toBe(100000);expect(Number((await getSlot('1','20','18:30')).price)).toBe(120000);});
+test('TC-215 hold and confirmed booking retain old total after price change',async()=>{
+  const held=await playerHold([slotItems('1','20','18:00')]);expect(held.status).toBe(201); const total=held.body.totalPrice;expect(Number(total)).toBe(100000);
+  expect((await auth('put',pricePath,owner,{amountPerSlot:150000,effectiveFrom:effective})).status).toBe(200);
+  const read=await api.get(`/api/v1/holds/${held.body.holdId}`).set('Authorization',`Bearer ${player}`);expect(Number(read.body.totalPrice)).toBe(Number(total));
+  const booked=await auth('post',`/api/v1/holds/${held.body.holdId}/confirm`,player);expect(booked.status).toBe(201);expect(Number(booked.body.totalPrice)).toBe(Number(total));
+  expect((await auth('put',pricePath,owner,{amountPerSlot:160000,effectiveFrom:start('20','17:30')})).status).toBe(200);
+  const detail=await api.get(`/api/v1/bookings/${booked.body.bookingId}`).set('Authorization',`Bearer ${player}`);expect(Number(detail.body.totalPrice)).toBe(Number(total));
+});
+test('TC-216 invalid operating-hour ordering rejected',async()=>{for(const closeTime of ['06:00','05:00']) denied(await change(own,{type:'OPERATING_HOURS',operatingHours:[{dayOfWeek:1,openTime:'06:00',closeTime}]}));});
+test('TC-217 invalid weekday rejected',async()=>{for(const dayOfWeek of [0,8]) denied(await change(own,{type:'OPERATING_HOURS',operatingHours:[{dayOfWeek,openTime:'06:00',closeTime:'22:00'}]}));});
+test('TC-218 remove weekday, public schedule marks it closed',async()=>{
+  const result=await change(`${root}/3`,{type:'OPERATING_HOURS',operatingHours:[2,3,4,5,6].map(dayOfWeek=>({dayOfWeek,openTime:'06:00',closeTime:'22:00'}))}); expect(result.status).toBe(200);
+  const schedule=await api.get('/api/v1/facilities/3/schedule?date=2026-12-21');expect(schedule.body.isClosed).toBe(true);
+});
+test('TC-220 free block accepted exactly 24 hours ahead',async()=>{expect((await change(own,block('21','09:00','09:30'))).status).toBe(200);expect((await getSlot('1','21','09:00')).status).toBe('BLOCKED');});
+test('TC-221 block rejected at 23h59m and slot stays available',async()=>{setClock('20','09:01');const r=await change(own,block('21','09:00','09:30'));expect(r.status).toBe(422);expect(r.body.error.code).toBe('BLOCK_DEADLINE_PASSED');expect((await getSlot('1','21','09:00')).status).toBe('AVAILABLE');});
+test('TC-222 blocks accepted at 24h01m and 48h',async()=>{setClock('20','08:59');expect((await change(own,block('21','09:00','09:30'))).status).toBe(200);setClock('20','09:00');expect((await change(own,block('22','09:00','09:30'))).status).toBe(200);});
+test('TC-230 free block creates no cancellation or notification',async()=>{const before=await count('notification');const b=block('21','10:00','10:30');const preview=await auth('post',`${own}/schedule-changes/preview`,owner,{change:b});expect(preview.status).toBe(200);expect(preview.body.expectedBookingIds).toEqual([]);expect((await change(own,b)).status).toBe(200);expect(await count('notification')).toBe(before);expect((await getSlot('1','21','10:00')).status).toBe('BLOCKED');});
+test('TC-238 reject nonaligned start and end',async()=>{for(const b of [block('21','10:01','10:30'),block('21','10:00','10:29')]) denied(await change(own,b));});
+test('TC-250 counter hold and confirm at 30-minute boundary',async()=>{setClock('20','17:30');const h=await counter([slotItems('1','20','18:00')]);expect(h.status).toBe(201);const b=await confirmCounter(h.body);expect(b.status).toBe(201);expect(b.body.source).toBe('IN_PERSON');expect((await getSlot('1','20','18:00')).status).toBe('BOOKED');});
+test('TC-251 counter booking 60 minutes ahead',async()=>{setClock('20','17:00');const h=await counter([slotItems('1','20','18:00')]);expect(h.status).toBe(201);expect((await confirmCounter(h.body)).status).toBe(201);});
+test('TC-252 reject already-started counter slot',async()=>{setClock('20','18:01');denied(await counter([slotItems('1','20','18:00')]));});
+test('TC-253 ordinary player rejected 30 minutes ahead',async()=>{setClock('20','17:30');denied(await playerHold([slotItems('1','20','18:00')]));});
+test('TC-254 another owner cannot create a counter hold here',async()=>{expect((await counter([slotItems('1','20','18:00')],own,otherOwner)).status).toBe(403);});
+test('TC-255 reject nonconsecutive counter slots',async()=>{denied(await counter([slotItems('1','20','18:00','19:00')]));});
+test('TC-256 reject before opening and deleted court counter selections',async()=>{denied(await counter([slotItems('1','21','05:30')]));denied(await counter([slotItems('3','20','18:00')]));});
+test('TC-257 counter cannot overwrite a player-held slot',async()=>{expect((await playerHold([slotItems('1','20','18:00')])).status).toBe(201);expect((await counter([slotItems('1','20','18:00')])).status).toBe(409);});
+test('TC-258 counter cannot overwrite a booked slot',async()=>{expect((await counter([slotItems('1','21','18:00')])).status).toBe(409);});
+test('TC-259 counter cannot overwrite a blocked slot',async()=>{expect((await counter([slotItems('2','20','14:00')])).status).toBe(409);});
+test('TC-260 counter confirms consecutive slots across two courts',async()=>{const h=await counter([slotItems('1','20','18:00','18:30'),slotItems('2','20','19:00','19:30')]);expect(h.status).toBe(201);const b=await confirmCounter(h.body);expect(b.status).toBe(201);for(const [c,t] of [['1','18:00'],['1','18:30'],['2','19:00'],['2','19:30']]) expect((await getSlot(c,'20',t)).status).toBe('BOOKED');});
+test('TC-261 expired counter hold cannot confirm',async()=>{const h=await counter([slotItems('1','20','18:00')]);expect(h.status).toBe(201);setClock('20','09:06');expect((await confirmCounter(h.body)).status).toBe(409);expect((await db.query('SELECT count(*)::int AS n FROM booking WHERE hold_id=$1',[h.body.holdId])).rows[0].n).toBe(0);});
+test('TC-265 player rejected after in-person booking',async()=>{const h=await counter([slotItems('1','20','18:00')]);expect(h.status).toBe(201);expect((await confirmCounter(h.body)).status).toBe(201);expect((await playerHold([slotItems('1','20','18:00')])).status).toBe(409);});
+test('TC-266 replay counter confirmation with same key keeps one booking',async()=>{const h=await counter([slotItems('1','20','18:00')]);expect(h.status).toBe(201);const key=randomUUID();const first=await confirmCounter(h.body,key);const second=await confirmCounter(h.body,key);expect(first.status).toBe(201);expect(second.status).toBe(201);expect(second.body.bookingId).toBe(first.body.bookingId);expect((await db.query('SELECT count(*)::int AS n FROM booking WHERE hold_id=$1',[h.body.holdId])).rows[0].n).toBe(1);});

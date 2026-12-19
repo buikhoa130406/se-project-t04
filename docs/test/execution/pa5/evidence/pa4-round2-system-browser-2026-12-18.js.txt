@@ -1,0 +1,51 @@
+import { test, expect } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+import { FIXTURE, E2E_API_URL, installTestClock, resetTestDatabase, obtainPlayerToken, signInPlayerInBrowser, createHoldViaApi, slotButton, vnSlotToIsoUtc } from './fixtures/booking-fixture.js';
+
+test.use({ channel: 'chrome' });
+test.describe.configure({ timeout: 30_000 });
+
+const date = FIXTURE.date;
+const selection = `/facilities/1/select?date=${date}`;
+const detail = `/facilities/1?date=${date}`;
+const credentials = (user) => ({ email: `${user}@test.courtconnect.local`, password: FIXTURE.player1.password });
+const stamp = (time) => vnSlotToIsoUtc(date, time);
+const auth = (token) => ({ Authorization: `Bearer ${token}` });
+const headers = (token) => ({ ...auth(token), 'Idempotency-Key': randomUUID() });
+const items = (courtId, ...times) => ({ courtId, slotStartTimes: times.map(stamp) });
+
+async function query(sql, params = []) {
+  const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  try { return (await pool.query(sql, params)).rows; }
+  finally { await pool.end(); }
+}
+async function count(table) {
+  return (await query(`SELECT count(*)::int AS n FROM ${table}`))[0].n;
+}
+async function loginUI(page, user) {
+  await page.goto('/login');
+  await page.locator('input[name=email]').fill(credentials(user).email);
+  await page.locator('input[name=password]').fill(credentials(user).password);
+  await page.locator('button[type=submit]').click();
+  await expect(page).toHaveURL(/\/$/);
+  return await page.evaluate(() => localStorage.getItem('courtconnect.accessToken'));
+}
+async function readySlot(page, court = 'Court 1', time = '18:00') {
+  const button = slotButton(page, court, time);
+  await expect(button).toHaveAttribute('data-status', 'AVAILABLE');
+  await expect(button).toBeEnabled();
+  return button;
+}
+
+test.beforeEach(async ({ page }) => {
+  resetTestDatabase();
+  await installTestClock(page);
+});
+
+async function ownerToken(request){const r=await request.post(`${E2E_API_URL}/auth/login`,{data:credentials('owner1')});expect(r.status()).toBe(200);return (await r.json()).accessToken;}
+
+test('TC-309 owner loads and operates two branches independently from dashboard',async({page})=>{await loginUI(page,'owner1');await page.goto('/owner');const sample=page.getByLabel(/Chế độ dữ liệu mẫu/);if(await sample.isChecked())await sample.uncheck();const lookup=page.getByPlaceholder('Ví dụ: 1');await lookup.fill('1');await page.getByRole('button',{name:'Tải cơ sở thật'}).click();await expect(page.getByRole('combobox',{name:/Chi nhánh đang/})).toContainText('CourtConnect Center');await lookup.fill('3');await page.getByRole('button',{name:'Tải cơ sở thật'}).click();const branch=page.getByRole('combobox',{name:/Chi nhánh đang/});await expect(branch).toContainText('North Badminton Club');await branch.selectOption('1');await expect(page.locator('a[href="/owner/facilities?facilityId=1"]').first()).toBeVisible();await branch.selectOption('3');await expect(page.locator('a[href="/owner/facilities?facilityId=3"]').first()).toBeVisible();});
+test('TC-310 switching facility cannot combine selections from two facilities',async({page,request})=>{const token=await signInPlayerInBrowser(page,request,FIXTURE.player1);await page.goto(selection);await (await readySlot(page)).click();const stale=await request.post(`${E2E_API_URL}/holds`,{headers:headers(token),data:{facilityId:'1',selections:[items('1','18:00'),items('4','18:00')]}});expect([400,409,422]).toContain(stale.status());await page.goto(`/facilities/2/select?date=${date}`);await (await readySlot(page,'Court A','18:00')).click();await page.getByRole('button',{name:'Tiến hành đặt sân'}).click();await expect(page).toHaveURL(/\/holds\/\d+$/);const id=page.url().split('/').at(-1);const r=await request.get(`${E2E_API_URL}/holds/${id}`,{headers:auth(token)});const h=await r.json();expect(h.facilityId).toBe('2');expect(h.items).toHaveLength(1);expect(h.items[0].courtId).toBe('4');});
+test('TC-314 controlled release failure keeps user on hold screen and blocks reselection',async({page,request})=>{const token=await signInPlayerInBrowser(page,request,FIXTURE.player1);const hold=await createHoldViaApi(request,{token,selections:[items('1','18:00')]});await page.goto(`/holds/${hold.holdId}`);await expect(page.getByRole('button',{name:'Xác nhận đặt sân'})).toBeEnabled();await page.route(`**/api/v1/holds/${hold.holdId}/release`,route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{code:'RELEASE_FAILED',message:'Controlled release failure'}})}));await page.route(`**/api/v1/holds/${hold.holdId}`,route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({...hold,status:'EXPIRED',releaseState:'ReleaseFailed'})}));await page.getByRole('button',{name:'Hủy giữ chỗ / Chọn lại'}).click();await expect(page.getByTestId('hold-phase')).toHaveAttribute('data-phase','releaseFailed');await expect(page.getByRole('button',{name:'Xác nhận đặt sân'})).toBeDisabled();await expect(page.getByRole('link',{name:'Chọn lại khung giờ'})).toHaveCount(0);await expect(page).toHaveURL(new RegExp(`/holds/${hold.holdId}$`));});
+test('TC-324 updates to owned facility name, hours and price appear to player on reload',async({page,request})=>{await signInPlayerInBrowser(page,request,FIXTURE.player1);await page.goto('/facilities/3?date=2026-12-21');await expect(page.getByRole('heading',{name:'North Badminton Club',exact:true})).toBeVisible();const early=page.locator('.cc-slot-btn').filter({hasText:/06:00/});await expect(early.first()).toBeVisible();const priceSlot=page.locator('.cc-slot-btn').filter({hasText:/09:00/}).first();await expect(priceSlot).toContainText(/90[.,]000/);const token=await ownerToken(request);const path=`${E2E_API_URL}/owner/facilities/3`;expect((await request.patch(path,{headers:auth(token),data:{name:'North Revised Fixture'}})).status()).toBe(200);const change={type:'OPERATING_HOURS',operatingHours:[1,2,3,4,5,6].map(dayOfWeek=>({dayOfWeek,openTime:'08:00',closeTime:'22:00'}))};const p=await request.post(path+'/schedule-changes/preview',{headers:auth(token),data:{change}});expect(p.status()).toBe(200);expect((await request.post(path+'/schedule-changes/apply',{headers:headers(token),data:{change,expectedBookingIds:(await p.json()).expectedBookingIds}})).status()).toBe(200);expect((await request.put(path+'/courts/5/price',{headers:auth(token),data:{amountPerSlot:140000,effectiveFrom:vnSlotToIsoUtc('2026-12-21','08:00')}})).status()).toBe(200);await page.reload();await expect(page.getByRole('heading',{name:'North Revised Fixture',exact:true})).toBeVisible();await expect(early).toHaveCount(0);await expect(priceSlot).toContainText(/140[.,]000/);});

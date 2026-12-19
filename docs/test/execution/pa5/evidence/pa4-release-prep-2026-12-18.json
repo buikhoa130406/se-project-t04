@@ -1,0 +1,436 @@
+[
+  {
+    "id": "TC-002",
+    "level": "API",
+    "status": "Pass",
+    "expected": "New owner has FACILITY_OWNER role",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-003",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Exactly 8 characters in both phone and password accepted",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-004",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Seven-character password rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-005",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Seven-character phone rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-006",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Missing/blank required values rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-007",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Duplicate email rejected (including uppercase variant)",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-008",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Duplicate phone on another account rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-009",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Unsupported role rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-011",
+    "level": "API+DB",
+    "status": "Pass",
+    "expected": "Stored value is bcrypt and matches the synthetic password",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-012",
+    "level": "Chrome",
+    "status": "Pass",
+    "expected": "Player logs in and lands on Home",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-013",
+    "level": "Chrome+API",
+    "status": "Pass",
+    "expected": "Owner session role enables owner dashboard",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-014",
+    "level": "Chrome",
+    "status": "Pass",
+    "expected": "Wrong password shown, second valid attempt succeeds",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-015",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Unknown user and wrong password share 401/code",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-016",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Blank email and password rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-017",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Valid auth/me shows role, guest gets 401",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-020",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Newly registered user can log in",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-022",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Public auth outputs omit passwords and hashes",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-303",
+    "level": "Chrome",
+    "status": "Pass",
+    "expected": "Guest reaches registration, submits and returns to login",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-040",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Guest search returns exact Badminton/Thủ Đức set",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-041",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Signed-in player gets same exact search set",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-042",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Without amenities includes partial matches",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-043",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Parking returns F1 and F4",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-044",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Parking and showers match F1 only",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-045",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Unknown district or keyword returns zero results",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-047",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Invalid pagination and sportId rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-048",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Unknown amenity returns an empty result without server error",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-049",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Keyword pagination limit 1 shows distinct facilities, same total",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-050",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Public F1 detail, two courts, 30-minute period and positive price",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-053",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Court1 18:00 100k and 18:30 120k",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-054",
+    "level": "Chrome+API",
+    "status": "Pass",
+    "expected": "F3 Sunday closed, no selectable slots",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-055",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Soft deleted court 3 excluded",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-056",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Unknown facility and schedule return 404",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-057",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Missing/date-format/calendar-invalid requests return INVALID_DATE",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-059",
+    "level": "API",
+    "status": "Pass",
+    "expected": "F1 and F3 of O1 have distinct ids and schedules",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-242",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Guest rejected on every owner route",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-243",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Player rejected on every owner route",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-240",
+    "level": "API",
+    "status": "Pass",
+    "expected": "O2 cannot edit O1 facility or change saved name",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-244",
+    "level": "API",
+    "status": "Pass",
+    "expected": "O2 cannot edit price for O1 court",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-246",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Public information accessible after denied owner mutation",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-306",
+    "level": "Chrome+API",
+    "status": "Pass",
+    "expected": "Player sees own booking IDs only",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-310",
+    "level": "API",
+    "status": "Partial",
+    "expected": "Court from another facility does not create a mixed hold",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-327",
+    "level": "API",
+    "status": "Partial",
+    "expected": "P2 cannot confirm the active hold of P1",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-311",
+    "level": "API",
+    "status": "Partial",
+    "expected": "Existing competing hold rejects all stale slots",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-312",
+    "level": "API",
+    "status": "Partial",
+    "expected": "10 concurrent races, one winner each, no overlap",
+    "actual": "10/10 simultaneous HTTP races, one active entry per race. Browser case pending."
+  },
+  {
+    "id": "TC-301",
+    "level": "Chrome+API+DB",
+    "status": "Pass",
+    "expected": "Guest sign-in, reselect five slots, hold, and confirm at 520,000 VND",
+    "actual": "5 slots, 2 courts, 520000 VND, 300s fixed TTL, booking #6."
+  },
+  {
+    "id": "TC-302",
+    "level": "API+Chrome",
+    "status": "Pass",
+    "expected": "Owner preview/apply cancels booking, schedule blocks and in-app notice shows",
+    "actual": "Owner UI preview/apply, DB cancellation, shared slot blocked, player sees notice for booking #6."
+  },
+  {
+    "id": "TC-316",
+    "level": "Chrome+API",
+    "status": "Pass",
+    "expected": "Reload preserves hold ID and exact expiry",
+    "actual": "Fixture prepared at approximately 2 min remaining; expiry and UI countdown preserved across reload."
+  },
+  {
+    "id": "TC-319",
+    "level": "API+Chrome",
+    "status": "Partial",
+    "expected": "Owner counter booking updates shared player schedule",
+    "actual": "Shared schedule verified. Exact 30-minute lead time and owner UI confirmation pending."
+  },
+  {
+    "id": "TC-001",
+    "level": "Chrome+API",
+    "status": "Pass",
+    "expected": "New player registration returns to login",
+    "actual": "Same verified player registration flow as TC-303."
+  },
+  {
+    "id": "TC-018",
+    "level": "Chrome+DB",
+    "status": "Pass",
+    "expected": "Guest Proceed redirects to login, then Home with no hold",
+    "actual": "Guest and login steps verified in TC-301."
+  },
+  {
+    "id": "TC-103",
+    "level": "Chrome+DB",
+    "status": "Pass",
+    "expected": "The second user can select the same slots until Proceed",
+    "actual": "Independent selections and zero ACTIVE hold verified before Proceed in TC-301."
+  },
+  {
+    "id": "TC-153",
+    "level": "API",
+    "status": "Pass",
+    "expected": "P2 cannot view P1 booking; P1 can view it",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-241",
+    "level": "API",
+    "status": "Pass",
+    "expected": "O2 denied applying schedule change to O1 facility",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-245",
+    "level": "API",
+    "status": "Pass",
+    "expected": "O2 denied confirming a counter hold for facility 1",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-101",
+    "level": "API+DB",
+    "status": "Pass",
+    "expected": "One free slot becomes held by player on Proceed",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-105",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Nonconsecutive slots on one court rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-106",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Other facility court rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-107",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Misaligned 30-minute start rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-108",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Empty selection rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-109",
+    "level": "API",
+    "status": "Pass",
+    "expected": "Outside opening hours and inactive court rejected",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-323",
+    "level": "API",
+    "status": "Partial",
+    "expected": "Block affecting a hold rejected, retry after release succeeds",
+    "actual": "Verified as expected"
+  },
+  {
+    "id": "TC-304",
+    "level": "API+Chrome",
+    "status": "Pass",
+    "expected": "Search and amenity filters return exact matches in UI",
+    "actual": "Verified as expected"
+  }
+]
