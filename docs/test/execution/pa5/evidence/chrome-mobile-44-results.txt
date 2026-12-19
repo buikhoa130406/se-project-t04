@@ -1,0 +1,45 @@
+{"startTime":"2026-12-19T10:38:01.816Z","duration":168620.873,"expected":44,"skipped":0,"unexpected":0,"flaky":0}
+{"title":"TC-301 (UC-06): signed-in player confirms a valid owned hold before expiry and locks all slots as BOOKED","status":"passed","duration":7923,"project":"chrome-mobile-390x844"}
+{"title":"TC-313 (UC-06): expired hold blocks Confirm, rejects late confirm API, releases slots, and allows reselection","status":"passed","duration":5224,"project":"chrome-mobile-390x844"}
+{"title":"TC-301 (UC-05): signed-in player holds a valid multi-court selection and blocks those slots for another player","status":"passed","duration":6103,"project":"chrome-mobile-390x844"}
+{"title":"TC-311 (UC-05): Proceed rejects entire stale selection when one slot is held by another player (All-or-Nothing)","status":"passed","duration":4314,"project":"chrome-mobile-390x844"}
+{"title":"TC-142 / TC-315 browser Back waits for actual release and refreshes slot","status":"passed","duration":4001,"project":"chrome-mobile-390x844"}
+{"title":"browser Back stays on hold after failed release and allows retry","status":"passed","duration":4047,"project":"chrome-mobile-390x844"}
+{"title":"reload restores original expiry; subsequent browser Back releases the same hold","status":"passed","duration":4643,"project":"chrome-mobile-390x844"}
+{"title":"TC-124 timer follows server time despite browser clock skew","status":"passed","duration":3473,"project":"chrome-mobile-390x844"}
+{"title":"TC-135 confirmation screen shows facility, courts, times and live countdown","status":"passed","duration":3433,"project":"chrome-mobile-390x844"}
+{"title":"TC-150 booking list shows confirmed, owner cancelled and derived completed statuses","status":"passed","duration":3655,"project":"chrome-mobile-390x844"}
+{"title":"TC-151 historical booking detail shows facility, court, time and snapshot price","status":"passed","duration":3362,"project":"chrome-mobile-390x844"}
+{"title":"TC-152 displayed historical booking snapshot survives later owner price update","status":"passed","duration":3823,"project":"chrome-mobile-390x844"}
+{"title":"TC-154 guest cannot access booking list API","status":"passed","duration":2279,"project":"chrome-mobile-390x844"}
+{"title":"TC-155 freshly registered player sees empty booking and notification lists","status":"passed","duration":3195,"project":"chrome-mobile-390x844"}
+{"title":"TC-156 owner-cancelled history status and displayed cancel reason","status":"passed","duration":3333,"project":"chrome-mobile-390x844"}
+{"title":"TC-165 slots immediately selectable after entire booking is cancelled","status":"passed","duration":4146,"project":"chrome-mobile-390x844"}
+{"title":"TC-264 player reload displays newly confirmed counter booking","status":"passed","duration":3986,"project":"chrome-mobile-390x844"}
+{"title":"TC-270 newly blocked slot shown after player reload","status":"passed","duration":3736,"project":"chrome-mobile-390x844"}
+{"title":"TC-271 updated price appears in player grid after reload","status":"passed","duration":3658,"project":"chrome-mobile-390x844"}
+{"title":"TC-272 removed weekday shown as closed after player reload","status":"passed","duration":3605,"project":"chrome-mobile-390x844"}
+{"title":"TC-275 in-app owner cancellation notice opens linked cancelled booking","status":"passed","duration":3452,"project":"chrome-mobile-390x844"}
+{"title":"TC-010 registration back to login leaves user table unchanged","status":"passed","duration":2894,"project":"chrome-mobile-390x844"}
+{"title":"TC-019 failed sign-in after guest Proceed leaves guest signed out and no hold","status":"passed","duration":3859,"project":"chrome-mobile-390x844"}
+{"title":"TC-021 from login, register a new player and return to login","status":"passed","duration":3179,"project":"chrome-mobile-390x844"}
+{"title":"TC-046 change sport and district after viewing matching facilities","status":"passed","duration":3225,"project":"chrome-mobile-390x844"}
+{"title":"TC-051 two courts and four real slot states in selection grid","status":"passed","duration":3686,"project":"chrome-mobile-390x844"}
+{"title":"TC-052 changing facility schedule date loads different opening hours","status":"passed","duration":3244,"project":"chrome-mobile-390x844"}
+{"title":"TC-058 guest browses and leaves facility details without a hold","status":"passed","duration":3424,"project":"chrome-mobile-390x844"}
+{"title":"TC-305 public facility details show two courts and four observed slot states","status":"passed","duration":3435,"project":"chrome-mobile-390x844"}
+{"title":"TC-307 guest/player owner-role notices and every real owner write API denied","status":"passed","duration":3681,"project":"chrome-mobile-390x844"}
+{"title":"TC-308 owner 2 denied modifying owner 1 facility and still sees public detail","status":"passed","duration":3299,"project":"chrome-mobile-390x844"}
+{"title":"TC-312 two independent players race for one slot through UI","status":"passed","duration":4751,"project":"chrome-mobile-390x844"}
+{"title":"TC-321 UI cancels the entire multi-court booking and frees every slot","status":"passed","duration":3667,"project":"chrome-mobile-390x844"}
+{"title":"TC-327 another player cannot view or confirm an active hold; owner can confirm","status":"passed","duration":3045,"project":"chrome-mobile-390x844"}
+{"title":"TC-309 owner loads and operates two branches independently from dashboard","status":"passed","duration":3549,"project":"chrome-mobile-390x844"}
+{"title":"TC-310 switching facility cannot combine selections from two facilities","status":"passed","duration":4822,"project":"chrome-mobile-390x844"}
+{"title":"TC-314 controlled release failure keeps user on hold screen and blocks reselection","status":"passed","duration":3664,"project":"chrome-mobile-390x844"}
+{"title":"TC-324 updates to owned facility name, hours and price appear to player on reload","status":"passed","duration":3802,"project":"chrome-mobile-390x844"}
+{"title":"TC-232 decline warning preserves booking, schedule and notification state","status":"passed","duration":5351,"project":"chrome-mobile-390x844"}
+{"title":"TC-262 reload direct hold and confirm within 60 minutes","status":"passed","duration":4400,"project":"chrome-mobile-390x844"}
+{"title":"TC-280 cross-owner schedule preview rejected without changes","status":"passed","duration":3308,"project":"chrome-mobile-390x844"}
+{"title":"SMOKE-01: Home page (UI-01) loads cleanly with CourtConnect content and zero runtime errors","status":"passed","duration":1336,"project":"chrome-mobile-390x844"}
+{"title":"SMOKE-02: Facility search (UI-02) and court selection (UI-06) render real headings and controls","status":"passed","duration":1515,"project":"chrome-mobile-390x844"}
+{"title":"SMOKE-03: API health endpoint confirms status=ok and database=ready when backend is running","status":"passed","duration":25,"project":"chrome-mobile-390x844"}
