@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { fetchFacilityDetail, formatTimeVn, formatVnd } from '../discovery/discovery-api.js';
 import {
   confirmHold,
@@ -45,11 +45,26 @@ export function HoldPage() {
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState('');
   const pollTimer = useRef(null);
+  const backReleaseAttempted = useRef(false);
 
   const { remaining, overdue } = useHoldTiming(hold?.expiresAt, offsetMs);
   const phase = deriveHoldPhase(hold, remaining, overdue);
   const screenMode = resolveHoldScreenMode(hold);
   const direct = isDirectHold(hold);
+
+  // Browser Back/Forward must wait for this APP hold to be released. A normal
+  // reload is a document navigation and retains the original hold and expiry.
+  const blockHistoryNavigation = useCallback(
+    ({ currentLocation, nextLocation, historyAction }) =>
+      historyAction === 'POP' &&
+      currentLocation.pathname !== nextLocation.pathname &&
+      signedIn &&
+      !direct &&
+      (!loadError || Boolean(hold)) &&
+      !['released', 'confirmed', 'unknown'].includes(phase),
+    [signedIn, direct, loadError, hold, phase],
+  );
+  const blocker = useBlocker(blockHistoryNavigation);
 
   const applyHoldResponse = useCallback((data, startedAt, receivedAt) => {
     if (!data) return;
@@ -104,7 +119,7 @@ export function HoldPage() {
   }, [direct, hold?.facilityId]);
 
   // Presence heartbeat every 10 s and immediately after restore (FR-26). It never extends expiry.
-  const isActive = !direct && phase === 'active';
+  const isActive = !direct && phase === 'active' && busy !== 'release';
   useEffect(() => {
     if (!isActive) return undefined;
     let stopped = false;
@@ -162,26 +177,49 @@ export function HoldPage() {
     }
   }
 
-  async function handleRelease() {
-    if (direct || busy) return;
+  const releaseCurrentHold = useCallback(async () => {
     setBusy('release');
     setActionError('');
     const startedAt = Date.now();
     try {
       const data = await releaseHold(holdId);
       applyHoldResponse(data, startedAt, Date.now());
-      if (data?.status === 'RELEASED' || data?.releaseState === 'Released') {
-        navigate(selectionUrl, { replace: true });
-      }
+      return data?.status === 'RELEASED' || data?.releaseState === 'Released';
     } catch (err) {
       setActionError(describeApiError(err));
       if (err.code === 'RELEASE_FAILED') {
         setHold((previous) => ({ ...previous, status: 'EXPIRED', releaseState: 'ReleaseFailed' }));
       }
+      return false;
     } finally {
       setBusy('');
     }
+  }, [holdId, applyHoldResponse]);
+
+  async function handleRelease() {
+    if (direct || busy) return;
+    if (await releaseCurrentHold()) navigate(selectionUrl, { replace: true });
   }
+
+  // React Router restores the original history entry while the POP is blocked.
+  // Resume the requested history navigation only when the server confirms release.
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      backReleaseAttempted.current = false;
+      return;
+    }
+    if (busy) return;
+    if (direct || (loadError && !hold) || phase === 'released' || phase === 'confirmed' || phase === 'unknown') {
+      blocker.proceed();
+      return;
+    }
+    if (phase !== 'active' || backReleaseAttempted.current) return;
+
+    backReleaseAttempted.current = true;
+    void releaseCurrentHold().then((released) => {
+      if (!released) blocker.reset();
+    });
+  }, [blocker, busy, direct, loadError, hold, phase, releaseCurrentHold]);
 
   if (!signedIn) {
     return (
@@ -346,3 +384,4 @@ export function HoldPage() {
     </div>
   );
 }
+
