@@ -39,7 +39,7 @@ function createInitialSampleState() {
         name: 'CourtConnect Center',
         address: '100 Test St',
         district: 'Thủ Đức',
-        description: 'Cơ sở cầu lông mẫu (PA4 F1)',
+        description: 'Cơ sở cầu lông mẫu',
         sportId: '1',
         sportName: 'Badminton',
         amenityIds: ['1', '2'],
@@ -74,7 +74,7 @@ function createInitialSampleState() {
         name: 'North Badminton Club',
         address: '300 Test St',
         district: 'Thủ Đức',
-        description: 'Chi nhánh thứ hai của Owner One (PA4 F3)',
+        description: 'Chi nhánh mẫu thứ hai',
         sportId: '1',
         sportName: 'Badminton',
         amenityIds: ['3'],
@@ -256,7 +256,7 @@ function requireRealSelectedFacility(facilityId, options = {}) {
   if (options.facilitySource === 'sample') {
     throw new ApiRequestError(400, {
       code: 'VALIDATION_ERROR',
-      message: 'Không được gửi cơ sở mẫu sang API thật. Hãy tải hoặc tạo cơ sở thật trước.',
+      message: 'Cơ sở mẫu chỉ dùng trong chế độ mẫu. Hãy chọn hoặc tạo một cơ sở để tiếp tục.',
     });
   }
   const id = parseOwnerId(facilityId, 'facilityId');

@@ -174,9 +174,9 @@ export function FacilityManagementPage() {
       const loaded = await loadRealOwnerFacility(lookupId);
       reloadModeList(false, loaded.id);
       setLookupId('');
-      setStatusMessage(`Đã tải cơ sở thật "${loaded.name}" (#${loaded.id}) từ API.`);
+      setStatusMessage(`Đã tải cơ sở thật "${loaded.name}" (#${loaded.id}).`);
     } catch (error) {
-      setErrorMessage(describeOwnerError(error, 'Không tải được chi tiết cơ sở từ API.'));
+      setErrorMessage(describeOwnerError(error, 'Không tải được chi tiết cơ sở.'));
     } finally {
       setBusy(false);
     }
@@ -339,16 +339,16 @@ export function FacilityManagementPage() {
           </Link>
           <nav className="cc-nav" aria-label="Điều hướng chủ sân">
             <Link to="/owner" className="cc-nav-link">
-              Tổng quan (UI-12)
+              Tổng quan
             </Link>
             <Link to={buildOwnerToolPath('/owner/facilities', activeFacilityId)} className="cc-nav-link">
-              Cơ sở, sân & giá (UI-13)
+              Cơ sở, sân & giá
             </Link>
             <Link to={schedulePath} className="cc-nav-link">
-              Lịch sân (UI-14)
+              Lịch sân
             </Link>
             <Link to={directBookingPath} className="cc-nav-link">
-              Đặt tại quầy (UI-15)
+              Đặt tại quầy
             </Link>
           </nav>
         </div>
@@ -358,7 +358,6 @@ export function FacilityManagementPage() {
         <section className="cc-card">
           <div className="cc-schedule-toolbar">
             <div>
-              <span className="cc-badge">UI-13 · UC-09, UC-10</span>
               <h1 className="cc-title">Quản lý cơ sở, sân và bảng giá</h1>
             </div>
 
@@ -392,7 +391,7 @@ export function FacilityManagementPage() {
           {!sampleMode && viewMode === 'manage' && (
             <form className="cc-toolbar-actions" onSubmit={handleLoadRealFacility} noValidate>
               <label className="cc-field">
-                <span>Nhập mã cơ sở thật để tải chi tiết (`GET /api/v1/facilities/:id`)</span>
+                <span>Mã cơ sở</span>
                 <input
                   value={lookupId}
                   onChange={(event) => setLookupId(event.target.value)}
@@ -420,7 +419,7 @@ export function FacilityManagementPage() {
         {viewMode === 'create' ? (
           <section className="cc-card" aria-labelledby="create-facility-heading">
             <h2 id="create-facility-heading" className="cc-section-title">
-              Tạo cơ sở mới (POST /api/v1/owner/facilities)
+              Tạo cơ sở mới
             </h2>
             <form className="cc-auth-form" onSubmit={handleCreateFacility} noValidate>
               <div className="cc-filter-grid">
@@ -640,8 +639,7 @@ export function FacilityManagementPage() {
           <section className="cc-card" data-testid="no-real-facility-selected">
             <h2 className="cc-section-title">Chưa chọn cơ sở thật để chỉnh sửa</h2>
             <p className="cc-card-meta">
-              Dữ liệu mẫu đã được xóa khi tắt chế độ mẫu để tránh gửi nhầm ID cơ sở mẫu sang API
-              thật. Hãy nhập mã cơ sở của bạn ở thanh phía trên để tải chi tiết hoặc bấm{' '}
+              Sau khi tắt chế độ mẫu, nhập mã cơ sở của bạn để tải chi tiết hoặc bấm{' '}
               <strong>+ Tạo cơ sở mới</strong>.
             </p>
           </section>
@@ -650,7 +648,7 @@ export function FacilityManagementPage() {
             <section className="cc-card">
               <div className="cc-schedule-toolbar">
                 <label className="cc-field">
-                  <span>Chọn chi nhánh đang quản lý (TC-208)</span>
+                  <span>Chọn chi nhánh đang quản lý</span>
                   <select
                     value={selectedFacility.id}
                     onChange={(event) => setSearchParams({ facilityId: event.target.value })}
@@ -665,17 +663,17 @@ export function FacilityManagementPage() {
 
                 <div className="cc-toolbar-actions">
                   <Link to={schedulePath} className="cc-btn-secondary">
-                    Lịch sân #{selectedFacility.id} (UI-14)
+                    Lịch sân #{selectedFacility.id}
                   </Link>
                   <Link to={directBookingPath} className="cc-btn-secondary">
-                    Đặt tại quầy #{selectedFacility.id} (UI-15)
+                    Đặt tại quầy #{selectedFacility.id}
                   </Link>
                 </div>
               </div>
 
               <form className="cc-auth-form" onSubmit={handleUpdateProfile} noValidate>
                 <h2 className="cc-section-title">
-                  Thông tin cơ sở (PATCH /owner/facilities/{selectedFacility.id})
+                  Thông tin cơ sở
                 </h2>
                 <div className="cc-filter-grid">
                   <label className="cc-field">
@@ -742,7 +740,7 @@ export function FacilityManagementPage() {
 
             <section className="cc-card" aria-labelledby="courts-pricing-heading">
               <h2 id="courts-pricing-heading" className="cc-section-title">
-                Sân và bảng giá theo thời gian hiệu lực (UC-09, UC-10)
+                Sân và bảng giá theo thời gian hiệu lực
               </h2>
 
               <div className="cc-info-list">
@@ -795,7 +793,7 @@ export function FacilityManagementPage() {
                             setPriceEffectiveFrom(defaultLocalDatetime());
                           }}
                         >
-                          Cập nhật giá (UC-10)
+                          Cập nhật giá
                         </button>
                       </div>
 
@@ -875,7 +873,7 @@ export function FacilityManagementPage() {
 
               <form className="cc-auth-form cc-sample-box" onSubmit={handleAddCourt} noValidate>
                 <h3 className="cc-subtitle">
-                  Thêm sân mới vào cơ sở (POST .../courts — TC-206/207)
+                  Thêm sân mới
                 </h3>
                 <div className="cc-filter-grid">
                   <label className="cc-field">

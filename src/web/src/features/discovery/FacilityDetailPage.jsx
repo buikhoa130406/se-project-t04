@@ -142,7 +142,7 @@ export function FacilityDetailPage() {
                     className="cc-btn-primary"
                     onClick={handleProceedToSelection}
                   >
-                    Chọn sân & đặt lịch (UI-06)
+                    Chọn sân và đặt lịch
                   </button>
                 </div>
 
@@ -184,7 +184,7 @@ export function FacilityDetailPage() {
                   </div>
 
                   <div>
-                    <h2 className="cc-subtitle">Giờ mở cửa trong tuần (Asia/Ho_Chi_Minh)</h2>
+                    <h2 className="cc-subtitle">Giờ mở cửa trong tuần (giờ Việt Nam)</h2>
                     <ul className="cc-info-list">
                       {[1, 2, 3, 4, 5, 6, 7].map((day) => {
                         const row = hoursByDay.get(day);
