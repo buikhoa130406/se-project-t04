@@ -40,9 +40,12 @@
 
 ## 4. Bảng ghi nhận kết quả đo trên môi trường Demo (`#73` — Build đo cuối)
 
-*(Cập nhật tại vòng tích hợp khi `#64` và `#73` sẵn sàng)*
+- **Ngày chạy:** `2026-12-18T21:33+07:00` (`Lý Sĩ Vĩ`, client Windows + Node.js `v26.13.0`, đo trọn vòng HTTPS từ Việt Nam → Azure Malaysia West)
+- **URL đích:** `https://courtconnect-t04.malaysiawest.cloudapp.azure.com` (`GET /api/v1/health` → `200 {"status":"ok","database":"ready"}`)
+- **Xác minh payload thật:** `TC-060` trả về `2` cơ sở (`CourtConnect Center`, …); `TC-061` trả về `3` sân × `32` khung giờ 30 phút.
+- **Tham chiếu bàn giao & đối chứng:** [Issue #72 comment #7843579227](https://github.com/buikhoa130406/se-project-t04/issues/72#issuecomment-7843579227) (đã được Khoa chạy đối chứng cùng đạt: `TC-060` P95 `490.19 ms`, `TC-061` P95 `787.03 ms`, `0` lỗi).
 
 | Đợt đo | Build / Tag | Cấu hình môi trường Demo (`#73`) | `TC-060` P95 (ms) | `TC-061` P95 (ms) | Lỗi HTTP | Kết luận `NFR-06` |
-| --- | --- | --- | --- | --- | --- | --- |
-| Build đo thử trên Demo | *(chờ `#73`)* | *(ghi CPU/RAM/PostgreSQL/Docker của `#73`)* | *(chờ chạy)* | *(chờ chạy)* | *(chờ chạy)* | `Not run` |
-| Build đo cuối (Release) | *(chờ `#73`)* | *(ghi CPU/RAM/PostgreSQL/Docker của `#73`)* | *(chờ chạy)* | *(chờ chạy)* | *(chờ chạy)* | `Not run` |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| Lượt 1 (chính thức) | `ed4031a` (`pa5/integration`) | Azure VM Malaysia West, Docker Compose, Caddy HTTPS, PostgreSQL 16 (100 req / 50 concurrent) | `427.63` (Max `439.03`) | `331.06` (Max `333.91`) | `0 / 200` | **Pass** (`<= 2000 ms`) |
+| Lượt 2 (kiểm chứng ổn định) | `ed4031a` (`pa5/integration`) | Azure VM Malaysia West, Docker Compose, Caddy HTTPS, PostgreSQL 16 (100 req / 50 concurrent) | `393.88` (Max `400.84`) | `330.07` (Max `333.97`) | `0 / 200` | **Pass** (`<= 2000 ms`) |
