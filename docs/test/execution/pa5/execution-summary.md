@@ -1,6 +1,6 @@
 # PA5 Test Execution Summary — CourtConnect (`PA5-10` · Issue #72)
 
-> **19 December post-lock update:** PR #98 fixed browser Back and release sequencing on technical release `9e755aa`. 217/218 Must cases Pass (99.5%), zero Fail, one Not run (TC-326), NFR 7/9. 20/20 Chromium, 3/3 exact acceptance variants, 20/20 WebKit emulation, 14/14 web unit and full CI Pass. Azure currently serves the preceding release `bdff666`; promotion of `9e755aa` and live retest pending. [Regression evidence](https://github.com/buikhoa130406/se-project-t04/blob/6439cb140bfa99e488813751810f5984d8a9c94e/docs/test/execution/pa5/fix97-2026-12-19.md). Historical reviewed baseline below retained.
+> **19 December post-lock update:** PR #98 fixed browser Back and release sequencing on technical release `9e755aa`. 217/218 Must cases Pass (99.5%), zero Fail, one Not run (TC-326), NFR 7/9. 20/20 Chromium, 3/3 exact acceptance variants, 20/20 WebKit emulation, 14/14 web unit and full CI Pass. 20/20 WebKit and 58/58 Chrome Mobile emulation regression checks are supplementary. Azure serves `9e755aa`; live Back retest 2/2 passed, DEF-07 verified closed. [Azure evidence](azure-fix97-2026-12-19.md). [Regression evidence](https://github.com/buikhoa130406/se-project-t04/blob/6439cb140bfa99e488813751810f5984d8a9c94e/docs/test/execution/pa5/fix97-2026-12-19.md). Historical reviewed baseline below retained.
 
 - **Coordinator:** Nguyễn Minh Trí (`@nmt1206`)
 - **Reviewer:** Bùi Nguyễn Đăng Khoa (`@buikhoa130406`)
