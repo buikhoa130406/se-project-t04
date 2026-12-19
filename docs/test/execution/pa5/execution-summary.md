@@ -1,6 +1,6 @@
 # PA5 Test Execution Summary — CourtConnect (`PA5-10` · Issue #72)
 
-> **19 December post-lock update:** Technical release `bdff666` deployed and verified. Reviewed 207 Pass baseline + eight additional Pass; 215 Pass, two Fail (TC-142, TC-315, #97), one Not run (TC-326). 217/218 executed; 7/9 NFR. [Closeout evidence](https://github.com/buikhoa130406/se-project-t04/blob/0b7d65db6c76fb57b9821444fdfbec59cb4b0d9c/docs/test/execution/pa5/closeout-2026-12-19.md). The historical summary below records the earlier review lock.
+> **19 December post-lock update:** PR #98 fixed browser Back and release sequencing on technical release `9e755aa`. 217/218 Must cases Pass (99.5%), zero Fail, one Not run (TC-326), NFR 7/9. 20/20 Chromium, 3/3 exact acceptance variants, 20/20 WebKit emulation, 14/14 web unit and full CI Pass. Azure currently serves the preceding release `bdff666`; promotion of `9e755aa` and live retest pending. [Regression evidence](https://github.com/buikhoa130406/se-project-t04/blob/6439cb140bfa99e488813751810f5984d8a9c94e/docs/test/execution/pa5/fix97-2026-12-19.md). Historical reviewed baseline below retained.
 
 - **Coordinator:** Nguyễn Minh Trí (`@nmt1206`)
 - **Reviewer:** Bùi Nguyễn Đăng Khoa (`@buikhoa130406`)

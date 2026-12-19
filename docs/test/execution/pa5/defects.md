@@ -2,19 +2,19 @@
 
 - **Tracking System:** GitHub Issues & PR reviews in `buikhoa130406/se-project-t04`
 - **Lifecycle (PA4 §2.7):** `New` → `Confirmed` → `In progress` → `Fixed` → `Verified` → `Closed` (or `Rejected` with rationale)
-- **Exit Rule:** **0 open Critical or High defects** before final lock (`18/12/2026 16:00`) — **Met (0 open Critical/High defects on `bdff666`; Medium #97 open)**.
+- **Exit Rule:** **0 open Critical or High defects** before final lock (`18/12/2026 16:00`) — **Met (0 open Critical/High defects; Medium #97 fixed and verified in local regression, awaiting Azure promotion)**.
 
 ---
 
-## 1. Defect Summary (2026-12-19 closeout — deployed `bdff666`)
+## 1. Defect Summary (2026-12-19 closeout — technical release `9e755aa`)
 
 | Severity | Total Opened | Open | Fixed (Pending Release Retest) | Verified / Closed | Rejected |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Critical | 1 | 0 | 0 | 1 | 0 |
 | High | 3 | 0 | 0 | 3 | 0 |
-| Medium | 2 | 1 (`#97`) | 0 | 1 | 0 |
+| Medium | 2 | 0 | 1 (`#97`, local verified) | 1 | 0 |
 | Low | 1 | 0 | 0 | 1 | 0 |
-| **Total** | **7** | **1** | **0** | **6** | **0** |
+| **Total** | **7** | **0** | **1** | **6** | **0** |
 
 ---
 
@@ -29,7 +29,7 @@
 | DEF-05 | `TC-319`, `TC-322`, `TC-323` | Owner Schedule (`#69`) | Owner schedule-change replay schema mismatch during integration | Medium | P2 | `@buikhoa130406` | **Verified / Closed** | `pa5/integration` | `325fc16` | `eebe893`: **50/50 DB Integration Pass** |
 | DEF-06 (`#94`) | Owner UI (`UI-14`, `UI-15`) | Owner Calendar (`#70`) | `OwnerCalendar` duplicated date controls after successful schedule updates due to duplicate sibling `key={key}` | Low | P3 | `@buikhoa130406` | **Verified / Closed** | `ed4031a` (video recording) | PR `#95` (`e85fe25` / `59b7a22`) | Local retest `59b7a22`: **17/17 Playwright + 3/3 preview + 14/14 web unit Pass**; Azure `bdff666`: owner calendar no-op schedule apply, grid reload and single toolbar verified |
 
-| DEF-07 (`#97`) | `TC-142`, `TC-315` | Booking UI | Browser Back returns to selection before APP hold released | Medium | P2 | @buikhoa130406 | **Open** | `bdff666` | Pending | [19 December closeout](https://github.com/buikhoa130406/se-project-t04/blob/0b7d65db6c76fb57b9821444fdfbec59cb4b0d9c/docs/test/execution/pa5/closeout-2026-12-19.md) |
+| DEF-07 (`#97`) | `TC-142`, `TC-315` | Booking UI | Browser Back returns to selection before APP hold released | Medium | P2 | @buikhoa130406 | **Fixed / Local Verified, pending Azure retest** | `bdff666` | PR `#98`, `9e755aa` | Chrome 20/20; exact variants 3/3; WebKit 20/20; [regression evidence](https://github.com/buikhoa130406/se-project-t04/blob/6439cb140bfa99e488813751810f5984d8a9c94e/docs/test/execution/pa5/fix97-2026-12-19.md) |
 
 ---
 
