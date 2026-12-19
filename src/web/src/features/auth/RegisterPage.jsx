@@ -166,8 +166,8 @@ export function RegisterPage() {
                   setFieldErrors((prev) => ({ ...prev, role: '' }));
                 }}
               >
-                <option value="PLAYER">Người chơi (PLAYER)</option>
-                <option value="FACILITY_OWNER">Chủ sân (FACILITY_OWNER)</option>
+                <option value="PLAYER">Người chơi</option>
+                <option value="FACILITY_OWNER">Chủ sân</option>
               </select>
               {fieldErrors.role && <span className="cc-field-error">{fieldErrors.role}</span>}
             </label>
@@ -178,7 +178,7 @@ export function RegisterPage() {
                 checked={mockMode}
                 onChange={(event) => handleToggleMock(event.target.checked)}
               />
-              Dùng dữ liệu mẫu cục bộ (khi API #65 chưa kết nối)
+              Dùng dữ liệu mẫu cục bộ
             </label>
 
             <div className="cc-form-actions">

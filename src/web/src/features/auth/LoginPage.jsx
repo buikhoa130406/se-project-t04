@@ -146,7 +146,7 @@ export function LoginPage() {
                 checked={mockMode}
                 onChange={(event) => handleToggleMock(event.target.checked)}
               />
-              Dùng dữ liệu mẫu cục bộ (khi API #65 chưa kết nối)
+              Dùng dữ liệu mẫu cục bộ
             </label>
 
             <div className="cc-form-actions">
@@ -160,21 +160,21 @@ export function LoginPage() {
           </form>
 
           <div className="cc-sample-box">
-            <p className="cc-card-meta">Tài khoản mẫu PA4 (nhấn để điền nhanh ở chế độ mẫu):</p>
+            <p className="cc-card-meta">Chọn một tài khoản mẫu để thử trên thiết bị này.</p>
             <div className="cc-form-actions">
               <button
                 type="button"
                 className="cc-chip"
                 onClick={() => fillSampleAccount('player1@test.courtconnect.local')}
               >
-                Mẫu Người chơi (PLAYER)
+                Người chơi mẫu
               </button>
               <button
                 type="button"
                 className="cc-chip"
                 onClick={() => fillSampleAccount('owner1@test.courtconnect.local')}
               >
-                Mẫu Chủ sân (FACILITY_OWNER)
+                Chủ sân mẫu
               </button>
             </div>
           </div>

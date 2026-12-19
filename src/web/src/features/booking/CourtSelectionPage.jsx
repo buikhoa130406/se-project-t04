@@ -215,7 +215,7 @@ export function CourtSelectionPage() {
       ) {
         setActiveHold(result.activeHold);
         setNotice(
-          'Bạn đang có lượt giữ chỗ đặt tại quầy (IN_PERSON) chưa hoàn tất. Giao diện người chơi không tự giải phóng lượt giữ này; vui lòng mở màn Đặt tại quầy để xác nhận.',
+          'Bạn đang có lượt giữ chỗ đặt tại quầy. Hãy mở mục Đặt tại quầy để xác nhận.',
         );
         return;
       }
@@ -294,7 +294,7 @@ export function CourtSelectionPage() {
             <div role="status" className="cc-alert-info" data-testid="active-hold-banner">
               {isDirectHold(activeHold) ? (
                 <>
-                  Bạn đang có một lượt giữ chỗ đặt tại quầy (<code>IN_PERSON</code>) còn hiệu lực.{' '}
+                  Bạn đang có một lượt giữ chỗ đặt tại quầy còn hiệu lực.{' '}
                   <Link to={activeHoldTarget.url}>
                     Mở màn đặt tại quầy (cơ sở #{activeHold.facilityId})
                   </Link>{' '}

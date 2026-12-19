@@ -89,7 +89,7 @@ export function OwnerDashboardPage() {
       setSelectedFacilityId(loaded.id);
       setLookupId('');
     } catch (error) {
-      setLookupError(describeOwnerError(error, 'Không tải được thông tin cơ sở từ API.'));
+      setLookupError(describeOwnerError(error, 'Không tải được thông tin cơ sở.'));
     } finally {
       setLookupBusy(false);
     }
@@ -108,16 +108,16 @@ export function OwnerDashboardPage() {
           </Link>
           <nav className="cc-nav" aria-label="Điều hướng chủ sân">
             <Link to="/owner" className="cc-nav-link">
-              Tổng quan (UI-12)
+              Tổng quan
             </Link>
             <Link to={facilitiesToolPath} className="cc-nav-link">
-              Cơ sở, sân & giá (UI-13)
+              Cơ sở, sân & giá
             </Link>
             <Link to={scheduleToolPath} className="cc-nav-link">
-              Lịch sân & đổi lịch (UI-14)
+              Lịch sân
             </Link>
             <Link to={directBookingToolPath} className="cc-nav-link">
-              Đặt tại quầy (UI-15)
+              Đặt tại quầy
             </Link>
           </nav>
         </div>
@@ -126,14 +126,14 @@ export function OwnerDashboardPage() {
       <main className="cc-main">
         <section className="cc-card" aria-labelledby="owner-dashboard-heading">
           <div className="cc-card-top">
-            <span className="cc-badge">Bảng điều khiển chủ sân (UI-12)</span>
+            <span className="cc-badge">Bảng điều khiển chủ sân</span>
             <label className="cc-checkbox">
               <input
                 type="checkbox"
                 checked={sampleMode}
                 onChange={(event) => handleToggleMode(event.target.checked)}
               />
-              Chế độ dữ liệu mẫu (`#70` độc lập với API thật)
+              Dữ liệu mẫu cục bộ
             </label>
           </div>
 
@@ -141,15 +141,13 @@ export function OwnerDashboardPage() {
             Quản lý hệ thống cơ sở thể thao
           </h1>
           <p className="cc-card-meta">
-            Điều hướng nhanh tới quản lý cơ sở/sân/giá (UC-09–10), thay đổi lịch (UC-11–12) và đặt
-            tại quầy (UC-13). Cơ sở đang chọn sẽ được truyền kèm sang các màn công cụ.
+            Chọn chi nhánh để quản lý sân, bảng giá, lịch sân và đặt tại quầy.
           </p>
 
           {!isOwner && (
             <div role="alert" className="cc-alert-info" data-testid="owner-role-notice">
               <p>
-                Khu vực này yêu cầu đăng nhập bằng tài khoản vai trò{' '}
-                <strong>FACILITY_OWNER</strong> (<code>#65</code>).
+                Đăng nhập bằng tài khoản chủ sân để quản lý cơ sở.
               </p>
               <div className="cc-form-actions">
                 <button
@@ -157,7 +155,7 @@ export function OwnerDashboardPage() {
                   className="cc-btn-primary"
                   onClick={handleActivateSampleOwner}
                 >
-                  Dùng nhanh tài khoản Chủ sân mẫu (Owner One)
+                  Dùng tài khoản chủ sân mẫu
                 </button>
                 <Link to="/login" className="cc-btn-secondary">
                   Tới trang đăng nhập
@@ -169,7 +167,7 @@ export function OwnerDashboardPage() {
           {facilities.length > 0 && (
             <div className="cc-schedule-toolbar">
               <label className="cc-field">
-                <span>Chi nhánh đang làm việc (TC-208)</span>
+                <span>Chi nhánh đang làm việc</span>
                 <select
                   value={activeFacilityId}
                   onChange={(event) => setSelectedFacilityId(event.target.value)}
@@ -186,7 +184,6 @@ export function OwnerDashboardPage() {
 
           <div className="cc-facility-grid">
             <article className="cc-card cc-facility-card">
-              <span className="cc-badge">UI-13 · UC-09, UC-10</span>
               <h2 className="cc-card-title">Cơ sở, sân & bảng giá</h2>
               <p className="cc-card-meta">
                 Tạo cơ sở mới, chỉnh sửa thông tin & tiện ích, thêm/đổi tên sân và cập nhật giá theo
@@ -200,11 +197,9 @@ export function OwnerDashboardPage() {
             </article>
 
             <article className="cc-card cc-facility-card">
-              <span className="cc-badge">UI-14 · UC-11, UC-12</span>
               <h2 className="cc-card-title">Lịch sân & thay đổi lịch</h2>
               <p className="cc-card-meta">
-                Chặn khung giờ, đổi giờ mở cửa, xóa sân có xem trước đơn bị ảnh hưởng và mốc 24 giờ
-                (nối sang `/owner/schedule` của PR #89).
+                Chặn khung giờ, đổi giờ mở cửa hoặc xóa sân. Xem trước các đơn đặt sân bị ảnh hưởng.
               </p>
               <div className="cc-card-actions">
                 <Link to={scheduleToolPath} className="cc-btn-secondary">
@@ -216,11 +211,9 @@ export function OwnerDashboardPage() {
             </article>
 
             <article className="cc-card cc-facility-card">
-              <span className="cc-badge">UI-15 · UC-13</span>
               <h2 className="cc-card-title">Đặt sân tại quầy</h2>
               <p className="cc-card-meta">
-                Đặt trực tiếp 2 bước (giữ chỗ & xác nhận) miễn mốc 60 phút nhưng không đè lịch dùng
-                chung (nối sang `/owner/direct-booking` của PR #89).
+                Giữ chỗ rồi xác nhận đặt sân cho khách tại quầy trên cùng lịch với người chơi.
               </p>
               <div className="cc-card-actions">
                 <Link to={directBookingToolPath} className="cc-btn-secondary">
@@ -248,7 +241,7 @@ export function OwnerDashboardPage() {
           {!sampleMode && (
             <form className="cc-toolbar-actions" onSubmit={handleLoadRealFacility} noValidate>
               <label className="cc-field">
-                <span>Nhập mã cơ sở thật để tải chi tiết (`GET /api/v1/facilities/:id`)</span>
+                <span>Mã cơ sở</span>
                 <input
                   value={lookupId}
                   onChange={(event) => setLookupId(event.target.value)}
@@ -269,8 +262,7 @@ export function OwnerDashboardPage() {
 
           {facilities.length === 0 ? (
             <p role="status" className="cc-card-meta">
-              Đang ở chế độ API thật và chưa có cơ sở nào được nạp. Hãy nhập mã cơ sở của bạn ở trên
-              hoặc tạo cơ sở mới để bắt đầu thao tác.
+              Nhập mã cơ sở của bạn hoặc tạo một cơ sở mới để bắt đầu.
             </p>
           ) : (
             <div className="cc-facility-grid">

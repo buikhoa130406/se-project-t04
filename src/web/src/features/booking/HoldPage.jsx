@@ -252,7 +252,7 @@ export function HoldPage() {
           </p>
         ) : direct ? (
           <section className="cc-card" role="status" data-testid="direct-hold-redirect">
-            <span className="cc-badge">Đặt tại quầy (IN_PERSON)</span>
+            <span className="cc-badge">Đặt tại quầy</span>
             <h1 className="cc-title">Lượt giữ chỗ thuộc luồng đặt tại quầy</h1>
             <p className="cc-card-meta">
               Lượt giữ chỗ #{hold.holdId} được tạo tại quầy nên phải xác nhận tại màn Đặt tại quầy
