@@ -1,0 +1,30 @@
+{"startTime":"2026-12-19T05:23:12.026Z","duration":59789.023,"expected":5,"skipped":0,"unexpected":8,"flaky":0}
+{"title":"TC-113 current cutoff after release","status":"passed","duration":3428}
+{"title":"TC-127 expiry at exact 5m disables UI and API returns 409","status":"passed","duration":2671}
+{"title":"TC-142 / TC-315 cancel waits for actual release response","status":"passed","duration":5410}
+{"title":"TC-142 / TC-315 browser back releases and refreshes availability","status":"failed","duration":6317}
+{"title":"TC-143 / TC-315 new selection releases previous active hold","status":"passed","duration":3459}
+{"title":"TC-168 cancel then place a new booking","status":"passed","duration":3178}
+{"title":"TC-209 discard price draft without write","status":"failed","duration":12074}
+{"title":"TC-317 disconnected browser fixed-expiry fallback","status":"failed","duration":2053}
+{"title":"TC-317 closure best-effort release request","status":"failed","duration":2132}
+{"title":"TC-318 60m allowed","status":"failed","duration":1890}
+{"title":"TC-318 59m denied","status":"failed","duration":1934}
+{"title":"TC-320 at 3h allowed","status":"failed","duration":1991}
+{"title":"TC-320 at 2h59m denied","status":"failed","duration":2003}
+{"startTime":"2026-12-19T05:25:30.753Z","duration":42822.994,"expected":4,"skipped":0,"unexpected":3,"flaky":0}
+{"title":"TC-209 discard price draft without write","status":"passed","duration":3937}
+{"title":"TC-317 disconnected browser fixed-expiry fallback","status":"failed","duration":3796}
+{"title":"TC-317 closure best-effort release request","status":"failed","duration":4372}
+{"title":"TC-318 60m allowed","status":"passed","duration":3766}
+{"title":"TC-318 59m denied","status":"failed","duration":12816}
+{"title":"TC-320 at 3h allowed","status":"passed","duration":3059}
+{"title":"TC-320 at 2h59m denied","status":"passed","duration":2474}
+{"startTime":"2026-12-19T05:27:02.376Z","duration":25937.147,"expected":3,"skipped":0,"unexpected":2,"flaky":0}
+{"title":"TC-317 disconnected browser heartbeat-loss early release","status":"failed","duration":7913}
+{"title":"TC-317 closure heartbeat-loss early release","status":"passed","duration":3653}
+{"title":"TC-318 60m allowed","status":"failed","duration":1426}
+{"title":"TC-318 59m denied","status":"passed","duration":2996}
+{"title":"TC-317 fixed-expiry fallback when early job unavailable","status":"passed","duration":3616}
+{"startTime":"2026-12-19T05:28:07.317Z","duration":9729.166,"expected":1,"skipped":0,"unexpected":0,"flaky":0}
+{"title":"TC-317 disconnected browser heartbeat-loss early release","status":"passed","duration":5650}
