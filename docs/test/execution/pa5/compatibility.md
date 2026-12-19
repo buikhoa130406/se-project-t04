@@ -1,7 +1,7 @@
 # PA5 Compatibility & Acceptance Matrix (`NFR-01` · `PA5-10`)
 
 - **Scope:** 39 PA2 Acceptance Criteria (`AC-01`–`AC-39`) × 4 browser/device configurations = **156 planned checks** (PA4 `system-acceptance.md` §2).
-- **Rule for Safari (PA4 §2.3 & §2.5.1):** Record exact real Safari version and physical device. Playwright WebKit emulation (`iPhone 13`, `iPad Mini`, `dee49bf`) is recorded separately below as **supplementary evidence**; because no physical macOS/iOS Safari device or Chrome Mobile run was executed before the 18/12 lock, `CM`, `SD`, and `SM` remain **`Not run`** at the historical lock. 19 December Chrome Mobile emulation is recorded below; full real Safari and remaining AC variants are still incomplete..
+- **Rule for Safari (PA4 §2.3 & §2.5.1):** Record exact real Safari version and physical device. Playwright WebKit emulation (`iPhone 13`, `iPad Mini`, `dee49bf`) is recorded separately below as **supplementary evidence**; because no physical macOS/iOS Safari device or Chrome Mobile run was executed before the 18/12 lock, `CM`, `SD`, and `SM` remain **`Not run`** at the historical lock. 19 December Chrome Mobile emulation is recorded below; full real Safari and remaining AC variants are still incomplete.
 
 ---
 
