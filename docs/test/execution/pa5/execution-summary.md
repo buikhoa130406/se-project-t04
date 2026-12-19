@@ -1,5 +1,7 @@
 # PA5 Test Execution Summary — CourtConnect (`PA5-10` · Issue #72)
 
+> **20 December ICT update:** Technical release `3308e26` (PR #100) is deployed and verified on Azure. CI passed, along with 57 unit and 17 Chromium E2E checks. The existing 217/218 Pass, 0 Fail, one Not run (TC-326), and 7/9 NFRs remain the consolidated results across reviewed builds. [Live and regression evidence](ui-copy-3308e26.md).
+
 > **19 December post-lock update:** PR #98 fixed browser Back and release sequencing on technical release `9e755aa`. 217/218 Must cases Pass (99.5%), zero Fail, one Not run (TC-326), NFR 7/9. 20/20 Chromium, 3/3 exact acceptance variants, 20/20 WebKit emulation, 14/14 web unit and full CI Pass. The 58/58 Chrome Mobile emulation regression checks are supplementary. Azure serves `9e755aa`; live Back retest 2/2 passed, DEF-07 verified closed. [Azure evidence](azure-fix97-2026-12-19.md). [Regression evidence](https://github.com/buikhoa130406/se-project-t04/blob/6439cb140bfa99e488813751810f5984d8a9c94e/docs/test/execution/pa5/fix97-2026-12-19.md). Historical reviewed baseline below retained.
 
 - **Coordinator:** Nguyễn Minh Trí (`@nmt1206`)
@@ -88,3 +90,4 @@
 | NFR-07 | ≥ 3 first-time external users complete booking ≤ 3 min | `TC-326` | `usability.md` (`0 / 3` external participants executed by 18/12 lock) | **Pending / Not Executed** |
 | NFR-08 | Owner updates visible to players on next reload | `TC-264`, `TC-270–272`, `TC-324` | `84329c4` (`TC-319`), `5483b66` (`TC-302`), and `a76eafc` (`TC-324` name, hours & price reload in Chrome) Pass | **Pass** |
 | NFR-09 | In-app notifications only; no email/SMS/phone channel | `TC-275`, `TC-276`, `TC-325` | `5483b66` (`TC-302` DB notice + UI display) + `eebe893` source/manifest inspection (`#72`: zero SMTP/email/SMS integration) | **Pass** |
+
