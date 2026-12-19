@@ -1,5 +1,7 @@
 # PA5 Test Execution Summary — CourtConnect (`PA5-10` · Issue #72)
 
+> **19 December post-lock update:** Technical release `bdff666` deployed and verified. Reviewed 207 Pass baseline + eight additional Pass; 215 Pass, two Fail (TC-142, TC-315, #97), one Not run (TC-326). 217/218 executed; 7/9 NFR. [Closeout evidence](https://github.com/buikhoa130406/se-project-t04/blob/0b7d65db6c76fb57b9821444fdfbec59cb4b0d9c/docs/test/execution/pa5/closeout-2026-12-19.md). The historical summary below records the earlier review lock.
+
 - **Coordinator:** Nguyễn Minh Trí (`@nmt1206`)
 - **Reviewer:** Bùi Nguyễn Đăng Khoa (`@buikhoa130406`)
 - **Locked Integration Build:** `ed4031a` (application code `eebe893`, `pa5/integration`, with `#90` & `#91` merged; hotfix PR `#95` `59b7a22` reviewed for Defect `#94`), reconciled across `a011af1` (`#84`), `84329c4` / `05cf312` (`#91`), `#92` (`5483b66`, `a6d223f`, `a76eafc`, `dee49bf`), and `#93` (`be7c94b`)
