@@ -5,21 +5,21 @@
 
 ---
 
-## 1. Test Device & Browser Roster (2026-12-18 Lock)
+## 1. Test Device & Browser Roster (18 December lock and 19 December retest)
 
 | Code | Configuration | Viewport | Browser & Exact Version | Device / OS | Tester | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `CD` | Chrome Desktop | `1440×900` | Google Chrome `159.0.8154.112` & Playwright Chromium | Windows 11 (local) | Khoa / Trí | **Executed (35 / 39 ACs Pass)** |
+| `CD` | Chrome Desktop | `1440×900` | Google Chrome `159.0.8154.112` & Playwright Chromium | Windows 11 (local) | Khoa / Trí | **Executed (39 / 39 ACs Pass across reviewed builds, including 19 December retests)** |
 | `CM` | Chrome Mobile | `390×844` | Not executed | — | — | Not run |
 | `SD` | Safari Desktop (real) | `1440×900` | No physical macOS Safari recorded | — | — | **Inconclusive / Not run** |
 | `SM` | Safari Mobile (real) | `390×844` | No physical iOS Safari recorded | — | — | **Inconclusive / Not run** |
-| `WK-M` *(Supp.)* | Playwright WebKit Mobile Emulation | `390×664` (`iPhone 13`) & `768×1024` (`iPad Mini`) | Playwright `1.66.0` / WebKit `27.2` build `2405` | Windows (emulated touch) | Khoa | **Supplementary Pass (14/14 in 56.6s, `dee49bf`)** |
+| `WK-M` *(Supp.)* | Playwright WebKit Mobile Emulation | `390×664` (`iPhone 13`) & `768×1024` (`iPad Mini`) | Playwright `1.66.0` / WebKit `27.2` build `2405` | Windows (emulated touch) | Khoa | **Supplementary Pass (14/14 prior; 20/20 on `9e755aa`)** |
 
 ---
 
 ## 2. Acceptance Criteria Matrix (`AC-01`–`AC-39`)
 
-| PA2 AC | System TC | CD (`eebe893` / `84329c4`) | CM | SD | SM | Evidence Link |
+| PA2 AC | System TC | CD (reviewed builds incl. `bdff666` / `9e755aa`) | CM | SD | SM | Evidence Link |
 | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | TC-301 | **Pass** | Not run | Not run | Not run | `5483b66` (`case-results-release-prep-2026-12-18.csv`) |
 | AC-02 | TC-301 | **Pass** | Not run | Not run | Not run | `5483b66` (`TC-018` / `TC-301`) |
@@ -41,12 +41,12 @@
 | AC-18 | TC-312 | **Pass** | Not run | Not run | Not run | `a6d223f` (Chrome 2-player race) + `ed4031a` (10/10 API/DB) |
 | AC-19 | TC-301 | **Pass** | Not run | Not run | Not run | `eebe893` (`automation-results.md` + `5483b66`) |
 | AC-20 | TC-313, TC-314 | **Pass** | Not run | Not run | Not run | `eebe893` (`automation-results.md`) + `ed4031a` (`hold-timing.md`) + `a76eafc` (`TC-314`) |
-| AC-21 | TC-315 | Not run | Not run | Not run | Not run | — |
+| AC-21 | TC-315 | **Pass** | Not run | Not run | Not run | [9e755aa #98 retest](https://github.com/buikhoa130406/se-project-t04/blob/6439cb140bfa99e488813751810f5984d8a9c94e/docs/test/execution/pa5/fix97-2026-12-19.md) |
 | AC-22 | TC-316 | **Pass** | Not run | Not run | Not run | `5483b66` (`TC-316`) |
-| AC-23 | TC-317 | Not run | Not run | Not run | Not run | — |
-| AC-24 | TC-318 | Not run | Not run | Not run | Not run | API/DB verified (`ed4031a`); browser pending |
+| AC-23 | TC-317 | **Pass** | Not run | Not run | Not run | [bdff666 heartbeat-loss and fixed-expiry evidence](https://github.com/buikhoa130406/se-project-t04/blob/0b7d65db6c76fb57b9821444fdfbec59cb4b0d9c/docs/test/execution/pa5/closeout-2026-12-19.md) |
+| AC-24 | TC-318 | **Pass** | Not run | Not run | Not run | [bdff666 exact server-time/UI boundary](https://github.com/buikhoa130406/se-project-t04/blob/0b7d65db6c76fb57b9821444fdfbec59cb4b0d9c/docs/test/execution/pa5/closeout-2026-12-19.md) |
 | AC-25 | TC-319 | **Pass** | Not run | Not run | Not run | `84329c4` (`case-results-owner-boundaries.csv`) |
-| AC-26 | TC-320 | Not run | Not run | Not run | Not run | API/DB verified (`ed4031a`); browser pending |
+| AC-26 | TC-320 | **Pass** | Not run | Not run | Not run | [bdff666 exact cancellation boundary](https://github.com/buikhoa130406/se-project-t04/blob/0b7d65db6c76fb57b9821444fdfbec59cb4b0d9c/docs/test/execution/pa5/closeout-2026-12-19.md) |
 | AC-27 | TC-321 | **Pass** | Not run | Not run | Not run | `a6d223f` (`case-results-extra-release-2026-12-18.csv`) + `ed4031a` |
 | AC-28 | TC-302 | **Pass** | Not run | Not run | Not run | `5483b66` (`TC-302`) |
 | AC-29 | TC-322 | **Pass** | Not run | Not run | Not run | `84329c4` (`case-results-owner-boundaries.csv`) |
@@ -65,6 +65,6 @@
 
 ## 3. Summary & NFR-01 Verdict
 
-- **Passed / Executed / Planned (Primary Matrix):** **`35 / 35 / 156`** (`35 / 39` on Desktop Chrome `CD`; `0 / 39` on `CM`, `SD`, `SM`)
-- **Supplementary Mobile WebKit (`dee49bf`):** **`14 / 14 Pass`** (`iPhone 13` 7/7 + `iPad Mini` 7/7 in `56.6s` on `eebe893`, `webkit-mobile-verification.md`) — recorded separately from real Safari per PA4 §2.3.
-- **NFR-01 Verdict:** **`Inconclusive` (Desktop Chrome 35/39 ACs Pass + WebKit mobile emulation 14/14 Pass with 0 failures; physical Safari on macOS/iOS and Chrome Mobile not executed before 18/12 lock)**
+- **Passed / Executed / Planned (Primary Matrix):** **`39 / 39 / 156`** (`39 / 39` on Desktop Chrome `CD` across reviewed builds; `0 / 39` on `CM`, `SD`, `SM`). Historical evidence and targeted regressions retained by build.
+- **Supplementary Mobile WebKit:** 14/14 on prior build; **20/20 Pass** on `9e755aa` (10/10 iPhone 13 + 10/10 iPad Mini, 94.3 seconds), see [#98 evidence](https://github.com/buikhoa130406/se-project-t04/blob/6439cb140bfa99e488813751810f5984d8a9c94e/docs/test/execution/pa5/fix97-2026-12-19.md). Emulation is recorded separately from real Safari.
+- **NFR-01 Verdict:** **Inconclusive.** Desktop Chrome coverage complete across reviewed builds; actual Safari and Chrome mobile configuration still incomplete.
