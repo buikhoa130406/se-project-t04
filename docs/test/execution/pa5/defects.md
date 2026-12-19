@@ -6,15 +6,15 @@
 
 ---
 
-## 1. Defect Summary (2026-12-18 Lock — Integrated Build `eebe893` / `ed4031a`)
+## 1. Defect Summary (2026-12-19 Lock — Integrated Build `ed4031a` + Fix PR `#95` `59b7a22`)
 
-| Severity | Total Opened | Open | Fixed (Pending Retest) | Verified / Closed | Rejected |
+| Severity | Total Opened | Open | Fixed (Pending Release Retest) | Verified / Closed | Rejected |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Critical | 1 | 0 | 0 | 1 | 0 |
-| High | 3 | 0 | 0 | 3 | 0 |
+| High | 4 | 0 | 1 (`#94`) | 3 | 0 |
 | Medium | 1 | 0 | 0 | 1 | 0 |
 | Low | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **5** | **0** | **0** | **5** | **0** |
+| **Total** | **6** | **0** | **1** | **5** | **0** |
 
 ---
 
@@ -27,6 +27,7 @@
 | DEF-03 | `TC-139`, `TC-314` | Booking API (`#67`) | `releaseHold` rolled back `EXPIRED / release_failed_at` state before throwing `503 RELEASE_FAILED` | High | P2 | `@nmt1206` | **Verified / Closed** | `#84` initial | `#84` `3914aa9` | `3914aa9` / `eebe893`: **Pass** |
 | DEF-04 | `TC-313` | E2E Automation (`#71`) | `booking-confirm.spec.js` expected 0 bookings for P1 despite 4 seeded P1 bookings in `seeds/test.sql`, and smoke accepted 404/NotFound | High | P1 | `@nmt1206` / `@Lysivi2005` | **Verified / Closed** | `#90` `e09b18d`, `5f304eb` | `#90` `ad7eabd`, `3c00f5c` | `eebe893`: **7/7 Playwright Pass (22.9s)** + negative smoke verified |
 | DEF-05 | `TC-319`, `TC-322`, `TC-323` | Owner Schedule (`#69`) | Owner schedule-change replay schema mismatch during integration | Medium | P2 | `@buikhoa130406` | **Verified / Closed** | `pa5/integration` | `325fc16` | `eebe893`: **50/50 DB Integration Pass** |
+| DEF-06 (`#94`) | Owner UI (`UI-14`, `UI-15`) | Owner Calendar (`#70`) | `OwnerCalendar` duplicated date controls after successful schedule updates due to duplicate sibling `key={key}` | High | P1 | `@buikhoa130406` | **Fixed (Pending Azure Release Retest)** | `ed4031a` (video recording) | PR `#95` (`e85fe25` / `59b7a22`) | Local retest `59b7a22`: **17/17 Playwright + 3/3 preview + 14/14 web unit Pass**; kept open until verified on updated Azure release |
 
 ---
 

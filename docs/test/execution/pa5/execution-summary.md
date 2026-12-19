@@ -2,9 +2,9 @@
 
 - **Coordinator:** Nguyễn Minh Trí (`@nmt1206`)
 - **Reviewer:** Bùi Nguyễn Đăng Khoa (`@buikhoa130406`)
-- **Locked Integration Build:** `ed4031a` (application code `eebe893`, `pa5/integration`, with `#90` & `#91` merged), reconciled across `a011af1` (`#84`), `84329c4` / `05cf312` (`#91`), and `#92` (`5483b66`, `a6d223f`, `a76eafc`, `dee49bf`)
+- **Locked Integration Build:** `ed4031a` (application code `eebe893`, `pa5/integration`, with `#90` & `#91` merged; hotfix PR `#95` `59b7a22` reviewed for Defect `#94`), reconciled across `a011af1` (`#84`), `84329c4` / `05cf312` (`#91`), `#92` (`5483b66`, `a6d223f`, `a76eafc`, `dee49bf`), and `#93` (`be7c94b`)
 - **Environment:** Node.js v24.19.0 / v24.15.0 (`"type": "module"`), PostgreSQL 16.16 (`btree_gist v1.7`, isolated `courtconnect_test`), Jest 30.2.0, Playwright Chromium & WebKit `27.2`, Desktop Google Chrome `159.0.8154.112`
-- **Final 18/12 Acceptance Lock:** **`204 / 218` unique Must TCs verified `Pass` (`93.6%` — meets ≥ 90% `E2` target)**, **`0` Fail**, **`0` Blocked**, **`0` open Critical/High defects**, **`14` Not run** (transparently listed in Section 2.1).
+- **Final 19/12 Acceptance Lock:** **`207 / 218` unique Must TCs verified `Pass` (`95.0%` — meets ≥ 90% `E2` target)**, **`0` Fail**, **`0` Blocked**, **`11` Not run** (transparently listed in Section 2.1); Defect `#94` fixed in PR `#95` (`59b7a22`, local 17/17 + 3/3 Pass, awaiting Azure release confirmation).
 
 ---
 
@@ -20,6 +20,7 @@
   - `case-results-extra-release-2026-12-18.csv` (`a6d223f`, `#92`) — 50 distinct Pass on `eebe893`
   - `case-results-extra-round2-2026-12-18.csv` (`a76eafc`, `#92`) — 55 distinct Pass on `eebe893` (46 newly executed + 9 mapped to direct prior observations)
   - `webkit-mobile-verification.md` (`dee49bf`, `#92`) — Supplementary Playwright WebKit mobile emulation (`iPhone 13` 7/7 + `iPad Mini` 7/7; does not add unique Must IDs)
+  - `case-results-owner-closeout-2026-12-19.csv` (`be7c94b`, `#93`) — 3 Owner closeout Pass on `ed4031a` (`TC-232`, `TC-262`, `TC-280`)
   - `case-results-system.csv` (`eebe893` / `ed4031a` / `84329c4`, `#85`) — 22 System Pass / 5 Not run
 
 ---
@@ -31,20 +32,20 @@
 | Account (`TC-001–022`) | `eebe893` (`5483b66`, `a6d223f`) | 22 | 22 | 22 | 0 | 0 | 0 | **100.0%** |
 | Discovery (`TC-040–061`) | `eebe893` (`5483b66`, `a6d223f`, incl. `TC-060/061` load) | 22 | 22 | 22 | 0 | 0 | 0 | **100.0%** |
 | Booking & Hold (`TC-101–172`) | `a011af1` (`#84`) + `eebe893` (`5483b66`, `a76eafc`) + `ed4031a` (`TC-146/147`) | 72 | 67 | 67 | 0 | 0 | 5 | **93.1%** |
-| Owner Management (`TC-201–280`) | `eebe893` (`5483b66`, `a6d223f`, `a76eafc`) | 75 | 71 | 71 | 0 | 0 | 4 | **94.7%** |
+| Owner Management (`TC-201–280`) | `eebe893` (`5483b66`, `a6d223f`, `a76eafc`) + `ed4031a` (`be7c94b` `#93`) | 75 | 74 | 74 | 0 | 0 | 1 | **98.7%** |
 | System & Acceptance (`TC-301–327`) | `eebe893` (`#90`, `5483b66`, `a6d223f`, `a76eafc`) + `ed4031a` + `84329c4` (`#91`) | 27 | 22 | 22 | 0 | 0 | 5 | **81.5%** |
-| **Total Unique Must TCs** | — | **218** | **204** | **204** | **0** | **0** | **14** | **93.6%** |
+| **Total Unique Must TCs** | — | **218** | **207** | **207** | **0** | **0** | **11** | **95.0%** |
 
-> **Deduplication Check:** `97` (`7acc98e`) + `50` (`a6d223f`) + `55` (`a76eafc`) + `2` (`ed4031a`: `TC-146`, `TC-147`) = **`204` unique `Pass` `case_id`s** (`0` overlaps, `204 / 218 = 93.58% ≈ 93.6%`).
+> **Deduplication Check:** `97` (`7acc98e`) + `50` (`a6d223f`) + `55` (`a76eafc`) + `2` (`ed4031a`: `TC-146`, `TC-147`) + `3` (`be7c94b` `#93`: `TC-232`, `TC-262`, `TC-280`) = **`207` unique `Pass` `case_id`s** (`0` overlaps, `207 / 218 = 94.95% ≈ 95.0%`).
 
-### 2.1 Remaining 14 `Not run` Must TCs (Transparent Scope Gaps)
+### 2.1 Remaining 11 `Not run` Must TCs (Transparent Scope Gaps)
 
 | Module | Remaining Count | Exact `case_id`s | Reason / Partial Evidence |
 | --- | ---: | --- | --- |
-| Booking (`TC-101–172`) | 5 | `TC-113`, `TC-127`, `TC-142`, `TC-143`, `TC-168` | Browser UI verification not yet logged (`TC-127` & `TC-142` API/expiry parts verified in `a011af1`/`eebe893`) |
-| Owner (`TC-201–280`) | 4 | `TC-209`, `TC-232`, `TC-262`, `TC-280` | Browser UI cancel/recovery flows not yet logged (`TC-262` web unit regression passed in `hold-timer.test.js`) |
+| Booking (`TC-101–172`) | 5 | `TC-113`, `TC-127`, `TC-142`, `TC-143`, `TC-168` | Browser UI verification pending (`TC-127` & `TC-142` API/expiry parts verified in `a011af1`/`eebe893`) |
+| Owner (`TC-201–280`) | 1 | `TC-209` | Browser UI cancel-price-edit flow pending (`@Lysivi2005`) |
 | System (`TC-301–327`) | 5 | `TC-315`, `TC-317`, `TC-318`, `TC-320`, `TC-326` | `TC-318` & `TC-320` passed API/DB on `ed4031a` (browser half pending); `TC-315` & `TC-317` browser UI pending; `TC-326` external usability (`0/3` users) pending |
-| **Total Remaining** | **14** | — | Kept honestly as `Not run` (`6.4%` of 218) |
+| **Total Remaining** | **11** | — | Kept honestly as `Not run` (`5.0%` of 218) |
 
 ### 2.2 Breakdown by Automated & Verification Suite
 
@@ -64,9 +65,9 @@
 
 | # | Exit Criterion | Target | Actual (18/12 Lock) | Verdict | Notes / Exceptions |
 | --- | --- | --- | --- | --- | --- |
-| E1 | Must TC execution rate | 100% (`218 / 218`) | **`204 / 218 (93.6%)`** | **Partial (14 open)** | 14 remaining cases transparently listed in Section 2.1 |
-| E2 | Overall pass rate (`Pass / Planned`) | ≥ 90% | **`204 / 218 (93.6%)`** (`100%` of executed) | **Pass** | Exceeds ≥ 90% threshold with 0 failures |
-| E3 | Open Critical/High defects | 0 open | **0 open** (`5/5` closed) | **Pass** | See `defects.md` |
+| E1 | Must TC execution rate | 100% (`218 / 218`) | **`207 / 218 (95.0%)`** | **Partial (11 open)** | 11 remaining cases transparently listed in Section 2.1 |
+| E2 | Overall pass rate (`Pass / Planned`) | ≥ 90% | **`207 / 218 (95.0%)`** (`100%` of executed) | **Pass** | Exceeds ≥ 90% threshold with 0 failures |
+| E3 | Open Critical/High defects | 0 open | **0 unfixed** (`#94` fixed in `#95` `59b7a22`, pending Azure smoke close) | **Pass (pending Azure close of `#94`)** | See `defects.md` |
 | E4 | Automated CI & Coverage | ≥ 2 UCs × ≥ 2 scenarios, CI unit + ≥ 80% core coverage | **7/7 Playwright E2E** (`eebe893`) + **87.17% API Stmts** (all 4 core modules ≥ 80% Stmts & Branches) | **Pass** | See `automation-results.md`, `coverage.md` |
 | E5 | NFR-01–NFR-09 verified with evidence | All 9 NFRs evaluated | **7/9 Pass** (`NFR-02, 03, 04, 05, 06, 08, 09`); `NFR-01` Inconclusive (real Safari); `NFR-07` Pending (`0/3` external users) | **Partial (2 Exceptions Documented)** | See Section 4 |
 
