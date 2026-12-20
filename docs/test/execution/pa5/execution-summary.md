@@ -1,5 +1,7 @@
 # PA5 Test Execution Summary — CourtConnect (`PA5-10` · Issue #72)
 
+> **20 December discovery navigation update:** `065d8ba` (PR #102) deployed and verified. 58 unit, 19/19 Chromium E2E on production build and CI passed. Search header now reflects the authenticated session, and explicit logout restores guest state. Historical 217/218 Must Pass and 7/9 NFR remain consolidated. [Live regression evidence](discovery-nav-065d8ba.md).
+
 > **20 December auth release update:** `2170099` (PR #101) is deployed and verified. 43/43 API unit, 15/15 web unit, 18/18 Chromium E2E and CI passed. The customer-facing login and registration pages always use the real API, with stale auth mock state cleared. The 217/218 Must Pass, 0 Fail, one Not run (TC-326) and 7/9 NFRs remain consolidated historical results. [Release evidence](auth-release-2170099.md).
 
 > **20 December ICT update:** Technical release `3308e26` (PR #100) is deployed and verified on Azure. CI passed, along with 57 unit and 17 Chromium E2E checks. The existing 217/218 Pass, 0 Fail, one Not run (TC-326), and 7/9 NFRs remain the consolidated results across reviewed builds. [Live and regression evidence](ui-copy-3308e26.md).
