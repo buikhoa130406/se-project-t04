@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   describeAuthError,
-  isMockAuthEnabled,
   loginAccount,
-  setMockAuthEnabled,
   validateLoginInput,
 } from './auth-api.js';
 
@@ -20,22 +18,6 @@ export function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [mockMode, setMockMode] = useState(isMockAuthEnabled);
-
-  function handleToggleMock(checked) {
-    setMockMode(checked);
-    setMockAuthEnabled(checked);
-    setFormError('');
-  }
-
-  function fillSampleAccount(sampleEmail) {
-    handleToggleMock(true);
-    setEmail(sampleEmail);
-    setPassword('TestPass123!');
-    setFieldErrors({});
-    setFormError('');
-  }
-
   async function handleSubmit(event) {
     event.preventDefault();
     setFormError('');
@@ -46,7 +28,7 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
-      await loginAccount({ email, password }, { mock: mockMode });
+      await loginAccount({ email, password });
       // AC-03 / TC-012 / TC-013 / TC-018: Always land on Home with no hold and no carried-over slots.
       navigate('/', { replace: true });
     } catch (error) {
@@ -110,7 +92,7 @@ export function LoginPage() {
                 type="email"
                 name="email"
                 autoComplete="email"
-                placeholder="player1@test.courtconnect.local"
+                placeholder="Nhập địa chỉ email"
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);
@@ -140,15 +122,6 @@ export function LoginPage() {
               )}
             </label>
 
-            <label className="cc-checkbox">
-              <input
-                type="checkbox"
-                checked={mockMode}
-                onChange={(event) => handleToggleMock(event.target.checked)}
-              />
-              Dùng dữ liệu mẫu cục bộ
-            </label>
-
             <div className="cc-form-actions">
               <button type="submit" className="cc-btn-primary" disabled={submitting}>
                 {submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
@@ -159,25 +132,6 @@ export function LoginPage() {
             </div>
           </form>
 
-          <div className="cc-sample-box">
-            <p className="cc-card-meta">Chọn một tài khoản mẫu để thử trên thiết bị này.</p>
-            <div className="cc-form-actions">
-              <button
-                type="button"
-                className="cc-chip"
-                onClick={() => fillSampleAccount('player1@test.courtconnect.local')}
-              >
-                Người chơi mẫu
-              </button>
-              <button
-                type="button"
-                className="cc-chip"
-                onClick={() => fillSampleAccount('owner1@test.courtconnect.local')}
-              >
-                Chủ sân mẫu
-              </button>
-            </div>
-          </div>
         </section>
       </main>
     </div>

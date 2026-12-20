@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { E2E_API_URL, FIXTURE } from './fixtures/booking-fixture.js';
+import { E2E_API_URL, FIXTURE, resetTestDatabase } from './fixtures/booking-fixture.js';
 
 /**
  * Browser Smoke Tests (PA5-09 / #71)
@@ -73,11 +73,15 @@ test.describe('App Shell & Booking Route Smoke (PA5-09)', () => {
     await page.goto('/register');
     const roles = page.getByLabel('Vai trò tài khoản');
     await expect(roles.locator('option')).toHaveText(['Người chơi', 'Chủ sân']);
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText(documentationCodes);
 
     await page.goto('/login');
-    await expect(page.getByRole('button', { name: 'Người chơi mẫu', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Chủ sân mẫu', exact: true })).toBeVisible();
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Người chơi mẫu', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Chủ sân mẫu', exact: true })).toHaveCount(0);
+    await expect(page.getByText('Chọn một tài khoản mẫu để thử trên thiết bị này.')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
     await expect(page.locator('main')).not.toContainText(documentationCodes);
 
     await page.goto('/owner');
@@ -90,6 +94,47 @@ test.describe('App Shell & Booking Route Smoke (PA5-09)', () => {
     await expect(page.getByRole('heading', { name: 'Quản lý cơ sở, sân và bảng giá' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cập nhật giá', exact: true }).first()).toBeVisible();
     await expect(page.locator('body')).not.toContainText(documentationCodes);
+  });
+
+  test('Registration and login only use real API after an old mock auth session', async ({ page }) => {
+    test.skip(!process.env.E2E_CHECK_API, 'Requires the isolated API and PostgreSQL fixture');
+    resetTestDatabase();
+    await page.addInitScript(() => {
+      localStorage.setItem('courtconnect.authMode', 'mock');
+      localStorage.setItem('courtconnect.accessToken', 'sample-jwt.3.PLAYER');
+      localStorage.setItem('courtconnect.authUser', JSON.stringify({ id: '3', role: 'PLAYER' }));
+    });
+    await page.goto('/register');
+    await expect(page.getByRole('heading', { name: 'Đăng ký tài khoản' })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('courtconnect.authMode'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('courtconnect.accessToken'))).toBeNull();
+
+    const email = 'release-auth-check@example.test';
+    await page.locator('input[name=name]').fill('Release Auth Check');
+    await page.locator('input[name=email]').fill(email);
+    await page.locator('input[name=phone]').fill('0900009911');
+    await page.locator('input[name=password]').fill('ReleaseCheck123!');
+    const registered = page.waitForResponse((res) => res.url().endsWith('/auth/register') && res.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Đăng ký', exact: true }).click();
+    expect((await registered).status()).toBe(201);
+    await expect(page.getByTestId('register-success-notice')).toBeVisible();
+
+    await page.locator('input[name=password]').fill('WrongPassword123!');
+    const rejected = page.waitForResponse((res) => res.url().endsWith('/auth/login') && res.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    expect((await rejected).status()).toBe(401);
+    await expect(page.getByTestId('login-error')).toBeVisible();
+
+    await page.locator('input[name=password]').fill('ReleaseCheck123!');
+    const loggedIn = page.waitForResponse((res) => res.url().endsWith('/auth/login') && res.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    const response = await loggedIn;
+    expect(response.status()).toBe(200);
+    const { accessToken, user } = await response.json();
+    expect(user.email).toBe(email);
+    expect(accessToken).not.toMatch(/^sample-jwt\./);
+    await expect(page).toHaveURL(/\/$/);
+    expect(await page.evaluate(() => localStorage.getItem('courtconnect.accessToken'))).toBe(accessToken);
   });
 
   test('SMOKE-03: API health endpoint confirms status=ok and database=ready when backend is running', async ({
