@@ -1,5 +1,7 @@
 # PA5 Test Execution Summary — CourtConnect (`PA5-10` · Issue #72)
 
+> **20 December auth release update:** `2170099` (PR #101) is deployed and verified. 43/43 API unit, 15/15 web unit, 18/18 Chromium E2E and CI passed. The customer-facing login and registration pages always use the real API, with stale auth mock state cleared. The 217/218 Must Pass, 0 Fail, one Not run (TC-326) and 7/9 NFRs remain consolidated historical results. [Release evidence](auth-release-2170099.md).
+
 > **20 December ICT update:** Technical release `3308e26` (PR #100) is deployed and verified on Azure. CI passed, along with 57 unit and 17 Chromium E2E checks. The existing 217/218 Pass, 0 Fail, one Not run (TC-326), and 7/9 NFRs remain the consolidated results across reviewed builds. [Live and regression evidence](ui-copy-3308e26.md).
 
 > **19 December post-lock update:** PR #98 fixed browser Back and release sequencing on technical release `9e755aa`. 217/218 Must cases Pass (99.5%), zero Fail, one Not run (TC-326), NFR 7/9. 20/20 Chromium, 3/3 exact acceptance variants, 20/20 WebKit emulation, 14/14 web unit and full CI Pass. The 58/58 Chrome Mobile emulation regression checks are supplementary. Azure serves `9e755aa`; live Back retest 2/2 passed, DEF-07 verified closed. [Azure evidence](azure-fix97-2026-12-19.md). [Regression evidence](https://github.com/buikhoa130406/se-project-t04/blob/6439cb140bfa99e488813751810f5984d8a9c94e/docs/test/execution/pa5/fix97-2026-12-19.md). Historical reviewed baseline below retained.
