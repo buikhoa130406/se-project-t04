@@ -1,0 +1,15 @@
+{"startTime":"2026-12-19T10:40:44.831Z","duration":66853.784,"expected":14,"skipped":0,"unexpected":0,"flaky":0}
+{"title":"TC-113 current cutoff after release","status":"passed","duration":5961,"project":"chrome-mobile-controlled"}
+{"title":"TC-127 expiry at exact 5m disables UI and API returns 409","status":"passed","duration":3666,"project":"chrome-mobile-controlled"}
+{"title":"TC-142 / TC-315 cancel waits for actual release response","status":"passed","duration":5536,"project":"chrome-mobile-controlled"}
+{"title":"TC-142 / TC-315 browser back releases and refreshes availability","status":"passed","duration":5328,"project":"chrome-mobile-controlled"}
+{"title":"TC-143 / TC-315 new selection releases previous active hold","status":"passed","duration":5311,"project":"chrome-mobile-controlled"}
+{"title":"TC-168 cancel then place a new booking","status":"passed","duration":5442,"project":"chrome-mobile-controlled"}
+{"title":"TC-209 discard price draft without write","status":"passed","duration":3444,"project":"chrome-mobile-controlled"}
+{"title":"TC-317 disconnected browser heartbeat-loss early release","status":"passed","duration":5099,"project":"chrome-mobile-controlled"}
+{"title":"TC-317 closure heartbeat-loss early release","status":"passed","duration":3954,"project":"chrome-mobile-controlled"}
+{"title":"TC-318 60m allowed","status":"passed","duration":4424,"project":"chrome-mobile-controlled"}
+{"title":"TC-318 59m denied","status":"passed","duration":3287,"project":"chrome-mobile-controlled"}
+{"title":"TC-320 at 3h allowed","status":"passed","duration":3414,"project":"chrome-mobile-controlled"}
+{"title":"TC-320 at 2h59m denied","status":"passed","duration":3348,"project":"chrome-mobile-controlled"}
+{"title":"TC-317 fixed-expiry fallback when early job unavailable","status":"passed","duration":4117,"project":"chrome-mobile-controlled"}

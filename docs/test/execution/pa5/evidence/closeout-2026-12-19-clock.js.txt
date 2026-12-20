@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { createApi } from '../src/api-server.js';
+import { createPool } from '../src/db/pool.js';
+const url = new URL(process.env.TEST_DATABASE_URL);
+if (url.hostname !== '127.0.0.1' || !url.pathname.endsWith('_test')) throw Error('Dedicated test DB required');
+const clock = () => new Date(readFileSync(process.env.PA5_CLOCK_FILE,'utf8').trim());
+const pool = createPool(url.toString());
+const { app, releaseJob } = createApi({ database:pool, clock });
+app.listen(Number(process.env.API_PORT),'127.0.0.1',()=>console.log('Controlled clock API ready'));
+setInterval(async()=>{ if (readFileSync(process.env.PA5_JOB_FILE,'utf8').trim()==='on') await releaseJob.tick(); },500);
+

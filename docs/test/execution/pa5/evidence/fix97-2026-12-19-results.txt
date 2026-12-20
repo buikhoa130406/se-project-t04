@@ -1,0 +1,51 @@
+42:  await label(page,'CourtConnect T04 | PA5 working software | Release 9e755aa code | Isolated local demo database',4000);
+85:  await label(page,'A new temporary hold: navigate Back to release it',2500);
+89:  await label(page,'Browser Back waits for release; the slot is free again (#97)',3500);
+161:  await label(page,'A new temporary hold: navigate Back to release it',2500);
+165:  await label(page,'Browser Back waits for release; the slot is free again (#97)',3500);
+{"startTime":"2026-12-19T05:47:28.186Z","duration":70689.387,"expected":20,"skipped":0,"unexpected":0,"flaky":0}
+{"title":"TC-301 (UC-06): signed-in player confirms a valid owned hold before expiry and locks all slots as BOOKED","project":"chromium","status":"passed","duration":4902}
+{"title":"TC-313 (UC-06): expired hold blocks Confirm, rejects late confirm API, releases slots, and allows reselection","project":"chromium","status":"passed","duration":4710}
+{"title":"TC-301 (UC-05): signed-in player holds a valid multi-court selection and blocks those slots for another player","project":"chromium","status":"passed","duration":4774}
+{"title":"TC-311 (UC-05): Proceed rejects entire stale selection when one slot is held by another player (All-or-Nothing)","project":"chromium","status":"passed","duration":3384}
+{"title":"TC-142 / TC-315 browser Back waits for actual release and refreshes slot","project":"chromium","status":"passed","duration":3491}
+{"title":"browser Back stays on hold after failed release and allows retry","project":"chromium","status":"passed","duration":3431}
+{"title":"reload restores original expiry; subsequent browser Back releases the same hold","project":"chromium","status":"passed","duration":3871}
+{"title":"DEF-06: repeated schedule updates keep a single toolbar (browser clock installed=false)","project":"chromium","status":"passed","duration":4472}
+{"title":"DEF-06: repeated schedule updates keep a single toolbar (browser clock installed=true)","project":"chromium","status":"passed","duration":4420}
+{"title":"DEF-06: counter booking confirmation and reload keep single toolbar and booked state","project":"chromium","status":"passed","duration":3929}
+{"title":"TC-309 owner loads and operates two branches independently from dashboard","project":"chromium","status":"passed","duration":3519}
+{"title":"TC-310 switching facility cannot combine selections from two facilities","project":"chromium","status":"passed","duration":3475}
+{"title":"TC-314 controlled release failure keeps user on hold screen and blocks reselection","project":"chromium","status":"passed","duration":2896}
+{"title":"TC-324 updates to owned facility name, hours and price appear to player on reload","project":"chromium","status":"passed","duration":3029}
+{"title":"TC-232 decline warning preserves booking, schedule and notification state","project":"chromium","status":"passed","duration":3697}
+{"title":"TC-262 reload direct hold and confirm within 60 minutes","project":"chromium","status":"passed","duration":3441}
+{"title":"TC-280 cross-owner schedule preview rejected without changes","project":"chromium","status":"passed","duration":2140}
+{"title":"SMOKE-01: Home page (UI-01) loads cleanly with CourtConnect content and zero runtime errors","project":"chromium","status":"passed","duration":548}
+{"title":"SMOKE-02: Facility search (UI-02) and court selection (UI-06) render real headings and controls","project":"chromium","status":"passed","duration":1008}
+{"title":"SMOKE-03: API health endpoint confirms status=ok and database=ready when backend is running","project":"chromium","status":"passed","duration":18}
+{"startTime":"2026-12-19T05:49:38.464Z","duration":16071.631000000001,"expected":3,"skipped":0,"unexpected":0,"flaky":0}
+{"title":"TC-142 / TC-315 cancel waits for actual release response","project":"chromium","status":"passed","duration":4325}
+{"title":"TC-142 / TC-315 browser back releases and refreshes availability","project":"chromium","status":"passed","duration":3354}
+{"title":"TC-143 / TC-315 new selection releases previous active hold","project":"chromium","status":"passed","duration":4553}
+{"startTime":"2026-12-19T05:51:39.645Z","duration":94340.704,"expected":20,"skipped":0,"unexpected":0,"flaky":0}
+{"title":"TC-301 (UC-06): signed-in player confirms a valid owned hold before expiry and locks all slots as BOOKED","project":"webkit-iphone-13","status":"passed","duration":7907}
+{"title":"TC-301 (UC-06): signed-in player confirms a valid owned hold before expiry and locks all slots as BOOKED","project":"webkit-ipad-mini","status":"passed","duration":7224}
+{"title":"TC-313 (UC-06): expired hold blocks Confirm, rejects late confirm API, releases slots, and allows reselection","project":"webkit-iphone-13","status":"passed","duration":4615}
+{"title":"TC-313 (UC-06): expired hold blocks Confirm, rejects late confirm API, releases slots, and allows reselection","project":"webkit-ipad-mini","status":"passed","duration":5840}
+{"title":"TC-301 (UC-05): signed-in player holds a valid multi-court selection and blocks those slots for another player","project":"webkit-iphone-13","status":"passed","duration":8701}
+{"title":"TC-301 (UC-05): signed-in player holds a valid multi-court selection and blocks those slots for another player","project":"webkit-ipad-mini","status":"passed","duration":7904}
+{"title":"TC-311 (UC-05): Proceed rejects entire stale selection when one slot is held by another player (All-or-Nothing)","project":"webkit-iphone-13","status":"passed","duration":4733}
+{"title":"TC-311 (UC-05): Proceed rejects entire stale selection when one slot is held by another player (All-or-Nothing)","project":"webkit-ipad-mini","status":"passed","duration":5549}
+{"title":"TC-142 / TC-315 browser Back waits for actual release and refreshes slot","project":"webkit-iphone-13","status":"passed","duration":4941}
+{"title":"TC-142 / TC-315 browser Back waits for actual release and refreshes slot","project":"webkit-ipad-mini","status":"passed","duration":4990}
+{"title":"browser Back stays on hold after failed release and allows retry","project":"webkit-iphone-13","status":"passed","duration":4956}
+{"title":"browser Back stays on hold after failed release and allows retry","project":"webkit-ipad-mini","status":"passed","duration":4728}
+{"title":"reload restores original expiry; subsequent browser Back releases the same hold","project":"webkit-iphone-13","status":"passed","duration":4924}
+{"title":"reload restores original expiry; subsequent browser Back releases the same hold","project":"webkit-ipad-mini","status":"passed","duration":4917}
+{"title":"SMOKE-01: Home page (UI-01) loads cleanly with CourtConnect content and zero runtime errors","project":"webkit-iphone-13","status":"passed","duration":1357}
+{"title":"SMOKE-01: Home page (UI-01) loads cleanly with CourtConnect content and zero runtime errors","project":"webkit-ipad-mini","status":"passed","duration":1264}
+{"title":"SMOKE-02: Facility search (UI-02) and court selection (UI-06) render real headings and controls","project":"webkit-iphone-13","status":"passed","duration":1802}
+{"title":"SMOKE-02: Facility search (UI-02) and court selection (UI-06) render real headings and controls","project":"webkit-ipad-mini","status":"passed","duration":1917}
+{"title":"SMOKE-03: API health endpoint confirms status=ok and database=ready when backend is running","project":"webkit-iphone-13","status":"passed","duration":20}
+{"title":"SMOKE-03: API health endpoint confirms status=ok and database=ready when backend is running","project":"webkit-ipad-mini","status":"passed","duration":20}

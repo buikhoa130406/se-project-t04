@@ -1,0 +1,344 @@
+{
+  "build": "eebe89377a887d94bed3d7747004b81780a2ebf2",
+  "date": "2026-12-18",
+  "environment": "Local Windows, Node 24.15.0, PostgreSQL 16.16 isolated test DB, seeds/test.sql",
+  "initial_browser": {
+    "stats": {
+      "startTime": "2026-12-18T10:14:10.911Z",
+      "duration": 60413.729999999996,
+      "expected": 12,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "tests": [
+      {
+        "title": "TC-010 registration back to login leaves user table unchanged",
+        "result": "expected",
+        "duration_ms": 3643
+      },
+      {
+        "title": "TC-019 failed sign-in after guest Proceed leaves guest signed out and no hold",
+        "result": "expected",
+        "duration_ms": 4069
+      },
+      {
+        "title": "TC-021 from login, register a new player and return to login",
+        "result": "expected",
+        "duration_ms": 3041
+      },
+      {
+        "title": "TC-046 change sport and district after viewing matching facilities",
+        "result": "expected",
+        "duration_ms": 2807
+      },
+      {
+        "title": "TC-051 two courts and four real slot states in selection grid",
+        "result": "expected",
+        "duration_ms": 3283
+      },
+      {
+        "title": "TC-052 changing facility schedule date loads different opening hours",
+        "result": "expected",
+        "duration_ms": 2919
+      },
+      {
+        "title": "TC-058 guest browses and leaves facility details without a hold",
+        "result": "expected",
+        "duration_ms": 3431
+      },
+      {
+        "title": "TC-305 public facility details show two courts and four observed slot states",
+        "result": "expected",
+        "duration_ms": 3084
+      },
+      {
+        "title": "TC-307 guest/player owner-role notices and every real owner write API denied",
+        "result": "expected",
+        "duration_ms": 3637
+      },
+      {
+        "title": "TC-308 owner 2 denied modifying owner 1 facility and still sees public detail",
+        "result": "unexpected",
+        "duration_ms": 13341
+      },
+      {
+        "title": "TC-312 two independent players race for one slot through UI",
+        "result": "expected",
+        "duration_ms": 5207
+      },
+      {
+        "title": "TC-321 UI cancels the entire multi-court booking and frees every slot",
+        "result": "expected",
+        "duration_ms": 3530
+      },
+      {
+        "title": "TC-327 another player cannot view or confirm an active hold; owner can confirm",
+        "result": "expected",
+        "duration_ms": 2847
+      }
+    ],
+    "note": "TC-308 stopped at a test URL expectation. Owner login returns Home in the project. No app change was made."
+  },
+  "browser_retest": {
+    "stats": {
+      "startTime": "2026-12-18T10:19:12.294Z",
+      "duration": 7562.131,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "tests": [
+      {
+        "title": "TC-308 owner 2 denied modifying owner 1 facility and still sees public detail",
+        "result": "expected",
+        "duration_ms": 3674
+      }
+    ],
+    "note": "TC-308 passed after correcting the test URL expectation."
+  },
+  "owner_api": {
+    "passed": 37,
+    "failed": 0,
+    "tests": [
+      {
+        "title": "TC-201 valid facility creates profile, hours, court and price",
+        "result": "passed",
+        "duration_ms": 1269
+      },
+      {
+        "title": "TC-202 blank facility name rejected without insert",
+        "result": "passed",
+        "duration_ms": 1114
+      },
+      {
+        "title": "TC-203 missing address and missing district rejected",
+        "result": "passed",
+        "duration_ms": 1147
+      },
+      {
+        "title": "TC-204 unknown sport and unknown amenity rejected",
+        "result": "passed",
+        "duration_ms": 1166
+      },
+      {
+        "title": "TC-205 update owned facility and persist name/address",
+        "result": "passed",
+        "duration_ms": 1187
+      },
+      {
+        "title": "TC-206 add unique court and initial price",
+        "result": "passed",
+        "duration_ms": 1159
+      },
+      {
+        "title": "TC-207 duplicate court name rejected and original remains",
+        "result": "passed",
+        "duration_ms": 1126
+      },
+      {
+        "title": "TC-208 create two separate branches and manage them independently",
+        "result": "passed",
+        "duration_ms": 1237
+      },
+      {
+        "title": "TC-239 rename active court and verify stored name",
+        "result": "passed",
+        "duration_ms": 1217
+      },
+      {
+        "title": "TC-210 set zero price and verify zero public slot price",
+        "result": "passed",
+        "duration_ms": 1128
+      },
+      {
+        "title": "TC-211 reject negative price",
+        "result": "passed",
+        "duration_ms": 1225
+      },
+      {
+        "title": "TC-212 reject nonnumeric and missing price",
+        "result": "passed",
+        "duration_ms": 1115
+      },
+      {
+        "title": "TC-213 reject malformed and missing effective time",
+        "result": "passed",
+        "duration_ms": 1118
+      },
+      {
+        "title": "TC-214 public price switches exactly at effective time",
+        "result": "passed",
+        "duration_ms": 1155
+      },
+      {
+        "title": "TC-215 hold and confirmed booking retain old total after price change",
+        "result": "passed",
+        "duration_ms": 1215
+      },
+      {
+        "title": "TC-216 invalid operating-hour ordering rejected",
+        "result": "passed",
+        "duration_ms": 1126
+      },
+      {
+        "title": "TC-217 invalid weekday rejected",
+        "result": "passed",
+        "duration_ms": 1200
+      },
+      {
+        "title": "TC-218 remove weekday, public schedule marks it closed",
+        "result": "passed",
+        "duration_ms": 1258
+      },
+      {
+        "title": "TC-220 free block accepted exactly 24 hours ahead",
+        "result": "passed",
+        "duration_ms": 1207
+      },
+      {
+        "title": "TC-221 block rejected at 23h59m and slot stays available",
+        "result": "passed",
+        "duration_ms": 1166
+      },
+      {
+        "title": "TC-222 blocks accepted at 24h01m and 48h",
+        "result": "passed",
+        "duration_ms": 1142
+      },
+      {
+        "title": "TC-230 free block creates no cancellation or notification",
+        "result": "passed",
+        "duration_ms": 1183
+      },
+      {
+        "title": "TC-238 reject nonaligned start and end",
+        "result": "passed",
+        "duration_ms": 1125
+      },
+      {
+        "title": "TC-250 counter hold and confirm at 30-minute boundary",
+        "result": "passed",
+        "duration_ms": 1174
+      },
+      {
+        "title": "TC-251 counter booking 60 minutes ahead",
+        "result": "passed",
+        "duration_ms": 1166
+      },
+      {
+        "title": "TC-252 reject already-started counter slot",
+        "result": "passed",
+        "duration_ms": 1204
+      },
+      {
+        "title": "TC-253 ordinary player rejected 30 minutes ahead",
+        "result": "passed",
+        "duration_ms": 1155
+      },
+      {
+        "title": "TC-254 another owner cannot create a counter hold here",
+        "result": "passed",
+        "duration_ms": 1117
+      },
+      {
+        "title": "TC-255 reject nonconsecutive counter slots",
+        "result": "passed",
+        "duration_ms": 1145
+      },
+      {
+        "title": "TC-256 reject before opening and deleted court counter selections",
+        "result": "passed",
+        "duration_ms": 1133
+      },
+      {
+        "title": "TC-257 counter cannot overwrite a player-held slot",
+        "result": "passed",
+        "duration_ms": 1185
+      },
+      {
+        "title": "TC-258 counter cannot overwrite a booked slot",
+        "result": "passed",
+        "duration_ms": 1167
+      },
+      {
+        "title": "TC-259 counter cannot overwrite a blocked slot",
+        "result": "passed",
+        "duration_ms": 1142
+      },
+      {
+        "title": "TC-260 counter confirms consecutive slots across two courts",
+        "result": "passed",
+        "duration_ms": 1215
+      },
+      {
+        "title": "TC-261 expired counter hold cannot confirm",
+        "result": "passed",
+        "duration_ms": 1183
+      },
+      {
+        "title": "TC-265 player rejected after in-person booking",
+        "result": "passed",
+        "duration_ms": 1183
+      },
+      {
+        "title": "TC-266 replay counter confirmation with same key keeps one booking",
+        "result": "passed",
+        "duration_ms": 1212
+      }
+    ]
+  },
+  "case_ids": [
+    "TC-010",
+    "TC-019",
+    "TC-021",
+    "TC-046",
+    "TC-051",
+    "TC-052",
+    "TC-058",
+    "TC-305",
+    "TC-307",
+    "TC-312",
+    "TC-321",
+    "TC-327",
+    "TC-308",
+    "TC-201",
+    "TC-202",
+    "TC-203",
+    "TC-204",
+    "TC-205",
+    "TC-206",
+    "TC-207",
+    "TC-208",
+    "TC-239",
+    "TC-210",
+    "TC-211",
+    "TC-212",
+    "TC-213",
+    "TC-214",
+    "TC-215",
+    "TC-216",
+    "TC-217",
+    "TC-218",
+    "TC-220",
+    "TC-221",
+    "TC-222",
+    "TC-230",
+    "TC-238",
+    "TC-250",
+    "TC-251",
+    "TC-252",
+    "TC-253",
+    "TC-254",
+    "TC-255",
+    "TC-256",
+    "TC-257",
+    "TC-258",
+    "TC-259",
+    "TC-260",
+    "TC-261",
+    "TC-265",
+    "TC-266"
+  ]
+}

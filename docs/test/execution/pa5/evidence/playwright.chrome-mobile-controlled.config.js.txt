@@ -1,0 +1,13 @@
+import { defineConfig, devices } from '@playwright/test';
+import base from './playwright.owner-closeout.config.js';
+export default defineConfig({
+  ...base,
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  projects: [{
+    name: 'chrome-mobile-controlled',
+    use: { ...devices['Pixel 7'], browserName: 'chromium', channel: 'chrome', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  }],
+});
+

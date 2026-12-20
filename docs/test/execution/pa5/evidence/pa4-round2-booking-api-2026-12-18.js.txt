@@ -1,0 +1,49 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeEach, expect, jest, test } from '@jest/globals';
+import request from 'supertest';
+import { createApi } from '../../src/api-server.js';
+import { createPool } from '../../src/db/pool.js';
+import { resetDatabase } from '../../scripts/db-reset.js';
+
+let db, api, owner, player, otherOwner;
+const root = '/api/v1/owner/facilities';
+const own = `${root}/1`;
+const start = (day, time) => new Date(`2026-12-${day}T${time}:00+07:00`).toISOString();
+const price = { amountPerSlot: 80000, effectiveFrom: start('20', '09:00') };
+const facility = { name: 'Synthetic PA5 branch', address: '1 Example Street', district: 'District 5', sportId: '1', amenityIds: ['1'], operatingHours: [{ dayOfWeek: 1, openTime: '06:00', closeTime: '22:00' }], courts: [{ name: 'Court A', initialPrice: price }] };
+const slotItems = (courtId, day, ...times) => ({ courtId, slotStartTimes: times.map(time => start(day, time)) });
+const block = (day, from, to, courtId='1') => ({ type: 'BLOCK', courtId, startTime: start(day, from), endTime: start(day, to) });
+
+function auth(method, path, token=owner, data={}, key=randomUUID()) { return api[method](path).set('Authorization', `Bearer ${token}`).set('Idempotency-Key', key).send(data); }
+async function signIn(user) { const res = await api.post('/api/v1/auth/login').send({email:`${user}@test.courtconnect.local`,password:'TestPass123!'}); expect(res.status).toBe(200); return res.body.accessToken; }
+function setClock(day, time) { api = request(createApi({database:db,clock:()=>new Date(start(day,time))}).app); }
+async function getSlot(courtId, day, time, facilityId='1') { const r=await api.get(`/api/v1/facilities/${facilityId}/schedule?date=2026-12-${day}`); expect(r.status).toBe(200); return r.body.courts.find(c=>c.courtId===courtId)?.slots.find(s=>s.startTime===start(day,time)); }
+async function count(table) { return (await db.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n; }
+function denied(res) { expect([400,422]).toContain(res.status); }
+async function createFacility(data=facility) { const res=await auth('post',root,owner,data); expect(res.status).toBe(201); return res.body; }
+async function invalidFacility(data) { const old=await count('facility'); denied(await auth('post',root,owner,data)); expect(await count('facility')).toBe(old); }
+async function change(path, change, expectedBookingIds=[]) { return auth('post',`${path}/schedule-changes/apply`,owner,{change,expectedBookingIds}); }
+async function counter(selections, path=own, token=owner) { return auth('post',`${path}/direct-holds`,token,{selections}); }
+async function playerHold(selections) { return auth('post','/api/v1/holds',player,{facilityId:'1',selections}); }
+async function confirmCounter(hold, key=randomUUID()) { return auth('post',`${own}/direct-holds/${hold.holdId}/confirm`,owner,{},key); }
+
+jest.setTimeout(25_000);
+beforeEach(async()=>{
+  await resetDatabase({useTest:true,seedName:'test',logger:{log(){}}});
+  db ??= createPool(process.env.TEST_DATABASE_URL);
+  setClock('20','09:00');
+  owner=await signIn('owner1'); player=await signIn('player1'); otherOwner=await signIn('owner2');
+});
+afterAll(async()=>{await db?.end();});
+
+async function getBooking(id){return (await db.query('SELECT status FROM booking WHERE id=$1',[id])).rows[0].status;}
+async function activeEntries(id){return (await db.query('SELECT count(*)::int AS n FROM schedule_entry WHERE booking_id=$1 AND is_active',[id])).rows[0].n;}
+async function clocked(day,time){const created=createApi({database:db,clock:()=>new Date(start(day,time))});api=request(created.app);return created;}
+
+test('TC-117 owner block after selection causes atomic rejection of stale selection',async()=>{expect((await getSlot('1','21','20:00')).status).toBe('AVAILABLE');expect((await change(own,block('21','20:00','20:30'))).status).toBe(200);const countBefore=await count('hold');const result=await playerHold([slotItems('1','21','20:00','20:30')]);expect(result.status).toBe(409);expect(await count('hold')).toBe(countBefore);expect((await getSlot('1','21','20:30')).status).toBe('AVAILABLE');});
+test('TC-171 changed opening hours and deleted court reject stale player selection',async()=>{expect((await getSlot('1','21','21:00')).status).toBe('AVAILABLE');const hrs=Array.from({length:7},(_,i)=>({dayOfWeek:i+1,openTime:'06:00',closeTime:i===0?'20:00':'22:00'}));expect((await change(own,{type:'OPERATING_HOURS',operatingHours:hrs})).status).toBe(200);const before=await count('hold');denied(await playerHold([slotItems('1','21','21:00')]));expect((await change(`${root}/3`,{type:'DELETE_COURT',courtId:'5'})).status).toBe(200);const deleted=await auth('post','/api/v1/holds',player,{facilityId:'3',selections:[slotItems('5','21','18:00')]});expect([400,404,422]).toContain(deleted.status);expect(await count('hold')).toBe(before);});
+test('TC-136 heartbeat does not extend five-minute hold expiry',async()=>{const h=await playerHold([slotItems('1','20','18:00')]);expect(h.status).toBe(201);expect(h.body.expiresAt).toBe(start('20','09:05'));setClock('20','09:04');const ping=await auth('post',`/api/v1/holds/${h.body.holdId}/heartbeat`,player);expect(ping.status).toBe(200);const read=await api.get(`/api/v1/holds/${h.body.holdId}`).set('Authorization',`Bearer ${player}`);expect(read.body.expiresAt).toBe(h.body.expiresAt);setClock('20','09:05');const expired=await auth('post',`/api/v1/holds/${h.body.holdId}/confirm`,player);expect(expired.status).toBe(409);expect(expired.body.error.code).toBe('HOLD_EXPIRED');});
+test('TC-148 confirmed slots remain booked beyond hold expiry',async()=>{const h=await playerHold([slotItems('1','20','18:00')]);expect(h.status).toBe(201);const b=await auth('post',`/api/v1/holds/${h.body.holdId}/confirm`,player);expect(b.status).toBe(201);const instance=await clocked('20','09:06');await instance.releaseJob.tick();expect((await getSlot('1','20','18:00')).status).toBe('BOOKED');expect(await getBooking(b.body.bookingId)).toBe('CONFIRMED');});
+test('TC-161 no single-court cancellation endpoint; cancellation releases entire booking',async()=>{const attempt=await auth('post','/api/v1/bookings/2/courts/1/cancel',player);expect(attempt.status).toBe(404);expect(await getBooking('2')).toBe('CONFIRMED');expect(await activeEntries('2')).toBe(2);const whole=await auth('post','/api/v1/bookings/2/cancel',player);expect(whole.status).toBe(200);expect(await activeEntries('2')).toBe(0);});
+test('TC-166 racing player cancellations commit once and all entries become inactive',async()=>{const responses=await Promise.all([auth('post','/api/v1/bookings/2/cancel',player),auth('post','/api/v1/bookings/2/cancel',player)]);expect(responses.filter(r=>r.status===200)).toHaveLength(1);expect(await getBooking('2')).toBe('CANCELLED_BY_PLAYER');expect(await activeEntries('2')).toBe(0);});
+test('TC-167 concurrent player cancellation and owner block produce a single consistent outcome',async()=>{const response=await Promise.all([auth('post','/api/v1/bookings/2/cancel',player),change(own,block('21','18:00','18:30'),['2'])]);expect(response.filter(r=>r.status===200)).toHaveLength(1);expect(['CANCELLED_BY_PLAYER','CANCELLED_BY_OWNER']).toContain(await getBooking('2'));expect(await activeEntries('2')).toBe(0);});
