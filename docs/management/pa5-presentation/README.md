@@ -1,6 +1,6 @@
 # CourtConnect T04 — Bàn giao tài liệu luyện thuyết trình PA5
 
-Cập nhật 20/12/2026, theo release kỹ thuật `3308e26`. Kịch bản hiện dùng số liệu nghiệm thu đã xác minh là 217/218 Must Pass, 0 Fail, 1 Not run (TC-326) và 7/9 NFR; Khoa sẽ cập nhật sau khi có thêm bằng chứng thực tế.
+Cập nhật 20/12/2026, theo release kỹ thuật `2170099`. Kịch bản hiện dùng số liệu nghiệm thu đã xác minh là 217/218 Must Pass, 0 Fail, 1 Not run (TC-326) và 7/9 NFR; Khoa sẽ cập nhật sau khi có thêm bằng chứng thực tế.
 
 ## Tài liệu
 

@@ -1,6 +1,6 @@
 # CourtConnect T04 — final presentation rehearsal script
 
-**PA5 working draft, 19 December 2026.** English speaking script for the 18-slide deck. Total 15 minutes including a 95-second live demo, followed by up to 10 minutes Q&A. Current closeout: 217/218 Pass, 0 Fail, 1 Not run (TC-326), 7/9 NFR. Technical release 3308e26 deployed on Azure. Synchronize the deck before export.
+**PA5 working draft, 19 December 2026.** English speaking script for the 18-slide deck. Total 15 minutes including a 95-second live demo, followed by up to 10 minutes Q&A. Current closeout: 217/218 Pass, 0 Fail, 1 Not run (TC-326), 7/9 NFR. Technical release 2170099 deployed on Azure. Synchronize the deck before export.
 
 | Speaker | Slides | Time | Scope |
 | --- | --- | --- | --- |
@@ -99,7 +99,7 @@ Use the same 18 slides and unchanged 15-minute timeline. If the instructor requi
 
 **Slide 17, 12:45–13:25**
 
-“We deployed release 3308e26 to an Ubuntu Azure virtual machine using Azure for Students credit. Docker Compose runs the web, API and PostgreSQL services. Caddy terminates HTTPS while Nginx serves React and forwards API requests. We verified HTTPS, database readiness and the corrected customer-facing labels on 3308e26. Both live browser Back cases, including delayed release, passed on 9e755aa. The prior release passed the live owner calendar fix and nine live smoke groups. AI tools assisted with implementation, testing and documentation. We verified the work with actual runs and recorded significant use in our AI usage logs.”
+“We deployed release 2170099 to an Ubuntu Azure virtual machine using Azure for Students credit. Docker Compose runs the web, API and PostgreSQL services. Caddy terminates HTTPS while Nginx serves React and forwards API requests. We verified HTTPS, database readiness and real authentication on 2170099. Earlier UI copy verification was on 3308e26. Both live browser Back cases, including delayed release, passed on 9e755aa. The prior release passed the live owner calendar fix and nine live smoke groups. AI tools assisted with implementation, testing and documentation. We verified the work with actual runs and recorded significant use in our AI usage logs.”
 
 **Slide 18, 13:25–15:00**
 
