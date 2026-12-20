@@ -1,6 +1,6 @@
 # CourtConnect T04 — final presentation rehearsal script
 
-**PA5 working draft, 19 December 2026.** English speaking script for the 18-slide deck. Total 15 minutes including a 95-second live demo, followed by up to 10 minutes Q&A. Current closeout: 217/218 Pass, 0 Fail, 1 Not run (TC-326), 7/9 NFR. Technical release 065d8ba deployed on Azure. Synchronize the deck before export.
+**PA5 presentation, 20 December 2026.** English speaking script for the 18-slide deck. Total 15 minutes including a 95-second live demo, followed by up to 10 minutes Q&A. Current closeout: 217/218 Pass, 1 Fail (TC-326), 0 Not run, 7/9 NFR. Technical release 065d8ba deployed on Azure. Tag: pa5-065d8ba.
 
 | Speaker | Slides | Time | Scope |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ Use the same 18 slides and unchanged 15-minute timeline. If the instructor requi
 
 **Slide 4, 1:50–2:45**
 
-“The project follows a waterfall process with V-model test planning. PA2 defined requirements, PA3 defined design and PA4 established the test plan before implementation. In PA5, we planned an integrated candidate on December 15, a technical release on December 18, and report preparation before the Moodle deadline on December 22. Late dependencies and reassignment reduced the testing buffer. We integrated reviewed PRs in batches on a separate branch, so the individual changes and defects could be traced. We deployed our technical build on December 18. The remaining acceptance evidence was tracked separately. Now Trí will introduce the team's requirements and design choices.”
+“The project follows a waterfall process with V-model test planning. PA2 defined requirements, PA3 defined design and PA4 established the test plan before implementation. In PA5, we planned an integrated candidate on December 15, a technical release on December 18, and report preparation before the Moodle deadline on December 22. Late dependencies and reassignment reduced the testing buffer. We integrated reviewed PRs in batches on a separate branch, so the individual changes and defects could be traced. We deployed our technical build on December 18. We verified the final build on December 20. Now Trí will introduce the team's requirements and design choices.”
 
 ## Trí — requirements and design (2:45–5:15)
 
@@ -67,11 +67,11 @@ Use the same 18 slides and unchanged 15-minute timeline. If the instructor requi
 
 **Slide 10, 6:45–7:40**
 
-“PA4 defines 218 unique Must test cases. We reviewed 207 Pass from PR #85 and added ten Pass through PR #98. The closeout is 217 Pass, zero Fail, one Not run, for a 99.5 percent pass rate and 217 cases executed. PR #98 fixed browser Back and the associated TC-142 and TC-315 passed. TC-326 needs first-time external users. The 90 percent pass-rate criterion is met, while full execution and all NFRs remain incomplete.”
+“We ran all 218 Must test cases. The reviewed baseline had 207 passes. Follow-up tests and the browser Back fix brought the total to 217, or 99.5 percent. The only failure was TC-326. All three first-time players finished within three minutes, but one needed help choosing how to search. That distinction matters because the criterion requires independent completion. We met the execution and pass-rate targets while recording the usability failure.”
 
 **Slide 11, 7:40–8:30**
 
-“We used Jest, Supertest, PostgreSQL integration tests and Playwright. The latest Chromium regression passed 20/20, including all seven original system tests, covering multicourt holds, stale selection, successful confirmation and expiry. The API report shows 93 passing tests across 13 suites. The four core modules meet the 80 percent statement and branch coverage target. Overall API coverage is 87.17 percent for statements and 76.46 percent for branches. The latter is lower because it covers all measured API files. GitHub Actions also performs lint, build and unit tests. These counts supplement the unique acceptance cases.”
+“We used Jest, Supertest, PostgreSQL integration tests and Playwright. The final Chromium regression passed 19/19, including all seven original system tests, covering multicourt holds, stale selection, successful confirmation and expiry. The API report shows 93 passing tests across 13 suites. The four core modules meet the 80 percent statement and branch coverage target. Overall API coverage is 87.17 percent for statements and 76.46 percent for branches. The latter is lower because it covers all measured API files. GitHub Actions also performs lint, build and unit tests. These counts supplement the unique acceptance cases.”
 
 **Slide 12, 8:30–9:15**
 
@@ -93,7 +93,7 @@ Use the same 18 slides and unchanged 15-minute timeline. If the instructor requi
 
 **Slide 16, 11:40–12:45**
 
-“Seven of nine non-functional requirements are currently confirmed. One remaining compatibility criterion requires real desktop and mobile Chrome and Safari coverage. WebKit emulation passed twenty tests, and Chrome mobile emulation passed fifty-eight tests; actual Safari and remaining mobile acceptance variants are incomplete. The other remaining NFR requires at least three new external users to complete their booking within three minutes without help. We document the exceptions honestly. In retrospect, waterfall made the requirements and tests traceable, yet the late handovers increased our integration pressure. In a Scrum approach, we would deliver smaller increments, use frequent feedback and integrate early. AI helped with implementation, explanations and review, but output still needed evidence and human understanding. Khoa will close with deployment and a short live demonstration.”
+“Seven of our nine non-functional requirements were met. On a real iPhone, we reloaded hold 23 in Safari and checked the server response. The expiry time stayed the same, so AC-22 passed. Thirteen checks had partial evidence, twenty-five were untested, and we could not test desktop Safari. Emulation adds useful coverage, but compatibility is still inconclusive. Usability fell short because one player needed guidance. We would test the search choices earlier with first-time users. Our phase documents made the tests traceable, but shorter iterations would have exposed these problems sooner. Khoa will now show the deployment and demo.”
 
 ## Khoa — deployment and live demo (12:45–15:00)
 

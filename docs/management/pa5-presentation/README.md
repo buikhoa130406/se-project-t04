@@ -1,6 +1,6 @@
 # CourtConnect T04 — Bàn giao tài liệu luyện thuyết trình PA5
 
-Cập nhật 20/12/2026, theo release kỹ thuật `065d8ba`. Kịch bản hiện dùng số liệu nghiệm thu đã xác minh là 217/218 Must Pass, 0 Fail, 1 Not run (TC-326) và 7/9 NFR; Khoa sẽ cập nhật sau khi có thêm bằng chứng thực tế.
+Bản pa5-065d8ba ngày 20/12/2026. Đã chạy đủ 218 ca Must, 217 Pass, TC-326 Fail vì P03 được gợi ý. Đạt 7/9 NFR. Safari iPhone có AC-22 Pass, 13 Partial, 25 Not run. NFR-01 chưa kết luận. NFR-07 chưa đạt. Tỷ lệ đã chốt theo MSSV là Khôi 0%, Khoa 45%, Trí 30%, Vĩ 25%.
 
 ## Tài liệu
 
