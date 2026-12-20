@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   describeAuthError,
-  isMockAuthEnabled,
   registerAccount,
-  setMockAuthEnabled,
   validateRegisterInput,
 } from './auth-api.js';
 
@@ -19,14 +17,6 @@ export function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [mockMode, setMockMode] = useState(isMockAuthEnabled);
-
-  function handleToggleMock(checked) {
-    setMockMode(checked);
-    setMockAuthEnabled(checked);
-    setFormError('');
-  }
-
   async function handleSubmit(event) {
     event.preventDefault();
     setFormError('');
@@ -38,7 +28,7 @@ export function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const result = await registerAccount(payload, { mock: mockMode });
+      const result = await registerAccount(payload);
       // AC-04 / TC-001: Return guest to Login page without auto-signing in.
       navigate('/login', {
         replace: true,
@@ -109,7 +99,7 @@ export function RegisterPage() {
                 type="email"
                 name="email"
                 autoComplete="email"
-                placeholder="example@courtconnect.local"
+                placeholder="Nhập địa chỉ email"
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);
@@ -170,15 +160,6 @@ export function RegisterPage() {
                 <option value="FACILITY_OWNER">Chủ sân</option>
               </select>
               {fieldErrors.role && <span className="cc-field-error">{fieldErrors.role}</span>}
-            </label>
-
-            <label className="cc-checkbox">
-              <input
-                type="checkbox"
-                checked={mockMode}
-                onChange={(event) => handleToggleMock(event.target.checked)}
-              />
-              Dùng dữ liệu mẫu cục bộ
             </label>
 
             <div className="cc-form-actions">

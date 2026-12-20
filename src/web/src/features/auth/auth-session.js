@@ -104,6 +104,14 @@ export function clearAuthSession() {
   emitAuthChange();
 }
 
+export function clearLegacyMockAuthSession() {
+  const legacyMode = readStorage('courtconnect.authMode');
+  removeStorage('courtconnect.authMode');
+  if (legacyMode === 'mock' && getAccessToken()?.startsWith('sample-jwt.')) {
+    clearAuthSession();
+  }
+}
+
 export function subscribeAuthChange(listener) {
   if (typeof globalThis.addEventListener !== 'function') {
     return () => {};

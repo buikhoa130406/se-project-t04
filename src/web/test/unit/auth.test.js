@@ -16,10 +16,12 @@ import {
 import {
   ACCESS_TOKEN_STORAGE_KEY,
   clearAuthSession,
+  clearLegacyMockAuthSession,
   getAccessToken,
   getCurrentUser,
   getUserRole,
   isSignedIn,
+  setAuthSession,
 } from '../../src/features/auth/auth-session.js';
 
 function installMemoryStorage() {
@@ -251,18 +253,34 @@ describe('PA5-03 Auth UI validation, session, and API-AUTH client (TC-001..TC-02
       );
     };
 
+    globalThis.localStorage.setItem('courtconnect.authMode', 'mock');
     const res = await loginAccount(
       { email: '  PLAYER1@Test.CourtConnect.Local ', password: 'TestPass123!' },
-      { mock: false },
     );
     assert.equal(res.accessToken, 'real-jwt-token');
     assert.equal(res.user.id, '3');
     assert.equal(calls[0].url, '/api/v1/auth/login');
     assert.equal(calls[0].body.email, 'player1@test.courtconnect.local');
 
-    await assert.rejects(fetchCurrentUser({ mock: false }), (err) => err.status === 401);
+    await assert.rejects(fetchCurrentUser(), (err) => err.status === 401);
     assert.equal(isSignedIn(), false);
     assert.match(describeAuthError({ code: 'INVALID_CREDENTIALS' }), /Email hoặc mật khẩu/);
     assert.match(describeAuthError({ code: 'EMAIL_OR_PHONE_EXISTS' }), /đã được đăng ký/);
+  });
+
+  test('Removes the legacy auth mode and sample session while preserving a real token', () => {
+    globalThis.localStorage.setItem('courtconnect.authMode', 'mock');
+    setAuthSession({ accessToken: 'sample-jwt.3.PLAYER', user: { id: 3, role: 'PLAYER' } });
+    clearLegacyMockAuthSession();
+    assert.equal(globalThis.localStorage.getItem('courtconnect.authMode'), null);
+    assert.equal(isSignedIn(), false);
+    assert.equal(getCurrentUser(), null);
+
+    globalThis.localStorage.setItem('courtconnect.authMode', 'mock');
+    setAuthSession({ accessToken: 'real-jwt-token', user: { id: 3, role: 'PLAYER' } });
+    clearLegacyMockAuthSession();
+    assert.equal(globalThis.localStorage.getItem('courtconnect.authMode'), null);
+    assert.equal(getAccessToken(), 'real-jwt-token');
+    assert.equal(getUserRole(), 'PLAYER');
   });
 });

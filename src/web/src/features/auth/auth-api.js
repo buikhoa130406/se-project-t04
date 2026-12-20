@@ -11,7 +11,6 @@ export const ALLOWED_ROLES = ['PLAYER', 'FACILITY_OWNER'];
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_BYTES = 72;
 export const MIN_PHONE_LENGTH = 8;
-export const MOCK_MODE_STORAGE_KEY = 'courtconnect.authMode';
 
 const EMAIL_FORMAT_PATTERN = /^[^\s@]+@[^\s@]+$/;
 const utf8Encoder = new TextEncoder();
@@ -49,31 +48,6 @@ export function normalizeEmail(value) {
 
 export function utf8ByteLength(value) {
   return utf8Encoder.encode(String(value ?? '')).length;
-}
-
-export function isMockAuthEnabled() {
-  try {
-    if (import.meta?.env?.VITE_AUTH_MODE === 'mock') return true;
-  } catch {
-    // Ignore when import.meta.env is absent in Node unit tests.
-  }
-  try {
-    return globalThis.localStorage?.getItem(MOCK_MODE_STORAGE_KEY) === 'mock';
-  } catch {
-    return false;
-  }
-}
-
-export function setMockAuthEnabled(enabled) {
-  try {
-    if (enabled) {
-      globalThis.localStorage?.setItem(MOCK_MODE_STORAGE_KEY, 'mock');
-    } else {
-      globalThis.localStorage?.removeItem(MOCK_MODE_STORAGE_KEY);
-    }
-  } catch {
-    // Storage unavailable.
-  }
 }
 
 export function validateRegisterInput({ name, email, phone, password, role }) {
@@ -204,8 +178,7 @@ function mockMe(token) {
 }
 
 export async function registerAccount(payload, options = {}) {
-  const useMock = options.mock ?? isMockAuthEnabled();
-  if (useMock) return mockRegister(payload);
+  if (options.mock === true) return mockRegister(payload);
 
   const data = await apiRequest('/auth/register', {
     ...options,
@@ -222,8 +195,7 @@ export async function registerAccount(payload, options = {}) {
 }
 
 export async function loginAccount(payload, options = {}) {
-  const useMock = options.mock ?? isMockAuthEnabled();
-  const data = useMock
+  const data = options.mock === true
     ? mockLogin(payload)
     : await apiRequest('/auth/login', {
         ...options,
@@ -244,9 +216,8 @@ export async function fetchCurrentUser(options = {}) {
   if (!token) {
     throw new ApiRequestError(401, { code: 'UNAUTHORIZED', message: 'Not signed in.' });
   }
-  const useMock = options.mock ?? (isMockAuthEnabled() || String(token).startsWith('sample-jwt.'));
   try {
-    const data = useMock
+    const data = options.mock === true
       ? mockMe(token)
       : await apiRequest('/auth/me', {
           ...options,
