@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { clearAuthSession, getCurrentUser, subscribeAuthChange } from '../auth/auth-session.js';
 import {
   fetchFacilityFilters,
   formatVnd,
@@ -19,7 +20,10 @@ function parseAmenityParam(raw) {
 
 export function FacilitySearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [user, setUser] = useState(getCurrentUser);
   const [meta, setMeta] = useState({ sports: [], amenities: [], districts: [] });
+
+  useEffect(() => subscribeAuthChange(() => setUser(getCurrentUser())), []);
 
   const appliedSportId = searchParams.get('sportId') ?? '';
   const appliedDistrict = searchParams.get('district') ?? '';
@@ -129,9 +133,15 @@ export function FacilitySearchPage() {
             <Link to="/" className="cc-nav-link">
               Trang chủ
             </Link>
-            <Link to="/login" className="cc-btn-outline">
-              Đăng nhập
-            </Link>
+            {user ? (
+              <button type="button" className="cc-btn-outline" onClick={clearAuthSession}>
+                Đăng xuất
+              </button>
+            ) : (
+              <Link to="/login" className="cc-btn-outline">
+                Đăng nhập
+              </Link>
+            )}
           </nav>
         </div>
       </header>

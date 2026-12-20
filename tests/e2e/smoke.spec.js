@@ -137,6 +137,37 @@ test.describe('App Shell & Booking Route Smoke (PA5-09)', () => {
     expect(await page.evaluate(() => localStorage.getItem('courtconnect.accessToken'))).toBe(accessToken);
   });
 
+  test('Discovery navigation shows the actual session and logs out only on request', async ({ page }) => {
+    test.skip(!process.env.E2E_CHECK_API, 'Requires the isolated API and PostgreSQL fixture');
+    await page.goto('/facilities');
+    const header = page.locator('header');
+    await expect(header.getByRole('link', { name: 'Đăng nhập', exact: true })).toBeVisible();
+    await header.getByRole('link', { name: 'Đăng nhập', exact: true }).click();
+    await page.locator('input[name=email]').fill(FIXTURE.player1.email);
+    await page.locator('input[name=password]').fill(FIXTURE.player1.password);
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+    const token = await page.evaluate(() => localStorage.getItem('courtconnect.accessToken'));
+    expect(token).toBeTruthy();
+    await page.getByRole('button', { name: 'Tìm kiếm cơ sở', exact: true }).click();
+    await expect(page).toHaveURL(/\/facilities\?/);
+    await expect(header.getByRole('button', { name: 'Đăng xuất', exact: true })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'Đăng nhập', exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('courtconnect.accessToken'))).toBe(token);
+    const me = await page.request.get(`${E2E_API_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+    expect(me.status()).toBe(200);
+    await page.getByRole('link', { name: 'Xem chi tiết & lịch trống', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Chọn sân và đặt lịch', exact: true }).click();
+    await expect(page).toHaveURL(/\/select\?date=/);
+    await expect(header.getByRole('link', { name: 'Đơn đặt của tôi', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('courtconnect.accessToken'))).toBe(token);
+    await header.getByRole('link', { name: 'Tìm sân', exact: true }).click();
+    await header.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+    await expect(header.getByRole('link', { name: 'Đăng nhập', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('courtconnect.accessToken'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('courtconnect.authUser'))).toBeNull();
+  });
+
   test('SMOKE-03: API health endpoint confirms status=ok and database=ready when backend is running', async ({
     request,
   }) => {
