@@ -1,5 +1,9 @@
 # PA5 Usability Evaluation — First-Time Players (`TC-326` · `NFR-07`)
 
+> **[Final submitted results · 20 December](final-acceptance-065d8ba.md)** — 217 Pass, 1 Fail (TC-326), 0 Not run. NFR-07 unmet. AC-22 passed on iPhone, NFR-01 inconclusive. All seven tracked defects closed. Earlier results below retain their original scope.
+
+## Historical record
+
 - **Requirement:** `NFR-07` — At least **3 first-time external users** (outside Team T04), already signed in with synthetic accounts, complete the booking flow (search → select court/slots → proceed to hold → confirm booking) within **≤ 3 minutes (180 seconds)** without assistance.
 - **Coordinator:** `@buikhoa130406` (per Issue `#72` 17/12–18/12 assignment).
 - **Status at 18/12 Lock:** **Not executed before 18/12 17:00 lock** — no external participant sessions have been submitted yet; recorded honestly as `Pending / Not Executed` per PA4 integrity rules.

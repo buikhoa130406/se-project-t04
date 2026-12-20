@@ -1,5 +1,9 @@
 # PA5 Defect Log & Retest Tracking (`PA5-10` · Issue #72)
 
+> **[Final submitted results · 20 December](final-acceptance-065d8ba.md)** — 217 Pass, 1 Fail (TC-326), 0 Not run. NFR-07 unmet. AC-22 passed on iPhone, NFR-01 inconclusive. All seven tracked defects closed. Earlier results below retain their original scope.
+
+## Historical record
+
 - **Tracking System:** GitHub Issues & PR reviews in `buikhoa130406/se-project-t04`
 - **Lifecycle (PA4 §2.7):** `New` → `Confirmed` → `In progress` → `Fixed` → `Verified` → `Closed` (or `Rejected` with rationale)
 - **Exit Rule:** **0 open Critical or High defects** before final lock (`18/12/2026 16:00`) — **Met (0 open defects; #97 verified on deployed `9e755aa`)**.

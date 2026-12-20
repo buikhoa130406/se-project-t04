@@ -2,7 +2,13 @@
 
 Dự án môn Introduction to Software Engineering: tìm kiếm sân thể thao, đặt sân theo khung giờ và quản lý lịch sân.
 
-## Bắt đầu công việc
+## PA5 · đã nộp ngày 20/12/2026
+
+- [Báo cáo, video và slide](pa/PA5/README.md) · [Mã nguồn](https://github.com/buikhoa130406/se-project-t04/tree/pa5-065d8ba) · [Triển khai](docs/deployment/PA5-DEPLOYMENT.md)
+- [Nghiệm thu](docs/test/execution/pa5/final-acceptance-065d8ba.md) · [218 ca kiểm thử](docs/test/execution/pa5/T04-PA5-Case-Results.csv) · [Báo cáo tuần](docs/management/weekly/README.md)
+- 217 ca đạt, TC-326 chưa đạt. NFR-07 chưa đạt và NFR-01 chưa đủ bằng chứng.
+
+## Tổ chức công việc
 
 - [PA5: phân công, thứ tự tích hợp và bàn giao](https://github.com/buikhoa130406/se-project-t04/issues/74)
 - [Test Plan và ca kiểm thử PA4](docs/test/)

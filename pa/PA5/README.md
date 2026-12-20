@@ -1,6 +1,6 @@
-# T04 CourtConnect — PA5 submission preparation
+# T04 CourtConnect — PA5 submission record
 
-**Review snapshot · 20 December 2026.** [Issue #74](https://github.com/buikhoa130406/se-project-t04/issues/74). Moodle deadline: 22 December 2026.
+**Submitted on Moodle · 20 December 2026.** [Issue #74](https://github.com/buikhoa130406/se-project-t04/issues/74). Moodle deadline: 22 December 2026.
 
 ## Technical release and evidence
 
@@ -10,28 +10,12 @@
 - [Earlier Azure release and live Back retest](../../docs/test/execution/pa5/azure-fix97-2026-12-19.md): three healthy containers, HTTPS and API HTTP 200, HTTP-to-HTTPS 308, two live #97 Back variants Pass. Seven recorded defects closed. [Prior Azure authentication verification](../../docs/test/execution/pa5/auth-release-2170099.md) and [current discovery verification](../../docs/test/execution/pa5/discovery-nav-065d8ba.md): real authentication, correct navigation, HTTPS and API/database passed.
 - [Acceptance report](../../docs/test/execution/pa5/execution-summary.md), [defect register](../../docs/test/execution/pa5/defects.md), [compatibility](../../docs/test/execution/pa5/compatibility.md), [CI run 50581530514](https://github.com/buikhoa130406/se-project-t04/actions/runs/50581530514).
 
-## Current acceptance
+## Submitted materials
 
-| Measure | Verified result |
-| --- | --- |
-| Must use cases | 13/13 implemented |
-| Must test cases (unique IDs) | 217/218 Pass (99.5%), 0 Fail, 1 Not run (TC-326) |
-| NFRs | 7/9 Pass; NFR-01 inconclusive, NFR-07 pending |
-| Defects | 7/7 verified closed |
-| Supplementary regression | Latest production build 19/19 Chromium E2E and 58 unit; earlier Chromium 20/20, WebKit emulation 20/20, Chrome Mobile emulation 58/58 (11 of 39 ACs full Pass) |
+- [Report (PDF)](T04-PA5.pdf) · [Editable report (Word)](T04-PA5-Implementation-Testing-Deployment.docx)
+- [Source tag](https://github.com/buikhoa130406/se-project-t04/tree/pa5-065d8ba) · [Working software video, 4:32](https://drive.google.com/file/d/1vr5fQivfR1zk0XA2zZAEGfKY7gCXsmLe/view)
+- [Presentation and rehearsal materials](https://github.com/buikhoa130406/se-project-t04/tree/0cb03a1f0ee35e948b184d562867ad26907a2460/docs/management/pa5-presentation). Only the slides were submitted. The script and Q&A are for rehearsal.
+- [Final acceptance](../../docs/test/execution/pa5/final-acceptance-065d8ba.md) · [Case registry](../../docs/test/execution/pa5/T04-PA5-Case-Results.csv). 217 Pass, 1 Fail (TC-326), 0 Not run. 7/9 NFRs met. NFR-01 inconclusive, NFR-07 unmet.
+- Confirmed contribution — Khôi 0%, Khoa 45%, Trí 30%, Vĩ 25%. [AI usage records](../../docs/ai-usage/PA5/) may include later repository maintenance.
 
-The PA4 exit criteria with remaining evidence are documented in the report. A final tag must identify the deployed technical commit above.
-
-## Submission items
-
-| Item | Status |
-| --- | --- |
-| Implementation, Testing & Deployment Word and PDF | Local review draft, 34 pages; contribution and final evidence awaiting confirmation |
-| Case results CSV | 218 unique Must IDs, verified |
-| Working software video | [Updated Google Drive video](https://drive.google.com/file/d/1vr5fQivfR1zk0XA2zZAEGfKY7gCXsmLe/view), recorded from release 065d8ba with isolated synthetic fixtures, covers UC-01–13, 4 min 32 s; checksum and Viewer link permission verified; signed-out playback pending |
-| Presentation | 18-slide PowerPoint exported and checked. [Rehearsal materials](https://github.com/buikhoa130406/se-project-t04/tree/pa5/presentation-rehearsal/docs/management/pa5-presentation) handed to Trí and Vĩ; confirm instructor permission for any speaker exception |
-| Contribution | Proposed percentages awaiting team discussion and confirmation |
-| [AI usage](../../docs/ai-usage/PA5/) | Individual logs of contributing members, consolidated table in report. Khôi has no verified handover or reported log |
-| Final package | Stage locally for review. Publish matching `T04-PA5-Implementation-Testing-Deployment.docx` and `T04-PA5.pdf` on submission branch after confirmation |
-
-Before final packaging, record external first-time participant results for TC-326, remaining real-device compatibility evidence, contribution decision, video signed-out access, reviewer feedback and final tag. Record unresolved exceptions explicitly if they remain at submission. Moodle submission and receipt are tracked in #74.
+Submitted 04.zip · 16,152,184 bytes · SHA-256 **4b42dd691669a0dcde91a6b5739a368ce3aaa788271db28a84953314f34f6e5c**. The archive and individual participants’ media are excluded from this branch.
